@@ -48,6 +48,26 @@
   .cbtn { padding:6px 14px; border-radius:6px; border:none; background:#ffe763; color:#4a3800; font-weight:bold; cursor:pointer; }
   .cbtn:disabled { background:rgba(255,255,255,.15); color:rgba(255,255,255,.4); cursor:default; }
   .cempty { padding:18px; opacity:.7; font-size:14px; }
+  #invbtn { position:fixed; bottom:52px; right:12px; color:#fff; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.4); border-radius:8px; padding:6px 14px; cursor:pointer; z-index:6; font-size:13px; display:none; }
+  #invbtn:hover { background:rgba(0,0,0,.6); }
+  #invui { position:fixed; inset:0; background:rgba(0,10,5,.8); display:none; align-items:center; justify-content:center; z-index:15; }
+  #invbox { background:rgba(10,25,15,.95); border:2px solid #7eef6d; border-radius:14px; padding:20px 26px; width:min(560px,92vw); max-height:84vh; overflow-y:auto; color:#fff; text-align:center; }
+  #invbox h2 { font-size:26px; color:#7eef6d; }
+  #invbox h3 { font-size:14px; margin:12px 0 4px; opacity:.85; }
+  #eqgrid { display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:8px 0 4px; }
+  .eqslot { width:66px; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.25); border-radius:10px; padding:8px 4px; cursor:pointer; text-align:center; }
+  .eqslot:hover { border-color:#7eef6d; }
+  .eqn { font-size:10px; margin-top:4px; }
+  .eqr { font-size:9px; }
+  #invhint { font-size:11px; color:#ffe763; min-height:14px; margin-top:4px; }
+  #talbtn { position:fixed; bottom:92px; right:12px; color:#fff; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.4); border-radius:8px; padding:6px 14px; cursor:pointer; z-index:6; font-size:13px; display:none; }
+  #talbtn:hover { background:rgba(0,0,0,.6); }
+  #talui { position:fixed; inset:0; background:rgba(0,10,5,.8); display:none; align-items:center; justify-content:center; z-index:15; }
+  #talbox { background:rgba(10,25,15,.95); border:2px solid #ffe763; border-radius:14px; padding:20px 26px; width:min(560px,92vw); max-height:84vh; overflow-y:auto; color:#fff; text-align:center; }
+  #talbox h2 { font-size:26px; color:#ffe763; }
+  #talbox > p { font-size:12px; opacity:.75; margin-top:4px; }
+  .ctalpts { font-size:12px; width:44px; text-align:center; flex:none; font-weight:bold; }
+  #talhint { display:none; color:#ffe763; font-size:13px; margin-top:6px; }
 </style>
 </head>
 <body>
@@ -56,12 +76,17 @@
   <div>Level <span id="lvl">1</span> — <span id="petalcount">5/5</span> petals</div>
   <div class="bar" id="hpbar"><div style="width:100%"></div></div>
   <div class="bar" id="xpbar"><div style="width:0%"></div></div>
+  <div id="talhint">🌟 Talent point available — press V!</div>
 </div>
 <canvas id="minimap" width="140" height="140"></canvas>
 <div id="inventory"></div>
 <div id="logout">🚪 Log out (saves your account code)</div>
-<div id="craftbtn">⚒️ Craft (V) — 5 identical petals → next rarity</div>
-<div id="craftui"><div id="craftbox"><h2>⚒️ PETAL CRAFTING</h2><p>Combine 5 identical petals into 1 petal of the next rarity. Crafted petals auto-equip if they are better!</p><div id="craftlist"></div><button class="cbtn" id="craftclose" style="margin-top:14px">CLOSE (V)</button></div></div>
+<div id="craftbtn">⚒️ Craft (C) — 5 identical petals → next rarity</div>
+<div id="craftui"><div id="craftbox"><h2>⚒️ PETAL CRAFTING</h2><p>Combine 5 identical petals into 1 petal of the next rarity. Crafted petals auto-equip if they are better!</p><div id="craftlist"></div><button class="cbtn" id="craftclose" style="margin-top:14px">CLOSE (C)</button></div></div>
+<div id="invbtn">🎒 Inventory (B) — choose your petals</div>
+<div id="invui"><div id="invbox"><h2>🎒 INVENTORY</h2><h3> EQUIPPED — tap a petal to unequip it</h3><div id="eqgrid"></div><div id="invhint"></div><h3>SPARE PETALS — tap EQUIP to wear one</h3><div id="invlist"></div><button class="cbtn" id="invclose" style="margin-top:14px">CLOSE (B)</button></div></div>
+<div id="talbtn">🌟 Talents (V)</div>
+<div id="talui"><div id="talbox"><h2>🌟 TALENTS</h2><p>You earn 1 talent point every level — and the higher your level, the harder the mobs get! Unspent points: <b id="talpts" style="color:#ffe763">0</b></p><div id="talist"></div><button class="cbtn" id="talclose" style="margin-top:14px">CLOSE (V)</button></div></div>
 <div id="deathscreen"><h1>You died!</h1><p id="deathinfo"></p><p style="margin-top:14px">Press ENTER to respawn</p></div>
 <div id="startscreen">
   <h1>🌻 FLORR</h1>
@@ -69,6 +94,7 @@
   <p>Hold <span class="key">SPACE</span> (or click) to extend petals · hold <span class="key">SHIFT</span> for protection mode 🛡️</p>
   <p>9 big realm maps — <b style="color:#7eef6d">Garden</b> · <b style="color:#dbb154">Desert</b> · <b style="color:#6bc5ff">Ocean</b> · <b style="color:#35c46b">Jungle</b> · <b style="color:#ff4b4b">Hel</b> · Ant Hell · Sewers · Pyramid · Factory. Realms are isolated — travel only through purple <b style="color:#c77dff">PORTALS</b>!</p>
   <p>18 petals, 8 rarities Common → Super. Press <span class="key">V</span> to craft: 5 identical petals → 1 of the next rarity ⚒️</p>
+  <p>CPU flower players 🤖 roam every realm — kill them for their petals! Press <span class="key">B</span> to open your inventory 🎒</p>
   <div id="acct">
     <b>🔑 Account code</b> — save this! Use it to log back into your account on any device.
     <div class="code" id="codeout"></div>
@@ -193,9 +219,12 @@ let save = JSON.parse(localStorage.getItem('florr_save')||'null') || {loadout:['
 if(!save.loadout) save.loadout=['basic','basic','basic','basic','rose'];
 if(!save.lvl){ save.lvl=1; save.xp=0; save.xpN=15; }
 if(!save.inv || typeof save.inv!=='object') save.inv={};
+if(!save.tal || typeof save.tal!=='object') save.tal={};
+if(save.tp==null) save.tp=0;
+normLoadout();
 function saveAccount(){ localStorage.setItem('florr_save',JSON.stringify(save)); }
 function makeCode(){
-  const data = {v:2,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl,inv:save.inv};
+  const data = {v:2,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl,inv:save.inv,tp:save.tp,tal:save.tal};
   const b = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/,'');
   return 'FR-'+b.replace(/(.{5})/g,'$1-').replace(/-$/,'');
 }
@@ -211,6 +240,10 @@ function applyCode(str){
     save.bestLvl = Math.max(save.bestLvl, data.best|0 || save.lvl);
     if(data.inv && typeof data.inv==='object') save.inv = data.inv;
     if(!save.inv || typeof save.inv!=='object') save.inv={};
+    if(data.tal && typeof data.tal==='object') save.tal = data.tal;
+    if(!save.tal || typeof save.tal!=='object') save.tal={};
+    if(data.tp!=null) save.tp = Math.max(0, data.tp|0);
+    normLoadout();
     saveAccount();
     return true;
   }catch(e){ return false; }
@@ -218,7 +251,7 @@ function applyCode(str){
 function snapshotAccount(){
   if(!player) return;
   save.lvl=player.level; save.xp=player.xp; save.xpN=player.xpNext;
-  save.loadout = petals.map(p=>p.type); saveAccount();
+  save.loadout = petals.map(p=>({t:p.type, r:p.rarity})); saveAccount();
 }
 function refreshCode(){ document.getElementById('codeout').textContent = makeCode(); }
 document.getElementById('restorebtn').addEventListener('click',()=>{
@@ -235,6 +268,10 @@ document.getElementById('logout').addEventListener('click',()=>{
   document.getElementById('logout').style.display='none';
   document.getElementById('craftbtn').style.display='none';
   document.getElementById('craftui').style.display='none';
+  document.getElementById('invbtn').style.display='none';
+  document.getElementById('invui').style.display='none';
+  document.getElementById('talbtn').style.display='none';
+  document.getElementById('talui').style.display='none';
   refreshCode();
 });
 refreshCode();
@@ -242,22 +279,90 @@ refreshCode();
 /* ============================== CRAFTING (5 identical petals -> next rarity) ============================== */
 function invKey(t,r){ return t+'_'+r; }
 function addInv(t,r){ const k=invKey(t,r); save.inv[k]=(save.inv[k]||0)+1; saveAccount(); }
-function autoEquip(t,r){
+function normLoadout(){
+  const defR = Math.min(Math.floor((save.lvl-1)/8),3);
+  if(!Array.isArray(save.loadout)) save.loadout=[];
+  save.loadout = save.loadout.slice(0,12).map(e=> typeof e==='string'
+    ? {t:e, r:defR}
+    : {t:(e && PETALS[e.t]) ? e.t : 'basic', r: Math.max(0, Math.min(7, (e && e.r|0) || 0))});
+  if(!save.loadout.length) save.loadout=[{t:'basic', r:defR}];
+}
+function tryEquip(t,r){
   const def=PETALS[t];
-  for(const p of petals){
-    if(p.type===t && p.rarity<r){
-      p.rarity=r; p.maxhp=def.hp*RARITIES[r].mult; p.hp=p.maxhp;
-      p.dmg=def.dmg*RARITIES[r].mult; p.r=def.r*(1+r*.06);
-      return;
-    }
+  const p = petals.find(q=>q.type===t && q.rarity<r);
+  if(p){
+    const li = save.loadout.findIndex(e=>e.t===t && e.r<p.rarity);
+    if(li>=0) save.loadout[li].r = r; else save.loadout.push({t,r});
+    p.rarity=r; p.maxhp=def.hp*RARITIES[r].mult*(1+.1*tal('php')); p.hp=p.maxhp;
+    p.dmg=def.dmg*RARITIES[r].mult*(1+.1*tal('pdmg')); p.r=def.r*(1+r*.06);
+    saveAccount(); return;
+  }
+  if(save.loadout.length < petalSlots()){
+    save.loadout.push({t,r});
+    rebuildPetals(); saveAccount(); return;
   }
   const weakest = petals.reduce((a,b)=>a.rarity<b.rarity?a:b, petals[0]);
   if(weakest && weakest.rarity<r){
-    const s=weakest.slot;
-    petals[petals.indexOf(weakest)] = makePetal(t,r,s);
-    petals.forEach((p,i)=>p.slot=i);
+    const li = petals.indexOf(weakest);
+    addInv(save.loadout[li].t, save.loadout[li].r);
+    save.loadout[li] = {t,r};
+    petals[li] = makePetal(t,r,li);
+    saveAccount(); return;
   }
+  addInv(t,r);
 }
+function unequip(i){
+  if(save.loadout.length<=1) return;
+  const e=save.loadout[i];
+  addInv(e.t, e.r);
+  save.loadout.splice(i,1);
+  rebuildPetals(); saveAccount(); renderInv();
+}
+function equipFromInv(k){
+  if(save.loadout.length>=petalSlots() || !save.inv[k]) return;
+  const i=k.lastIndexOf('_'), t=k.slice(0,i), r=+k.slice(i+1);
+  save.inv[k]--; if(save.inv[k]<=0) delete save.inv[k];
+  save.loadout.push({t,r});
+  rebuildPetals(); saveAccount(); renderInv();
+}
+function toggleInv(){
+  if(state==='play'){ state='inv'; renderInv(); document.getElementById('invui').style.display='flex'; }
+  else if(state==='inv'){ state='play'; document.getElementById('invui').style.display='none'; }
+}
+function renderInv(){
+  normLoadout();
+  const eq=document.getElementById('eqgrid');
+  eq.innerHTML='';
+  save.loadout.forEach((e,i)=>{
+    const d=document.createElement('div'); d.className='eqslot';
+    d.innerHTML='<div class="cdot" style="background:'+PETALS[e.t].color+';border-color:'+RARITIES[e.r].color+'"></div>'
+      +'<div class="eqn">'+PETALS[e.t].name+'</div>'
+      +'<div class="eqr" style="color:'+RARITIES[e.r].color+'">'+RARITIES[e.r].name+'</div>';
+    d.onclick=()=>unequip(i);
+    eq.appendChild(d);
+  });
+  const full = save.loadout.length>=petalSlots();
+  document.getElementById('invhint').textContent = full
+    ? 'All '+petalSlots()+' slots full — tap an equipped petal to unequip it.'
+    : 'Tap an equipped petal to unequip it.';
+  const list=document.getElementById('invlist');
+  const ks=Object.keys(save.inv).filter(k=>save.inv[k]>0).sort();
+  list.innerHTML='';
+  if(!ks.length) list.innerHTML='<div class="cempty">No spare petals yet — defeat mobs and pick up drops! 🌼</div>';
+  ks.forEach(k=>{
+    const i=k.lastIndexOf('_'), t=k.slice(0,i), r=+k.slice(i+1);
+    const row=document.createElement('div'); row.className='crow';
+    row.innerHTML='<div class="cdot" style="background:'+PETALS[t].color+';border-color:'+RARITIES[r].color+'"></div>'
+      +'<div class="cinfo"><b style="color:'+RARITIES[r].color+'">'+RARITIES[r].name+' '+PETALS[t].name+'</b>'
+      +'<span>'+save.inv[k]+' in bag</span></div>';
+    const btn=document.createElement('button'); btn.className='cbtn'; btn.disabled=full;
+    btn.textContent='EQUIP';
+    if(!full) btn.onclick=()=>equipFromInv(k);
+    row.appendChild(btn); list.appendChild(row);
+  });
+}
+document.getElementById('invbtn').addEventListener('click',()=>{ if(state==='play'||state==='inv') toggleInv(); });
+document.getElementById('invclose').addEventListener('click',()=>{ if(state==='inv') toggleInv(); });
 function toggleCraft(){
   if(state==='play'){ state='craft'; renderCraft(); document.getElementById('craftui').style.display='flex'; }
   else if(state==='craft'){ state='play'; document.getElementById('craftui').style.display='none'; }
@@ -279,7 +384,7 @@ function renderCraft(){
     if(can) btn.onclick=()=>{
       save.inv[k]-=5; if(save.inv[k]<=0) delete save.inv[k];
       const nr=Math.min(7,rnum+1);
-      addInv(t,nr); autoEquip(t,nr);
+      tryEquip(t,nr);
       renderCraft();
     };
     row.appendChild(btn); list.appendChild(row);
@@ -288,13 +393,127 @@ function renderCraft(){
 document.getElementById('craftbtn').addEventListener('click',()=>{ if(state==='play'||state==='craft') toggleCraft(); });
 document.getElementById('craftclose').addEventListener('click',()=>{ if(state==='craft') toggleCraft(); });
 
+/* ============================== TALENTS (1 point per level, press V) ============================== */
+const TALENTS = [
+  {id:'hp',    name:'Greater Max HP',  desc:'+10% max health per point',           max:5},
+  {id:'pdmg',  name:'Petal Damage',    desc:'+10% petal damage per point',         max:5},
+  {id:'php',   name:'Petal Health',    desc:'+10% petal health per point',         max:5},
+  {id:'reload',name:'Reload Speed',    desc:'+8% faster petal respawn per point',  max:5},
+  {id:'mspd',  name:'Movement Speed',  desc:'+6% move speed per point',            max:5},
+  {id:'body',  name:'Body Damage',     desc:'+25% contact damage per point',       max:5},
+  {id:'rose',  name:'Rose Healing',    desc:'+15% rose healing per point',         max:5},
+  {id:'regen', name:'HP Regeneration', desc:'+15% health regen per point',         max:5},
+];
+function tal(id){ return save.tal && save.tal[id] ? save.tal[id] : 0; }
+function reloadMult(){ return 1+.08*tal('reload'); }
+function moveMult(){ return 1+.06*tal('mspd'); }
+function toggleTal(){
+  if(state==='play'){ state='tal'; renderTal(); document.getElementById('talui').style.display='flex'; }
+  else if(state==='tal'){ state='play'; document.getElementById('talui').style.display='none'; }
+}
+function renderTal(){
+  document.getElementById('talpts').textContent = save.tp;
+  const list=document.getElementById('talist');
+  list.innerHTML='';
+  TALENTS.forEach(t=>{
+    const cur=tal(t.id), maxed=cur>=t.max, can=save.tp>0 && !maxed;
+    const row=document.createElement('div'); row.className='crow';
+    row.innerHTML='<div class="cinfo"><b style="color:#ffe763">'+t.name+'</b>'
+      +'<span>'+t.desc+'</span></div>'
+      +'<div class="ctalpts" style="color:'+RARITIES[Math.min(7,cur)].color+'">'+cur+'/'+t.max+'</div>';
+    const btn=document.createElement('button'); btn.className='cbtn'; btn.disabled=!can;
+    btn.textContent = maxed ? 'MAX' : '+1';
+    if(can) btn.onclick=()=>{ save.tp--; save.tal[t.id]=cur+1; saveAccount(); applyTalentStats(); renderTal(); };
+    row.appendChild(btn); list.appendChild(row);
+  });
+}
+function applyTalentStats(){
+  const target=Math.round((100+(player.level-1)*6)*(1+.1*tal('hp')));
+  player.maxhp=Math.max(1,target); if(player.hp>player.maxhp) player.hp=player.maxhp;
+  const pm=1+.1*tal('php'), dm=1+.1*tal('pdmg');
+  petals.forEach(p=>{ const m=RARITIES[p.rarity].mult;
+    p.maxhp=PETALS[p.type].hp*m*pm; p.hp=Math.min(p.hp,p.maxhp);
+    p.dmg=PETALS[p.type].dmg*m*dm; });
+}
+document.getElementById('talbtn').addEventListener('click',()=>{ if(state==='play'||state==='tal') toggleTal(); });
+document.getElementById('talclose').addEventListener('click',()=>{ if(state==='tal') toggleTal(); });
+
+/* ============================== CPU BOTS (copies of a player) ============================== */
+const BOT_NAMES=['Lily','PetalKing','Rose99','Sprout','Bloom','Daisy','Thorn','Sunny','Pollen','Leafy','CactusJoe','Buzz'];
+const BOT_COLORS=['#ffe763','#7eef6d','#ff94c9','#6bc5ff','#ffa94d','#c77dff'];
+function makeBot(){
+  const realm=Math.floor(Math.random()*AREAS.length), A=AREAS[realm];
+  const b={ name:BOT_NAMES[Math.floor(Math.random()*BOT_NAMES.length)]+(Math.floor(Math.random()*90)+10),
+    color:BOT_COLORS[Math.floor(Math.random()*BOT_COLORS.length)],
+    realm, x:A.x0+200+Math.random()*(RW-400), y:A.y0+200+Math.random()*(RW-400),
+    vx:0, vy:0, r:22, face:0, hp:260, maxhp:260, dead:false, respawn:0, invuln:0,
+    wander:Math.random()*7, atk:false, petals:[] };
+  const types=Object.keys(PETALS), n=5+Math.floor(Math.random()*4);
+  for(let i=0;i<n;i++) b.petals.push({ type:types[Math.floor(Math.random()*types.length)],
+    rarity:Math.min(4, Math.floor(Math.random()*(2+A.shift))), angle:i/n*Math.PI*2, dist:b.r+42, cd:0 });
+  return b;
+}
+function hurtBot(b,dmg){
+  if(b.dead||b.invuln>0) return;
+  b.hp-=dmg; b.invuln=15;
+  if(b.hp<=0){
+    b.dead=true; b.respawn=900; b.hp=0;
+    for(let i=0;i<2+Math.random()*3;i++){
+      const p=b.petals[Math.floor(Math.random()*b.petals.length)];
+      drops.push({type:p.type, rarity:p.rarity, realm:b.realm,
+        x:b.x+(Math.random()-.5)*40, y:b.y+(Math.random()-.5)*40, vx:0, vy:0, life:1800});
+    }
+    for(let i=0;i<10;i++)
+      particles.push({x:b.x,y:b.y,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,life:25,color:b.color,r:3+Math.random()*4});
+  }
+}
+function updateBots(){
+  for(const b of bots){
+    if(b.dead){ if(--b.respawn<=0) Object.assign(b, makeBot()); continue; }
+    if(b.invuln>0) b.invuln--;
+    let tgt=null, td=600;
+    for(const m of mobs){ if(m.realm!==b.realm||m.rarity>4) continue; const d=Math.hypot(m.x-b.x,m.y-b.y); if(d<td){td=d;tgt=m;} }
+    if(b.hp<b.maxhp) b.hp=Math.min(b.maxhp, b.hp+.05);
+    let ax=0, ay=0; b.atk=false;
+    if(tgt && b.hp<b.maxhp*.4 && td<340){ ax=(b.x-tgt.x)/td; ay=(b.y-tgt.y)/td; }
+    else if(tgt){ ax=(tgt.x-b.x)/td; ay=(tgt.y-b.y)/td; b.atk=true; }
+    else { b.wander+=.008; ax=Math.cos(b.wander); ay=Math.sin(b.wander*.8); }
+    b.vx=b.vx*.85+ax*.4; b.vy=b.vy*.85+ay*.4;
+    b.x+=b.vx*3; b.y+=b.vy*3;
+    const A=AREAS[b.realm];
+    b.x=Math.max(A.x0+10,Math.min(A.x1-10,b.x));
+    b.y=Math.max(A.y0+10,Math.min(A.y1-10,b.y));
+    b.face = tgt ? Math.atan2(tgt.y-b.y,tgt.x-b.x) : Math.atan2(b.vy,b.vx);
+    const n=b.petals.length;
+    for(let i=0;i<n;i++){
+      const p=b.petals[i], def=PETALS[p.type];
+      p.angle += .035*(b.atk?1.6:1);
+      const target = b.atk ? b.r+62 : b.r+42;
+      p.dist += (target-p.dist)*.15;
+      p.x = b.x+Math.cos(p.angle+i/n*Math.PI*2)*p.dist;
+      p.y = b.y+Math.sin(p.angle+i/n*Math.PI*2)*p.dist;
+      if(p.cd>0){ p.cd--; continue; }
+      const pr=def.r*(1+p.rarity*.06), dm=def.dmg*RARITIES[p.rarity].mult;
+      for(const m of mobs){
+        if(m.realm!==b.realm) continue;
+        if(Math.hypot(m.x-p.x,m.y-p.y)<m.r+pr){
+          damageMob(m, dm, def.poison?def.poison*RARITIES[p.rarity].mult:0);
+          if(def.slow) m.slowT=90;
+          p.cd=40;
+          break;
+        }
+      }
+    }
+  }
+}
+
 /* ============================== STATE ============================== */
 let state='menu';
-let player, petals, mobs, drops, missiles, particles, minions, zaps, cam, keys, mouse, tick=0;
+let player, petals, mobs, drops, missiles, particles, minions, zaps, cam, keys, mouse, bots, tick=0;
 
 function newPlayer(){
   return { x:RW/2, y:RW/2, realm:0, vx:0, vy:0, r:22, portalCd:0,
-    hp:100, maxhp:100 + (save.lvl-1)*6,
+    hp:100, maxhp:Math.round((100 + (save.lvl-1)*6)*(1+.1*tal('hp'))),
     level:save.lvl, xp:save.xp, xpNext:save.xpN, face:0, invuln:60 };
 }
 function petalSlots(){ return Math.min(5 + Math.floor((player.level-1)/3), 12); }
@@ -304,6 +523,7 @@ function initWorld(){
   petals=[]; mobs=[]; drops=[]; missiles=[]; particles=[]; minions=[]; zaps=[];
   cam={x:player.x,y:player.y}; keys={}; mouse={x:innerWidth/2,y:innerHeight/2,down:false};
   for(let r=0;r<AREAS.length;r++) for(let i=0;i<16;i++) spawnMob(null,null,null,null,r);
+  bots=[]; for(let i=0;i<12;i++) bots.push(makeBot());
   rebuildPetals();
 }
 
@@ -327,9 +547,10 @@ function spawnMob(type, x, y, forcedR, realm){
   if(type==null) type = area.mobs[Math.floor(Math.random()*area.mobs.length)];
   const rar = forcedR!=null ? forcedR : pickRarity(area.shift);
   const base = MOBS[type], m = RARITIES[rar].mult;
+  const lvl = player ? player.level-1 : 0, dfn = 1+lvl*.05;
   mobs.push({ type, rarity:rar, realm:ri, x, y, vx:0, vy:0,
-    r: base.r*(1+rar*.12), hp: base.hp*m, maxhp: base.hp*m,
-    dmg: base.dmg*(1+rar*.35), speed: base.speed*.65*(1+rar*.05),
+    r: base.r*(1+rar*.12), hp: base.hp*m*dfn, maxhp: base.hp*m*dfn,
+    dmg: base.dmg*(1+rar*.35)*(1+lvl*.03), speed: base.speed*.65*(1+rar*.05),
     hurt:0, angle:Math.random()*7, wander:Math.random()*7, slowT:0 });
 }
 function rollDropRarity(mr){
@@ -356,26 +577,27 @@ function killMob(m){
     drops.push({type:pt, rarity:dr, realm:m.realm,
       x:m.x+(Math.random()-.5)*m.r, y:m.y+(Math.random()-.5)*m.r, vx:0, vy:0, life:1800});
   }
-  gainXP(Math.round(base.xp * rar.mult * 2));
+  gainXP(Math.round(base.xp * rar.mult * 2 * (1+(player.level-1)*.04)));
   mobs.splice(mobs.indexOf(m),1);
 }
 
 /* ============================== PETALS ============================== */
 function rebuildPetals(){
+  normLoadout();
   const slots = petalSlots();
-  while(petals.length < slots){
-    const key = save.loadout[petals.length % save.loadout.length] || 'basic';
-    const rar = Math.min(Math.floor((player.level-1)/8),3);
-    petals.push(makePetal(key, rar, petals.length));
+  if(save.loadout.length>slots) save.loadout=save.loadout.slice(0,slots);
+  while(petals.length>save.loadout.length) petals.pop();
+  while(petals.length<save.loadout.length){
+    const e=save.loadout[petals.length];
+    petals.push(makePetal(e.t, e.r, petals.length));
   }
-  while(petals.length > slots) petals.pop();
   petals.forEach((p,i)=>p.slot=i);
 }
 function makePetal(type, rar, slot){
   const def = PETALS[type], m = RARITIES[rar].mult;
   return { type, rarity:rar, slot, def,
-    hp: def.hp*m, maxhp: def.hp*m,
-    dmg: def.dmg*m, r: def.r*(1+rar*.06),
+    hp: def.hp*m*(1+.1*tal('php')), maxhp: def.hp*m*(1+.1*tal('php')),
+    dmg: def.dmg*m*(1+.1*tal('pdmg')), r: def.r*(1+rar*.06),
     angle: slot/Math.max(1,petalSlots())*Math.PI*2, dist: 42+player.r,
     alive:true, respawn:0 };
 }
@@ -389,7 +611,9 @@ function spawnMinion(rar){
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(state==='dead' && k==='enter'){ respawn(); return; }
-  if(k==='v' && (state==='play'||state==='craft')){ toggleCraft(); return; }
+  if(k==='c' && (state==='play'||state==='craft')){ toggleCraft(); return; }
+  if(k==='v' && (state==='play'||state==='tal')){ toggleTal(); return; }
+  if(k==='b' && (state==='play'||state==='inv')){ toggleInv(); return; }
   keys[k]=true;
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -408,6 +632,7 @@ function gainXP(n){
     player.level++;
     player.xpNext = Math.round(player.xpNext*1.35+10);
     player.maxhp += 6;
+    save.tp = (save.tp||0)+1;
     player.hp = Math.min(player.maxhp, player.hp + 12);
     leveled=true;
     if(player.level>save.bestLvl) save.bestLvl=player.level;
@@ -458,8 +683,8 @@ function update(){
     const dx=mouse.x-W/2, dy=mouse.y-H/2, d=Math.hypot(dx,dy);
     if(d>25){ ax=dx/d; ay=dy/d; }
   }
-  player.vx = player.vx*.85 + ax*.45;
-  player.vy = player.vy*.85 + ay*.45;
+  player.vx = player.vx*.85 + ax*.45*moveMult();
+  player.vy = player.vy*.85 + ay*.45*moveMult();
   player.x += player.vx*3; player.y += player.vy*3;
   const A = AREAS[player.realm];
   player.x = Math.max(A.x0+10, Math.min(A.x1-10, player.x));
@@ -479,7 +704,7 @@ function update(){
   }
   const leafRegen = petals.some(p=>p.alive&&p.def.regen) ? .06 : 0;
   const yggRegen = petals.filter(p=>p.alive&&p.def.passiveregen).length * .03;
-  player.hp = Math.min(player.maxhp, player.hp + .02 + leafRegen*(1+player.level*.05) + yggRegen);
+  player.hp = Math.min(player.maxhp, player.hp + (.02 + leafRegen*(1+player.level*.05) + yggRegen)*(1+.15*tal('regen')));
 
   const attacking = mouse.down || keys[' '];
   const defending = !!keys['shift'];
@@ -499,7 +724,7 @@ function update(){
 
     if(p.def.minion && attacking && tick%30===0){
       spawnMinion(p.rarity);
-      p.alive=false; p.respawn=60*PETALS.egg.cd;
+      p.alive=false; p.respawn=60*PETALS.egg.cd/reloadMult();
       continue;
     }
     if(p.def.missile && attacking && !defending && tick%40===0){
@@ -522,7 +747,7 @@ function update(){
         }
         if(p.def.missile || p.def.minion) continue;
         p.hp -= m.dmg*.35;
-        if(p.hp<=0){ p.alive=false; p.respawn=60*PETALS[p.type].cd; }
+        if(p.hp<=0){ p.alive=false; p.respawn=60*PETALS[p.type].cd/reloadMult(); }
       }
     }
   }
@@ -558,7 +783,7 @@ function update(){
   // roses heal you
   for(const p of petals){
     if(p.alive && p.def.heal && player.hp<player.maxhp){
-      player.hp = Math.min(player.maxhp, player.hp + p.def.heal*RARITIES[p.rarity].mult*.005);
+      player.hp = Math.min(player.maxhp, player.hp + p.def.heal*RARITIES[p.rarity].mult*.005*(1+.15*tal('rose')));
     }
   }
 
@@ -583,8 +808,17 @@ function update(){
     m.angle = aggro ? Math.atan2(dy,dx) : Math.atan2(m.vy,m.vx);
     if(d < player.r+m.r){
       hurtPlayer(m.dmg);
-      damageMob(m, 8);
+      damageMob(m, 8*(1+.25*tal('body')));
       m.vx -= dx/d*3; m.vy -= dy/d*3;
+    }
+    for(const b of bots){
+      if(b.dead||b.realm!==m.realm) continue;
+      const db=Math.hypot(b.x-m.x,b.y-m.y)||1;
+      if(db < b.r+m.r){
+        hurtBot(b, m.dmg);
+        damageMob(m, 8);
+        m.vx -= (b.x-m.x)/db*3; m.vy -= (b.y-m.y)/db*3;
+      }
     }
     if(petals.some(p=>p.alive&&p.def.thorns) && d<player.r+m.r+30){
       const tp = petals.find(p=>p.alive&&p.def.thorns);
@@ -594,6 +828,7 @@ function update(){
   const counts=new Array(AREAS.length).fill(0);
   for(const m of mobs) counts[m.realm]++;
   for(let r=0;r<AREAS.length;r++) if(counts[r]<16 && tick%15===0) spawnMob(null,null,null,null,r);
+  updateBots();
 
   for(let i=drops.length-1;i>=0;i--){
     const dr=drops[i]; dr.life--;
@@ -602,24 +837,7 @@ function update(){
     const d=Math.hypot(player.x-dr.x,player.y-dr.y);
     if(d<80){ dr.x+=(player.x-dr.x)*.12; dr.y+=(player.y-dr.y)*.12; }
     if(d<player.r+14){
-      addInv(dr.type, dr.rarity);
-      const def=PETALS[dr.type];
-      let placed=false;
-      for(const p of petals){
-        if(p.type===dr.type && p.rarity<dr.rarity){
-          p.rarity=dr.rarity; p.maxhp=def.hp*RARITIES[dr.rarity].mult; p.hp=p.maxhp;
-          p.dmg=def.dmg*RARITIES[dr.rarity].mult; p.r=def.r*(1+dr.rarity*.06);
-          placed=true; break;
-        }
-      }
-      if(!placed){
-        const weakest = petals.reduce((a,b)=>a.rarity<b.rarity?a:b, petals[0]);
-        if(weakest && weakest.rarity<dr.rarity){
-          const s=weakest.slot;
-          petals[petals.indexOf(weakest)] = makePetal(dr.type, dr.rarity, s);
-          petals.forEach((p,idx)=>p.slot=idx);
-        }
-      }
+      tryEquip(dr.type, dr.rarity);
       drops.splice(i,1); continue;
     }
     if(dr.life<=0) drops.splice(i,1);
@@ -832,6 +1050,24 @@ function draw(){
     ctx.beginPath(); ctx.arc(x,y,mn.r,0,7); ctx.fillStyle='#eb4034'; ctx.fill();
     ctx.lineWidth=3; ctx.strokeStyle=RARITIES[mn.rarity].color; ctx.stroke(); });
   mobs.forEach(drawMob);
+  for(const b of bots){
+    if(b.dead||b.realm!==player.realm) continue;
+    for(const p of b.petals){
+      const [x,y]=w2s(p.x,p.y);
+      ctx.beginPath(); ctx.arc(x,y,PETALS[p.type].r*(1+p.rarity*.06),0,7);
+      ctx.fillStyle=PETALS[p.type].color; ctx.fill();
+      ctx.lineWidth=2.5; ctx.strokeStyle=RARITIES[p.rarity].color; ctx.stroke();
+    }
+    const [bx2,by2]=w2s(b.x,b.y);
+    drawFlowerBody(bx2,by2,b.r,b.face,0,b.color);
+    if(b.hp<b.maxhp){
+      ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(bx2-25,by2-b.r-24,50,5);
+      ctx.fillStyle='#75dd34'; ctx.fillRect(bx2-25,by2-b.r-24,50*Math.max(0,b.hp/b.maxhp),5);
+    }
+    ctx.font='bold 12px Verdana'; ctx.textAlign='center';
+    ctx.fillStyle='rgba(255,255,255,.85)'; ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.lineWidth=3;
+    ctx.strokeText(b.name,bx2,by2-b.r-12); ctx.fillText(b.name,bx2,by2-b.r-12);
+  }
   zaps.forEach(z=>{ const [x1,y1]=w2s(z.x1,z.y1), [x2,y2]=w2s(z.x2,z.y2);
     ctx.strokeStyle='rgba(255,233,77,'+(z.life/10)+')'; ctx.lineWidth=2.5;
     ctx.beginPath(); ctx.moveTo(x1,y1);
@@ -869,7 +1105,8 @@ function draw(){
 }
 function drawHUD(){
   document.getElementById('lvl').textContent=player.level;
-  document.getElementById('petalcount').textContent=petalSlots()+'/'+petalSlots();
+  document.getElementById('petalcount').textContent=save.loadout.length+'/'+petalSlots();
+  document.getElementById('talhint').style.display = save.tp>0 ? 'block':'none';
   document.querySelector('#hpbar > div').style.width=(player.hp/player.maxhp*100)+'%';
   document.querySelector('#xpbar > div').style.width=Math.min(100,player.xp/player.xpNext*100)+'%';
   const inv=document.getElementById('inventory');
@@ -900,6 +1137,8 @@ function drawMini(){
   PORTALS.forEach(p=>{ if(p.realm===player.realm) mmx.fillRect(ox(p.x)-1,oy(p.y)-1,3,3); });
   mmx.fillStyle='rgba(0,0,0,.6)';
   mobs.forEach(m=>{ if(m.realm===player.realm) mmx.fillRect(ox(m.x)-1,oy(m.y)-1,2,2); });
+  mmx.fillStyle='#ffe763';
+  bots.forEach(b=>{ if(!b.dead&&b.realm===player.realm) mmx.fillRect(ox(b.x)-1,oy(b.y)-1,3,3); });
   mmx.fillStyle='#fff';
   mmx.beginPath(); mmx.arc(ox(player.x),oy(player.y),3,0,7); mmx.fill();
 }
@@ -915,6 +1154,8 @@ document.getElementById('playbtn').addEventListener('click',()=>{
   initWorld(); state='play';
   document.getElementById('logout').style.display='block';
   document.getElementById('craftbtn').style.display='block';
+  document.getElementById('invbtn').style.display='block';
+  document.getElementById('talbtn').style.display='block';
 });
 player=null; loop();
 </script>
