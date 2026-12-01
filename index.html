@@ -69,6 +69,14 @@
   .ctalpts { font-size:12px; width:44px; text-align:center; flex:none; font-weight:bold; }
   #talhint { display:none; color:#ffe763; font-size:13px; margin-top:6px; }
   #craftmsg { font-size:13px; min-height:18px; margin-top:8px; color:#7eef6d; }
+  #shopbtn { position:fixed; bottom:132px; right:12px; color:#fff; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.4); border-radius:8px; padding:6px 14px; cursor:pointer; z-index:6; font-size:13px; display:none; }
+  #shopbtn:hover { background:rgba(0,0,0,.6); }
+  #shopui { position:fixed; inset:0; background:rgba(0,10,5,.8); display:none; align-items:center; justify-content:center; z-index:15; }
+  #shopbox { background:rgba(10,25,15,.95); border:2px solid #ffe763; border-radius:14px; padding:20px 26px; width:min(560px,92vw); max-height:84vh; overflow-y:auto; color:#fff; text-align:center; }
+  #shopbox h2 { font-size:26px; color:#ffe763; }
+  #shopbox p { font-size:12px; opacity:.85; margin-top:4px; }
+  #chalinfo { background:rgba(0,0,0,.35); border-radius:8px; padding:8px 10px; margin:10px 0 4px; font-size:13px !important; opacity:1 !important; }
+  #startoast { position:fixed; top:64px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.65); color:#ffe763; padding:8px 18px; border-radius:20px; font-size:14px; display:none; z-index:8; pointer-events:none; }
 </style>
 </head>
 <body>
@@ -78,6 +86,7 @@
   <div class="bar" id="hpbar"><div style="width:100%"></div></div>
   <div class="bar" id="xpbar"><div style="width:0%"></div></div>
   <div id="talhint">🌟 Talent point available — press V!</div>
+  <div id="starcount" style="color:#ffe763;font-size:13px;">⭐ 0</div>
 </div>
 <canvas id="minimap" width="140" height="140"></canvas>
 <div id="inventory"></div>
@@ -88,6 +97,9 @@
 <div id="invui"><div id="invbox"><h2>🎒 INVENTORY</h2><h3> EQUIPPED — tap a petal to unequip it</h3><div id="eqgrid"></div><div id="invhint"></div><h3>SPARE PETALS — tap EQUIP to wear one</h3><div id="invlist"></div><button class="cbtn" id="invclose" style="margin-top:14px">CLOSE (B)</button></div></div>
 <div id="talbtn">🌟 Talents (V)</div>
 <div id="talui"><div id="talbox"><h2>🌟 TALENTS</h2><p>You earn 1 talent point every level — and the higher your level, the harder the mobs get! Unspent points: <b id="talpts" style="color:#ffe763">0</b></p><div id="talist"></div><button class="cbtn" id="talclose" style="margin-top:14px">CLOSE (V)</button></div></div>
+<div id="shopbtn">🛒 Shop (P) — trade ⭐ for petals</div>
+<div id="shopui"><div id="shopbox"><h2>🛒 PETAL SHOP</h2><p>Balance: <b id="starbal" style="color:#ffe763">0</b> ⭐ — earn stars by killing the ⭐ CHALLENGE mobs (Legendary or higher)!</p><p id="chalinfo">⭐ Challenge: <span id="challist"></span> — <span id="chaltimer" style="opacity:.7"></span></p><div id="shoplist"></div><button class="cbtn" id="shopclose" style="margin-top:14px">CLOSE (P)</button></div></div>
+<div id="startoast"></div>
 <div id="deathscreen"><h1>You died!</h1><p id="deathinfo"></p><p style="margin-top:14px">Press ENTER to respawn</p></div>
 <div id="startscreen">
   <h1>🌻 FLORR</h1>
@@ -96,6 +108,7 @@
   <p>9 big realm maps — <b style="color:#7eef6d">Garden</b> · <b style="color:#dbb154">Desert</b> · <b style="color:#6bc5ff">Ocean</b> · <b style="color:#35c46b">Jungle</b> · <b style="color:#ff4b4b">Hel</b> · Ant Hell · Sewers · Pyramid · Factory. Realms are isolated — travel only through purple <b style="color:#c77dff">PORTALS</b>!</p>
   <p>18 petals, 8 rarities Common → Super. Press <span class="key">V</span> to craft: 5 identical petals → 1 of the next rarity ⚒️</p>
   <p>CPU flower players 🤖 roam every realm — kill them for their petals! Press <span class="key">B</span> to open your inventory 🎒</p>
+  <p>⭐ CHALLENGE: 3 special mobs (Legendary or higher) rotate every 3 hours — kill them for ⭐ stars, spend them in the Shop (<span class="key">P</span>)!</p>
   <div id="acct">
     <b>🔑 Account code</b> — save this! Use it to log back into your account on any device.
     <div class="code" id="codeout"></div>
@@ -222,10 +235,11 @@ if(!save.lvl){ save.lvl=1; save.xp=0; save.xpN=15; }
 if(!save.inv || typeof save.inv!=='object') save.inv={};
 if(!save.tal || typeof save.tal!=='object') save.tal={};
 if(save.tp==null) save.tp=0;
+if(save.stars==null) save.stars=0;
 normLoadout();
 function saveAccount(){ localStorage.setItem('florr_save',JSON.stringify(save)); }
 function makeCode(){
-  const data = {v:2,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl,inv:save.inv,tp:save.tp,tal:save.tal};
+  const data = {v:2,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl,inv:save.inv,tp:save.tp,tal:save.tal,st:save.stars};
   const b = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/,'');
   return 'FR-'+b.replace(/(.{5})/g,'$1-').replace(/-$/,'');
 }
@@ -244,6 +258,7 @@ function applyCode(str){
     if(data.tal && typeof data.tal==='object') save.tal = data.tal;
     if(!save.tal || typeof save.tal!=='object') save.tal={};
     if(data.tp!=null) save.tp = Math.max(0, data.tp|0);
+    if(data.st!=null) save.stars = Math.max(0, data.st|0);
     normLoadout();
     saveAccount();
     return true;
@@ -273,6 +288,8 @@ document.getElementById('logout').addEventListener('click',()=>{
   document.getElementById('invui').style.display='none';
   document.getElementById('talbtn').style.display='none';
   document.getElementById('talui').style.display='none';
+  document.getElementById('shopbtn').style.display='none';
+  document.getElementById('shopui').style.display='none';
   refreshCode();
 });
 refreshCode();
@@ -450,6 +467,65 @@ function applyTalentStats(){
 document.getElementById('talbtn').addEventListener('click',()=>{ if(state==='play'||state==='tal') toggleTal(); });
 document.getElementById('talclose').addEventListener('click',()=>{ if(state==='tal') toggleTal(); });
 
+/* ============================== STAR SHOP + 3-HOUR CHALLENGE ============================== */
+const CHALLENGE_MS = 3*3600*1000;
+const SHOP = [
+  {rar:4, cost:15},
+  {rar:5, cost:40},
+  {rar:6, cost:100},
+  {rar:7, cost:250},
+];
+let chCache={idx:-1, list:[]};
+function challengeIndex(){ return Math.floor(Date.now()/CHALLENGE_MS); }
+function challengeList(){
+  const idx=challengeIndex();
+  if(chCache.idx!==idx){
+    let s=(idx*2654435761)>>>0;
+    const rnd=()=>{ s=(s*1103515245+12345)>>>0; return s/4294967296; };
+    const types=Object.keys(MOBS), list=[];
+    while(list.length<3){ const t=types[Math.floor(rnd()*types.length)]; if(!list.includes(t)) list.push(t); }
+    chCache={idx, list};
+  }
+  return chCache.list;
+}
+let toastT=0;
+function toast(txt){
+  const el=document.getElementById('startoast');
+  el.textContent=txt; el.style.display='block'; toastT=180;
+}
+function toggleShop(){
+  if(state==='play'){ state='shop'; renderShop(); document.getElementById('shopui').style.display='flex'; }
+  else if(state==='shop'){ state='play'; document.getElementById('shopui').style.display='none'; }
+}
+function renderShop(){
+  document.getElementById('starbal').textContent = save.stars||0;
+  const cl=challengeList();
+  document.getElementById('challist').innerHTML = cl.map(t=>'<b style="color:#ffe763">'+MOBS[t].name+'</b>').join(' · ');
+  const left=CHALLENGE_MS-(Date.now()%CHALLENGE_MS);
+  const hh=Math.floor(left/3600000), mmnt=Math.floor(left%3600000/60000);
+  document.getElementById('chaltimer').textContent='rotates in '+hh+'h '+mmnt+'m — must be Legendary+';
+  const list=document.getElementById('shoplist'); list.innerHTML='';
+  SHOP.forEach(it=>{
+    const row=document.createElement('div'); row.className='crow';
+    row.innerHTML='<div class="cdot" style="background:#fff;border-color:'+RARITIES[it.rar].color+'"></div>'
+      +'<div class="cinfo"><b style="color:'+RARITIES[it.rar].color+'">Random '+RARITIES[it.rar].name+' petal</b>'
+      +'<span>any of the 18 petal types</span></div>'
+      +'<div class="ctalpts" style="color:#ffe763">⭐'+it.cost+'</div>';
+    const btn=document.createElement('button'); btn.className='cbtn'; btn.disabled=(save.stars||0)<it.cost;
+    btn.textContent='BUY';
+    if((save.stars||0)>=it.cost) btn.onclick=()=>{
+      save.stars-=it.cost;
+      const types=Object.keys(PETALS), t=types[Math.floor(Math.random()*types.length)];
+      tryEquip(t, it.rar);
+      toast('⭐ Bought '+RARITIES[it.rar].name+' '+PETALS[t].name+'!');
+      saveAccount(); renderShop();
+    };
+    row.appendChild(btn); list.appendChild(row);
+  });
+}
+document.getElementById('shopbtn').addEventListener('click',()=>{ if(state==='play'||state==='shop') toggleShop(); });
+document.getElementById('shopclose').addEventListener('click',()=>{ if(state==='shop') toggleShop(); });
+
 /* ============================== CPU BOTS (copies of a player) ============================== */
 const BOT_NAMES=['Lily','PetalKing','Rose99','Sprout','Bloom','Daisy','Thorn','Sunny','Pollen','Leafy','CactusJoe','Buzz'];
 const BOT_COLORS=['#ffe763','#7eef6d','#ff94c9','#6bc5ff','#ffa94d','#c77dff'];
@@ -557,7 +633,8 @@ function spawnMob(type, x, y, forcedR, realm){
     while(player && ri===player.realm && Math.hypot(x-player.x,y-player.y) < 500);
   }
   if(type==null) type = area.mobs[Math.floor(Math.random()*area.mobs.length)];
-  const rar = forcedR!=null ? forcedR : pickRarity(area.shift);
+  let rar = forcedR!=null ? forcedR : pickRarity(area.shift);
+  if(forcedR==null && challengeList().includes(type)) rar = 4+Math.floor(Math.random()*4);
   const base = MOBS[type], m = RARITIES[rar].mult;
   const lvl = player ? player.level-1 : 0, dfn = 1+lvl*.05;
   mobs.push({ type, rarity:rar, realm:ri, x, y, vx:0, vy:0,
@@ -590,6 +667,11 @@ function killMob(m){
       x:m.x+(Math.random()-.5)*m.r, y:m.y+(Math.random()-.5)*m.r, vx:0, vy:0, life:1800});
   }
   gainXP(Math.round(base.xp * rar.mult * 2 * (1+(player.level-1)*.04)));
+  if(m.rarity>=4 && challengeList().includes(m.type)){
+    const st=5+3*(m.rarity-4);
+    save.stars=(save.stars||0)+st; saveAccount();
+    toast('⭐ +'+st+' stars — '+RARITIES[m.rarity].name+' '+base.name+'!');
+  }
   mobs.splice(mobs.indexOf(m),1);
 }
 
@@ -626,6 +708,7 @@ addEventListener('keydown',e=>{
   if(k==='c' && (state==='play'||state==='craft')){ toggleCraft(); return; }
   if(k==='v' && (state==='play'||state==='tal')){ toggleTal(); return; }
   if(k==='b' && (state==='play'||state==='inv')){ toggleInv(); return; }
+  if(k==='p' && (state==='play'||state==='shop')){ toggleShop(); return; }
   keys[k]=true;
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -841,6 +924,7 @@ function update(){
   for(const m of mobs) counts[m.realm]++;
   for(let r=0;r<AREAS.length;r++) if(counts[r]<16 && tick%15===0) spawnMob(null,null,null,null,r);
   updateBots();
+  if(toastT>0 && --toastT===0) document.getElementById('startoast').style.display='none';
 
   for(let i=drops.length-1;i>=0;i--){
     const dr=drops[i]; dr.life--;
@@ -996,7 +1080,7 @@ function drawMob(m){
   }
   ctx.font='bold 11px Verdana'; ctx.textAlign='center';
   ctx.fillStyle=rc; ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.lineWidth=2;
-  const label=RARITIES[m.rarity].name+' '+base.name;
+  const label=(challengeList().includes(m.type)?'⭐ ':'')+RARITIES[m.rarity].name+' '+base.name;
   ctx.strokeText(label, x, y+m.r+15); ctx.fillText(label, x, y+m.r+15);
 }
 function drawPortal(p){
@@ -1119,6 +1203,7 @@ function drawHUD(){
   document.getElementById('lvl').textContent=player.level;
   document.getElementById('petalcount').textContent=save.loadout.length+'/'+petalSlots();
   document.getElementById('talhint').style.display = save.tp>0 ? 'block':'none';
+  document.getElementById('starcount').textContent = '⭐ '+(save.stars||0);
   document.querySelector('#hpbar > div').style.width=(player.hp/player.maxhp*100)+'%';
   document.querySelector('#xpbar > div').style.width=Math.min(100,player.xp/player.xpNext*100)+'%';
   const inv=document.getElementById('inventory');
@@ -1168,6 +1253,7 @@ document.getElementById('playbtn').addEventListener('click',()=>{
   document.getElementById('craftbtn').style.display='block';
   document.getElementById('invbtn').style.display='block';
   document.getElementById('talbtn').style.display='block';
+  document.getElementById('shopbtn').style.display='block';
 });
 player=null; loop();
 </script>
