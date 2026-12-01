@@ -56,6 +56,7 @@
 <div id="startscreen">
   <h1>🌻 FLORR: CHEAT EDITION</h1>
   <p>Move with the <span class="key">mouse pointer</span> or <span class="key">arrow keys</span> — petals orbit and fight for you.</p>
+  <p>Hold <span class="key">SPACE</span> (or click) to extend petals · hold <span class="key">SHIFT</span> for protection mode 🛡️</p>
   <p>CPU players with random petals roam the world — fight them for loot!</p>
   <p>Press <span class="key">C</span> (or <span class="key">`</span>) to open the <b style="color:#ffe763">CHEAT CONSOLE</b>. Type <span class="key">help</span> for all codes.</p>
   <p style="margin-top:10px;opacity:.75">Rarities: Common · Unusual · Rare · Epic · Legendary · Mythic · Ultra · Super</p>
@@ -397,6 +398,7 @@ function damageMob(m, dmg, poison){
 }
 function hurtPlayer(dmg){
   if(cheats.godmode || player.invuln>0) return;
+  if(keys['shift']) dmg *= .5;
   player.hp -= dmg; player.invuln = 15;
   if(player.hp<=0){ player.hp=0; die(); }
 }
@@ -440,6 +442,8 @@ function update(){
   // --- petals orbit ---
   const slots = petalSlots();
   const spin = .045*(1+ (petals.some(p=>p.alive&&p.def.spin)?0.6:0));
+  const attacking = mouse.down || keys[' '];
+  const defending = !!keys['shift'];
   for(const p of petals){
     if(!p.alive){
       p.respawn--;
@@ -448,12 +452,12 @@ function update(){
     }
     p.angle += spin;
     const base = p.def.reach ? p.def.reach+player.r : 42+player.r;
-    const target = mouse.down ? base+18 : base;
+    const target = defending ? player.r+12 : (attacking ? base+18 : base);
     p.dist += (target-p.dist)*.15;
     p.x = player.x + Math.cos(p.angle + p.slot/slots*Math.PI*2)*p.dist;
     p.y = player.y + Math.sin(p.angle + p.slot/slots*Math.PI*2)*p.dist;
 
-    if(p.def.missile && mouse.down && tick%40===0 && p.alive){
+    if(p.def.missile && attacking && !defending && tick%40===0 && p.alive){
       const tx = player.x + Math.cos(player.face)*600;
       const ty = player.y + Math.sin(player.face)*600;
       const d = Math.hypot(tx-player.x,ty-player.y)||1;
@@ -715,7 +719,14 @@ function draw(){
   if(state==='play'||state==='dead'){
     const [px,py]=w2s(player.x,player.y);
     const inv = player.invuln>0 && Math.floor(tick/4)%2===0;
-    if(!inv) drawFlowerBody(px,py,player.r,player.face,0);
+    if(!inv){
+      if(keys['shift']){
+        ctx.beginPath(); ctx.arc(px,py,player.r+16,0,7);
+        ctx.fillStyle='rgba(120,220,255,.18)'; ctx.fill();
+        ctx.lineWidth=2.5; ctx.strokeStyle='rgba(120,220,255,.7)'; ctx.stroke();
+      }
+      drawFlowerBody(px,py,player.r,player.face,0);
+    }
   }
   drawHUD(); drawMini();
 }
