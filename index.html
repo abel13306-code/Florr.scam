@@ -51,7 +51,7 @@
   <h1>🌻 FLORR</h1>
   <p>Move with the <span class="key">mouse pointer</span> or <span class="key">arrow keys</span>.</p>
   <p>Hold <span class="key">SPACE</span> (or click) to extend petals · hold <span class="key">SHIFT</span> for protection mode 🛡️</p>
-  <p>3 zones: <b style="color:#7eef6d">Easy</b> → <b style="color:#dbb154">Medium</b> → <b style="color:#ff6b6b">Hard</b> — mobs range from Common to Super rarity.</p>
+  <p>8 zones: <b style="color:#7eef6d">Garden</b> → <b style="color:#dbb154">Desert</b> → <b style="color:#6bc5ff">Ocean</b> → <b style="color:#35c46b">Jungle</b> → <b style="color:#e25822">Ant Hell</b> → <b style="color:#ff4b4b">Hel</b> → <b style="color:#ffe763">Heaven</b> → <b style="color:#8fbf6f">Dark Forest</b> — mobs from Common to Super.</p>
   <p>⭐ Level up to raise your max HP and earn more petal slots. Defeat mobs to collect better petals!</p>
   <div id="acct">
     <b>🔑 Account code</b> — save this! Use it to log back into your account on any device.
@@ -73,15 +73,25 @@ addEventListener('resize',resize); resize();
 
 const WORLD = 4000, GRID = 50;
 const ZONES = [
-  {name:'EASY',   color:'#1ea761'},
-  {name:'MEDIUM', color:'#dbb154'},
-  {name:'HARD',   color:'#b03a3a'},
+  {name:'GARDEN',      color:'#1ea761'},
+  {name:'DESERT',      color:'#dbb154'},
+  {name:'OCEAN',       color:'#2f6fd0'},
+  {name:'JUNGLE',      color:'#147a3d'},
+  {name:'ANT HELL',    color:'#7a2f1e'},
+  {name:'HEL',         color:'#6b1010'},
+  {name:'HEAVEN',      color:'#d9c47a'},
+  {name:'DARK FOREST', color:'#24371f'},
 ];
 const ZONE_W = WORLD/ZONES.length;
 const ZONE_MOBS = [
   ['ladybug','bee','rock','spider','centipede','cactus'],
-  ['beetle','spider','rock','cactus','hornet','darklady','centipede'],
-  ['hornet','beetle','darklady','spider','cactus','hornet'],
+  ['beetle','spider','rock','cactus','hornet','darklady'],
+  ['crab','jellyfish','starfish','squid','crab','jellyfish'],
+  ['centipede','beetle','spider','cactus','darklady','centipede'],
+  ['ant','soldierant','fireant','soldierant','fireant','ant'],
+  ['hornet','darklady','beetle','fireant','hornet','darklady'],
+  ['guardian','darklady','hornet','guardian','beetle','guardian'],
+  ['darklady','guardian','hornet','spider','fireant','darklady'],
 ];
 function zoneAt(x){ return Math.max(0, Math.min(2, Math.floor((x + WORLD/2)/ZONE_W))); }
 
@@ -124,6 +134,14 @@ const MOBS = {
   centipede:{name:'Centipede',color:'#de7e3f',r:20, hp:16, dmg:12, speed:45, xp:7,  drops:['leaf','wing','cacti']},
   hornet:   {name:'Hornet',  color:'#ffd23f', r:22, hp:20, dmg:30, speed:75, xp:12, drops:['missiling','stinger','iris']},
   darklady: {name:'Shiny Ladybug', color:'#8b0000', r:26, hp:30, dmg:20, speed:65, xp:20, drops:['rose','iris','wing']},
+  crab:     {name:'Crab',     color:'#e25822', r:26, hp:25, dmg:18, speed:55, xp:9,  drops:['rock','heavy','iris']},
+  jellyfish:{name:'Jellyfish',color:'#ff9ff3', r:30, hp:20, dmg:26, speed:30, xp:10, drops:['iris','web','rose']},
+  starfish: {name:'Starfish', color:'#ff7f50', r:24, hp:50, dmg:8,  speed:0,  xp:7,  drops:['leaf','rose','rock']},
+  squid:    {name:'Squid',    color:'#b565d8', r:24, hp:18, dmg:16, speed:100,xp:11, drops:['wing','iris','faster']},
+  ant:      {name:'Worker Ant',color:'#6b4423',r:16, hp:10, dmg:10, speed:85, xp:5,  drops:['heavy','leaf','faster']},
+  soldierant:{name:'Soldier Ant',color:'#53341b',r:22,hp:22, dmg:18, speed:70, xp:9,  drops:['heavy','cacti','stinger']},
+  fireant:  {name:'Fire Ant', color:'#d63c2f', r:18, hp:14, dmg:24, speed:90, xp:12, drops:['stinger','iris','cacti']},
+  guardian: {name:'Guardian', color:'#fff7d6', r:30, hp:60, dmg:24, speed:50, xp:40, drops:['wing','rose','iris']},
 };
 
 /* ============================== ACCOUNT CODE (save / log back in) ============================== */
@@ -198,7 +216,7 @@ function pickRarity(zone){
   if(roll < .38) r=0; else if(roll<.62) r=1; else if(roll<.8) r=2;
   else if(roll<.92) r=3; else if(roll<.98) r=4; else if(roll<.997) r=5;
   else if(roll<.9997) r=6; else r=7;
-  r += zone + Math.floor(player.level/15);
+  r += Math.floor(zone*.6) + Math.floor(player.level/15);
   return Math.min(r, 7);
 }
 function spawnMob(type, x, y, forcedR){
@@ -495,6 +513,44 @@ function drawMob(m){
       ctx.beginPath(); ctx.moveTo(Math.cos(a)*m.r*.7,Math.sin(a)*m.r*.7);
       ctx.lineTo(Math.cos(a)*m.r*1.15,Math.sin(a)*m.r*1.15); ctx.stroke(); }
   }
+  if(m.type==='crab'){
+    ctx.fillStyle=m.hurt>0?'#fff':base.color;
+    ctx.beginPath(); ctx.arc(m.r*.85,m.r*.65,m.r*.3,0,7); ctx.arc(m.r*.85,-m.r*.65,m.r*.3,0,7); ctx.fill();
+  }
+  if(m.type==='jellyfish'){
+    ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=2.5;
+    for(let i=0;i<4;i++){ const ty=(i-1.5)*m.r*.35;
+      ctx.beginPath(); ctx.moveTo(-m.r*.3,ty);
+      ctx.quadraticCurveTo(-m.r*1.1,ty,-m.r*1.5,ty+m.r*.2); ctx.stroke(); }
+  }
+  if(m.type==='starfish'){
+    ctx.fillStyle=m.hurt>0?'#fff':base.color;
+    ctx.beginPath();
+    for(let i=0;i<10;i++){ const a=i/10*Math.PI*2, rr=i%2?m.r*.45:m.r*1.05;
+      const px=Math.cos(a)*rr, py=Math.sin(a)*rr;
+      i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
+    ctx.closePath(); ctx.fill();
+  }
+  if(m.type==='squid'){
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2.5;
+    for(let i=0;i<3;i++){ const ty=(i-1)*m.r*.4;
+      ctx.beginPath(); ctx.moveTo(-m.r*.5,ty); ctx.lineTo(-m.r*1.5,ty); ctx.stroke(); }
+  }
+  if(m.type==='ant'||m.type==='soldierant'||m.type==='fireant'){
+    ctx.fillStyle=m.hurt>0?'#fff':base.color;
+    ctx.beginPath(); ctx.arc(-m.r*1.05,0,m.r*.68,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(-m.r*1.85,0,m.r*.5,0,7); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(m.r*.7,-m.r*.3); ctx.lineTo(m.r*1.3,-m.r*.7);
+    ctx.moveTo(m.r*.7,m.r*.3); ctx.lineTo(m.r*1.3,m.r*.7); ctx.stroke();
+  }
+  if(m.type==='guardian'){
+    ctx.fillStyle='rgba(255,255,255,.75)';
+    ctx.beginPath(); ctx.ellipse(0,-m.r*.9,m.r*.9,m.r*.3,-.4,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(0,m.r*.9,m.r*.9,m.r*.3,.4,0,7); ctx.fill();
+    ctx.strokeStyle='#ffd700'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(0,-m.r*1.6,m.r*.45,0,7); ctx.stroke();
+  }
   ctx.restore();
   if(m.hp<m.maxhp){
     ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(x-25,y-m.r-16,50,5);
@@ -599,15 +655,18 @@ function drawHUD(){
 function drawMini(){
   mmx.clearRect(0,0,140,140);
   const s=140/WORLD;
-  const zc=['#1ea761','#dbb154','#b03a3a'];
-  for(let z=0; z<ZONES.length; z++){ mmx.fillStyle=zc[z]; mmx.globalAlpha=.55; mmx.fillRect(z*140/ZONES.length,0,140/ZONES.length,140); }
+  for(let z=0; z<ZONES.length; z++){
+    mmx.fillStyle=ZONES[z].color; mmx.globalAlpha=.55;
+    mmx.fillRect(z*140/ZONES.length,0,140/ZONES.length,140);
+  }
   mmx.globalAlpha=1;
   mmx.fillStyle='rgba(0,0,0,.6)';
   mobs.forEach(m=>mmx.fillRect(70+m.x*s-1,70+m.y*s-1,2,2));
   mmx.fillStyle='#fff';
   mmx.beginPath(); mmx.arc(70+player.x*s,70+player.y*s,3,0,7); mmx.fill();
-  mmx.font='bold 8px Verdana'; mmx.fillStyle='rgba(255,255,255,.85)';
-  mmx.fillText('EASY',10,12); mmx.fillText('MEDIUM',56,12); mmx.fillText('HARD',110,12);
+  mmx.font='bold 6px Verdana'; mmx.fillStyle='rgba(255,255,255,.9)';
+  const mnames=['GRDN','DSRT','OCEAN','Jngle','ANTS','HEL','HVaN','DRK'];
+  mnames.forEach((n,i)=>mmx.fillText(n, i*140/8+3, 10));
 }
 
 /* ============================== LOOP ============================== */
