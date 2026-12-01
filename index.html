@@ -34,6 +34,20 @@
   #codemsg { display:block; margin-top:6px; font-size:12px; min-height:14px; }
   #playbtn { margin-top:18px; font-size:24px; padding:12px 46px; border-radius:30px; border:none; background:#ffe763; color:#4a3800; font-weight:bold; cursor:pointer; box-shadow:0 4px 0 #b8860b; }
   #playbtn:active { transform:translateY(3px); box-shadow:0 1px 0 #b8860b; }
+  #craftbtn { position:fixed; bottom:12px; right:12px; color:#fff; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.4); border-radius:8px; padding:6px 14px; cursor:pointer; z-index:6; font-size:13px; display:none; }
+  #craftbtn:hover { background:rgba(0,0,0,.6); }
+  #craftui { position:fixed; inset:0; background:rgba(0,10,5,.8); display:none; align-items:center; justify-content:center; z-index:15; }
+  #craftbox { background:rgba(10,25,15,.95); border:2px solid #ffe763; border-radius:14px; padding:20px 26px; width:min(560px,92vw); max-height:82vh; color:#fff; text-align:center; }
+  #craftbox h2 { font-size:26px; color:#ffe763; }
+  #craftbox > p { font-size:12px; opacity:.75; margin-top:4px; }
+  #craftlist { margin-top:12px; max-height:50vh; overflow-y:auto; text-align:left; }
+  .crow { display:flex; align-items:center; gap:12px; padding:7px 6px; border-bottom:1px solid rgba(255,255,255,.12); }
+  .cdot { width:26px; height:26px; border-radius:50%; border:3px solid #fff; flex:none; }
+  .cinfo { flex:1; font-size:14px; }
+  .cinfo span { display:block; font-size:11px; opacity:.7; }
+  .cbtn { padding:6px 14px; border-radius:6px; border:none; background:#ffe763; color:#4a3800; font-weight:bold; cursor:pointer; }
+  .cbtn:disabled { background:rgba(255,255,255,.15); color:rgba(255,255,255,.4); cursor:default; }
+  .cempty { padding:18px; opacity:.7; font-size:14px; }
 </style>
 </head>
 <body>
@@ -46,13 +60,15 @@
 <canvas id="minimap" width="140" height="140"></canvas>
 <div id="inventory"></div>
 <div id="logout">🚪 Log out (saves your account code)</div>
+<div id="craftbtn">⚒️ Craft (V) — 5 identical petals → next rarity</div>
+<div id="craftui"><div id="craftbox"><h2>⚒️ PETAL CRAFTING</h2><p>Combine 5 identical petals into 1 petal of the next rarity. Crafted petals auto-equip if they are better!</p><div id="craftlist"></div><button class="cbtn" id="craftclose" style="margin-top:14px">CLOSE (V)</button></div></div>
 <div id="deathscreen"><h1>You died!</h1><p id="deathinfo"></p><p style="margin-top:14px">Press ENTER to respawn</p></div>
 <div id="startscreen">
   <h1>🌻 FLORR</h1>
   <p>Move with the <span class="key">mouse pointer</span> or <span class="key">arrow keys</span>.</p>
   <p>Hold <span class="key">SPACE</span> (or click) to extend petals · hold <span class="key">SHIFT</span> for protection mode 🛡️</p>
-  <p>5 biomes — <b style="color:#7eef6d">Garden</b> · <b style="color:#dbb154">Desert</b> · <b style="color:#6bc5ff">Ocean</b> · <b style="color:#35c46b">Jungle</b> · <b style="color:#ff4b4b">Hel</b> — plus <b style="color:#c77dff">PORTALS</b> to Ant Hell, Sewers, Pyramid and Factory!</p>
-  <p>18 petals, 8 rarities Common → Super. Higher-rarity mobs drop rarer petals — find them all!</p>
+  <p>9 big realm maps — <b style="color:#7eef6d">Garden</b> · <b style="color:#dbb154">Desert</b> · <b style="color:#6bc5ff">Ocean</b> · <b style="color:#35c46b">Jungle</b> · <b style="color:#ff4b4b">Hel</b> · Ant Hell · Sewers · Pyramid · Factory. Realms are isolated — travel only through purple <b style="color:#c77dff">PORTALS</b>!</p>
+  <p>18 petals, 8 rarities Common → Super. Press <span class="key">V</span> to craft: 5 identical petals → 1 of the next rarity ⚒️</p>
   <div id="acct">
     <b>🔑 Account code</b> — save this! Use it to log back into your account on any device.
     <div class="code" id="codeout"></div>
@@ -71,29 +87,37 @@ let W=0,H=0;
 function resize(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
 addEventListener('resize',resize); resize();
 
-const X_MIN=-4000, X_MAX=3600, Y_HALF=2000, GRID=50;
+const RW=2400, GRID=50;
 const AREAS = [
-  {name:'GARDEN',   color:'#1ea761', x0:-4000, x1:-3200, shift:0,   mobs:['ladybug','bee','rock','ant','soldierant','hornet','spider','cactus','centipede','anthole']},
-  {name:'DESERT',   color:'#dbb154', x0:-3200, x1:-2400, shift:.5,  mobs:['cactus','beetle','scorpion','darklady','sandstorm','centipede']},
-  {name:'OCEAN',    color:'#2f6fd0', x0:-2400, x1:-1600, shift:1,   mobs:['crab','jellyfish','starfish','squid','leech','shell','sponge','bubble']},
-  {name:'JUNGLE',   color:'#147a3d', x0:-1600, x1:-800,  shift:1.5, mobs:['leafbug','mantis','centipede','beetle','spider']},
-  {name:'HEL',      color:'#6b1010', x0:-800,  x1:0,     shift:2.5, mobs:['darklady','hornet','beetle','fireant','scorpion']},
-  {name:'ANT HELL', color:'#7a2f1e', x0:400,   x1:1200,  shift:1.5, mobs:['babyant','ant','soldierant','fireant','queenant','anthole']},
-  {name:'SEWERS',   color:'#3d4f2e', x0:1200,  x1:2000,  shift:1.5, mobs:['spider','beetle','centipede','leech','darklady']},
-  {name:'PYRAMID',  color:'#c9a227', x0:2000,  x1:2800,  shift:2,   mobs:['scorpion','fireant','beetle','darklady','anthole']},
-  {name:'FACTORY',  color:'#5a5f6b', x0:2800,  x1:3600,  shift:2,   mobs:['mechawasp','mechaspider','mechacrab','mechaflower']},
+  {name:'GARDEN',   color:'#1ea761', col:0,row:0, shift:0,   mobs:['ladybug','bee','rock','ant','soldierant','hornet','spider','cactus','centipede','anthole']},
+  {name:'DESERT',   color:'#dbb154', col:1,row:0, shift:.5,  mobs:['cactus','beetle','scorpion','darklady','sandstorm','centipede']},
+  {name:'OCEAN',    color:'#2f6fd0', col:2,row:0, shift:1,   mobs:['crab','jellyfish','starfish','squid','leech','shell','sponge','bubble']},
+  {name:'JUNGLE',   color:'#147a3d', col:0,row:1, shift:1.5, mobs:['leafbug','mantis','centipede','beetle','spider']},
+  {name:'HEL',      color:'#6b1010', col:1,row:1, shift:2.5, mobs:['darklady','hornet','beetle','fireant','scorpion']},
+  {name:'ANT HELL', color:'#7a2f1e', col:2,row:1, shift:1.5, mobs:['babyant','ant','soldierant','fireant','queenant','anthole']},
+  {name:'SEWERS',   color:'#3d4f2e', col:0,row:2, shift:1.5, mobs:['spider','beetle','centipede','leech','darklady']},
+  {name:'PYRAMID',  color:'#c9a227', col:1,row:2, shift:2,   mobs:['scorpion','fireant','beetle','darklady','anthole']},
+  {name:'FACTORY',  color:'#5a5f6b', col:2,row:2, shift:2,   mobs:['mechawasp','mechaspider','mechacrab','mechaflower']},
 ];
-function areaAt(x){ for(const a of AREAS) if(x>=a.x0 && x<a.x1) return a; return AREAS[0]; }
-const PORTALS = [
-  {x:-3250, y:0,    dest:{x:800,  y:0},   label:'ANT HELL'},
-  {x:750,   y:350,  dest:{x:-3350,y:0},   label:'GARDEN'},
-  {x:-2750, y:200,  dest:{x:2400, y:0},   label:'PYRAMID'},
-  {x:2450,  y:350,  dest:{x:-2850,y:0},   label:'DESERT'},
-  {x:-1150, y:-200, dest:{x:1600, y:0},   label:'SEWERS'},
-  {x:1650,  y:350,  dest:{x:-1250,y:0},   label:'JUNGLE'},
-  {x:-350,  y:0,    dest:{x:3200, y:0},   label:'FACTORY'},
-  {x:3250,  y:350,  dest:{x:-450, y:0},   label:'HEL'},
-];
+AREAS.forEach(a=>{ a.x0=a.col*RW; a.y0=a.row*RW; a.x1=a.x0+RW; a.y1=a.y0+RW; a.cx=a.x0+RW/2; a.cy=a.y0+RW/2; });
+const PORTALS=[];
+function addPortal(realm,lx,ly,destRealm){
+  const a=AREAS[realm], b=AREAS[destRealm];
+  const px=a.x0+lx, py=a.y0+ly, qx=b.x0+(RW-lx), qy=b.y0+(RW-ly);
+  const nudge=(x,y,c)=>{ const d=Math.hypot(c.x-x,c.y-y)||1; return [x+(c.x-x)/d*80, y+(c.y-y)/d*80]; };
+  const [ex,ey]=nudge(qx,qy,b), [fx,fy]=nudge(px,py,a);
+  PORTALS.push({realm,x:px,y:py,label:b.name,dest:{realm:destRealm,x:ex,y:ey}});
+  PORTALS.push({realm:destRealm,x:qx,y:qy,label:a.name,dest:{realm,x:fx,y:fy}});
+}
+addPortal(0, RW-220, RW/2, 1);
+addPortal(0, 220, RW/2, 3);
+addPortal(0, RW/2, 220, 2);
+addPortal(0, RW/2, RW-220, 4);
+addPortal(1, RW/2, RW-220, 7);
+addPortal(1, RW-220, 220, 5);
+addPortal(2, RW-220, RW/2, 8);
+addPortal(3, RW/2, RW-220, 6);
+addPortal(4, RW-220, RW-220, 5);
 
 /* ============================== RARITIES ============================== */
 const RARITIES = [
@@ -168,9 +192,10 @@ const MOBS = {
 let save = JSON.parse(localStorage.getItem('florr_save')||'null') || {loadout:['basic','basic','basic','basic','rose'],bestLvl:1,lvl:1,xp:0,xpN:15};
 if(!save.loadout) save.loadout=['basic','basic','basic','basic','rose'];
 if(!save.lvl){ save.lvl=1; save.xp=0; save.xpN=15; }
+if(!save.inv || typeof save.inv!=='object') save.inv={};
 function saveAccount(){ localStorage.setItem('florr_save',JSON.stringify(save)); }
 function makeCode(){
-  const data = {v:1,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl};
+  const data = {v:2,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl,inv:save.inv};
   const b = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/,'');
   return 'FR-'+b.replace(/(.{5})/g,'$1-').replace(/-$/,'');
 }
@@ -178,12 +203,14 @@ function applyCode(str){
   try{
     const b = str.trim().replace(/^FR-/i,'').replace(/-/g,'');
     const data = JSON.parse(decodeURIComponent(escape(atob(b))));
-    if(!data || data.v!==1) throw 0;
+    if(!data || (data.v!==1 && data.v!==2)) throw 0;
     save.lvl = Math.max(1, Math.min(60, data.lvl|0 || 1));
     save.xp = Math.max(0, data.xp|0);
     save.xpN = Math.max(15, data.xpN|0 || 15);
     if(Array.isArray(data.lo) && data.lo.length) save.loadout = data.lo.slice(0,12);
     save.bestLvl = Math.max(save.bestLvl, data.best|0 || save.lvl);
+    if(data.inv && typeof data.inv==='object') save.inv = data.inv;
+    if(!save.inv || typeof save.inv!=='object') save.inv={};
     saveAccount();
     return true;
   }catch(e){ return false; }
@@ -206,16 +233,67 @@ document.getElementById('logout').addEventListener('click',()=>{
   state='menu';
   document.getElementById('startscreen').style.display='flex';
   document.getElementById('logout').style.display='none';
+  document.getElementById('craftbtn').style.display='none';
+  document.getElementById('craftui').style.display='none';
   refreshCode();
 });
 refreshCode();
+
+/* ============================== CRAFTING (5 identical petals -> next rarity) ============================== */
+function invKey(t,r){ return t+'_'+r; }
+function addInv(t,r){ const k=invKey(t,r); save.inv[k]=(save.inv[k]||0)+1; saveAccount(); }
+function autoEquip(t,r){
+  const def=PETALS[t];
+  for(const p of petals){
+    if(p.type===t && p.rarity<r){
+      p.rarity=r; p.maxhp=def.hp*RARITIES[r].mult; p.hp=p.maxhp;
+      p.dmg=def.dmg*RARITIES[r].mult; p.r=def.r*(1+r*.06);
+      return;
+    }
+  }
+  const weakest = petals.reduce((a,b)=>a.rarity<b.rarity?a:b, petals[0]);
+  if(weakest && weakest.rarity<r){
+    const s=weakest.slot;
+    petals[petals.indexOf(weakest)] = makePetal(t,r,s);
+    petals.forEach((p,i)=>p.slot=i);
+  }
+}
+function toggleCraft(){
+  if(state==='play'){ state='craft'; renderCraft(); document.getElementById('craftui').style.display='flex'; }
+  else if(state==='craft'){ state='play'; document.getElementById('craftui').style.display='none'; }
+}
+function renderCraft(){
+  const list=document.getElementById('craftlist');
+  const keys=Object.keys(save.inv).filter(k=>save.inv[k]>0).sort();
+  if(!keys.length){ list.innerHTML='<div class="cempty">No spare petals yet — defeat mobs and pick up drops! 🌼</div>'; return; }
+  list.innerHTML='';
+  keys.forEach(k=>{
+    const i=k.lastIndexOf('_'), t=k.slice(0,i), rnum=+k.slice(i+1);
+    const def=PETALS[t], cnt=save.inv[k], can=cnt>=5 && rnum<7;
+    const row=document.createElement('div'); row.className='crow';
+    row.innerHTML='<div class="cdot" style="background:'+def.color+';border-color:'+RARITIES[rnum].color+'"></div>'
+      +'<div class="cinfo"><b style="color:'+RARITIES[rnum].color+'">'+RARITIES[rnum].name+' '+def.name+'</b>'
+      +'<span>'+cnt+' owned — 5 needed</span></div>';
+    const btn=document.createElement('button'); btn.className='cbtn'; btn.disabled=!can;
+    btn.textContent = rnum>=7 ? 'MAX' : '⚒ CRAFT';
+    if(can) btn.onclick=()=>{
+      save.inv[k]-=5; if(save.inv[k]<=0) delete save.inv[k];
+      const nr=Math.min(7,rnum+1);
+      addInv(t,nr); autoEquip(t,nr);
+      renderCraft();
+    };
+    row.appendChild(btn); list.appendChild(row);
+  });
+}
+document.getElementById('craftbtn').addEventListener('click',()=>{ if(state==='play'||state==='craft') toggleCraft(); });
+document.getElementById('craftclose').addEventListener('click',()=>{ if(state==='craft') toggleCraft(); });
 
 /* ============================== STATE ============================== */
 let state='menu';
 let player, petals, mobs, drops, missiles, particles, minions, zaps, cam, keys, mouse, tick=0;
 
 function newPlayer(){
-  return { x:-3600, y:0, vx:0, vy:0, r:22, portalCd:0,
+  return { x:RW/2, y:RW/2, realm:0, vx:0, vy:0, r:22, portalCd:0,
     hp:100, maxhp:100 + (save.lvl-1)*6,
     level:save.lvl, xp:save.xp, xpNext:save.xpN, face:0, invuln:60 };
 }
@@ -224,8 +302,8 @@ function petalSlots(){ return Math.min(5 + Math.floor((player.level-1)/3), 12); 
 function initWorld(){
   player = newPlayer();
   petals=[]; mobs=[]; drops=[]; missiles=[]; particles=[]; minions=[]; zaps=[];
-  cam={x:player.x,y:0}; keys={}; mouse={x:innerWidth/2,y:innerHeight/2,down:false};
-  for(let i=0;i<140;i++) spawnMob();
+  cam={x:player.x,y:player.y}; keys={}; mouse={x:innerWidth/2,y:innerHeight/2,down:false};
+  for(let r=0;r<AREAS.length;r++) for(let i=0;i<16;i++) spawnMob(null,null,null,null,r);
   rebuildPetals();
 }
 
@@ -236,21 +314,22 @@ function pickRarity(shift){
   if(roll < .38) r=0; else if(roll<.62) r=1; else if(roll<.8) r=2;
   else if(roll<.92) r=3; else if(roll<.98) r=4; else if(roll<.997) r=5;
   else if(roll<.9997) r=6; else r=7;
-  r += shift + Math.floor(player.level/15);
-  return Math.min(r, 7);
+  r = Math.round(r + shift + Math.floor(player.level/15));
+  return Math.max(0, Math.min(r, 7));
 }
-function spawnMob(type, x, y, forcedR){
-  if(x===undefined){
-    do { x=X_MIN+Math.random()*(X_MAX-X_MIN); y=(Math.random()*2-1)*Y_HALF; }
-    while((x>=0&&x<400) || (player && Math.hypot(x-player.x,y-player.y) < 500));
+function spawnMob(type, x, y, forcedR, realm){
+  const ri = realm!=null ? realm : (player ? player.realm : 0);
+  const area = AREAS[ri];
+  if(x==null){
+    do { x=area.x0+40+Math.random()*(RW-80); y=area.y0+40+Math.random()*(RW-80); }
+    while(player && ri===player.realm && Math.hypot(x-player.x,y-player.y) < 500);
   }
-  const area = areaAt(x);
-  if(type===undefined) type = area.mobs[Math.floor(Math.random()*area.mobs.length)];
-  const rar = forcedR!==undefined ? forcedR : pickRarity(area.shift);
+  if(type==null) type = area.mobs[Math.floor(Math.random()*area.mobs.length)];
+  const rar = forcedR!=null ? forcedR : pickRarity(area.shift);
   const base = MOBS[type], m = RARITIES[rar].mult;
-  mobs.push({ type, rarity:rar, x, y, vx:0, vy:0,
+  mobs.push({ type, rarity:rar, realm:ri, x, y, vx:0, vy:0,
     r: base.r*(1+rar*.12), hp: base.hp*m, maxhp: base.hp*m,
-    dmg: base.dmg*(1+rar*.35), speed: base.speed*(1+rar*.05),
+    dmg: base.dmg*(1+rar*.35), speed: base.speed*.65*(1+rar*.05),
     hurt:0, angle:Math.random()*7, wander:Math.random()*7, slowT:0 });
 }
 function rollDropRarity(mr){
@@ -274,7 +353,7 @@ function killMob(m){
     const dr=rollDropRarity(m.rarity);
     const pool=base.drops;
     const pt = Math.random()<.5 ? pool[0] : pool[Math.floor(Math.random()*pool.length)];
-    drops.push({type:pt, rarity:dr,
+    drops.push({type:pt, rarity:dr, realm:m.realm,
       x:m.x+(Math.random()-.5)*m.r, y:m.y+(Math.random()-.5)*m.r, vx:0, vy:0, life:1800});
   }
   gainXP(Math.round(base.xp * rar.mult * 2));
@@ -310,6 +389,7 @@ function spawnMinion(rar){
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
   if(state==='dead' && k==='enter'){ respawn(); return; }
+  if(k==='v' && (state==='play'||state==='craft')){ toggleCraft(); return; }
   keys[k]=true;
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -343,7 +423,7 @@ function damageMob(m, dmg, poison){
   m.hp -= dmg; m.hurt = 8;
   if(poison && !m.poisoned) m.poisoned={dmg:poison,t:60};
   if((m.type==='queenant'||m.type==='anthole') && Math.random()<.2 && mobs.length<170){
-    spawnMob(Math.random()<.5?'ant':'soldierant', m.x+(Math.random()-.5)*100, m.y+(Math.random()-.5)*100, Math.max(0,m.rarity-1));
+    spawnMob(Math.random()<.5?'ant':'soldierant', m.x+(Math.random()-.5)*100, m.y+(Math.random()-.5)*100, Math.max(0,m.rarity-1), m.realm);
   }
   if(m.hp<=0) killMob(m);
 }
@@ -378,20 +458,20 @@ function update(){
     const dx=mouse.x-W/2, dy=mouse.y-H/2, d=Math.hypot(dx,dy);
     if(d>25){ ax=dx/d; ay=dy/d; }
   }
-  player.vx = player.vx*.85 + ax*.68;
-  player.vy = player.vy*.85 + ay*.68;
+  player.vx = player.vx*.85 + ax*.45;
+  player.vy = player.vy*.85 + ay*.45;
   player.x += player.vx*3; player.y += player.vy*3;
-  player.x = Math.max(X_MIN, Math.min(X_MAX, player.x));
-  player.y = Math.max(-Y_HALF, Math.min(Y_HALF, player.y));
-  if(player.x>=0 && player.x<400) player.x = player.vx>0 ? 400 : 0;
+  const A = AREAS[player.realm];
+  player.x = Math.max(A.x0+10, Math.min(A.x1-10, player.x));
+  player.y = Math.max(A.y0+10, Math.min(A.y1-10, player.y));
   player.face = Math.atan2(mouse.y-H/2, mouse.x-W/2);
   if(player.invuln>0) player.invuln--;
   if(player.portalCd>0) player.portalCd--;
   else {
     for(const pt of PORTALS){
-      if(Math.hypot(player.x-pt.x, player.y-pt.y) < 34){
-        player.x = pt.dest.x; player.y = pt.dest.y;
-        player.vx = 0; player.vy = 0; player.portalCd = 150;
+      if(pt.realm===player.realm && Math.hypot(player.x-pt.x, player.y-pt.y) < 34){
+        player.realm = pt.dest.realm; player.x = pt.dest.x; player.y = pt.dest.y;
+        player.vx = 0; player.vy = 0; player.portalCd = 180;
         cam.x = player.x; cam.y = player.y;
         break;
       }
@@ -410,7 +490,7 @@ function update(){
       if(p.respawn<=0){ p.alive=true; p.hp=p.maxhp; }
       continue;
     }
-    p.angle += .045*(1+(petals.some(q=>q.alive&&q.def.spin)?0.6:0));
+    p.angle += .035*(1+(petals.some(q=>q.alive&&q.def.spin)?0.6:0));
     const base = p.def.reach ? p.def.reach+player.r : 42+player.r;
     const target = defending ? player.r+12 : (attacking ? base+18 : base);
     p.dist += (target-p.dist)*.15;
@@ -426,7 +506,7 @@ function update(){
       const tx = player.x + Math.cos(player.face)*600;
       const ty = player.y + Math.sin(player.face)*600;
       const d = Math.hypot(tx-player.x,ty-player.y)||1;
-      missiles.push({x:p.x,y:p.y,vx:(tx-p.x)/d*11,vy:(ty-p.y)/d*11,
+      missiles.push({x:p.x,y:p.y,vx:(tx-p.x)/d*8,vy:(ty-p.y)/d*8,
         dmg:p.dmg,life:70,rarity:p.rarity,r:p.r,color:p.def.color});
     }
     for(const m of mobs){
@@ -497,9 +577,9 @@ function update(){
     const clamp = m.speed/60*(m.slowT>0?.5:1), vl = Math.hypot(m.vx,m.vy);
     if(vl>clamp){ m.vx=m.vx/vl*clamp; m.vy=m.vy/vl*clamp; }
     m.x+=m.vx*3; m.y+=m.vy*3;
-    m.x = Math.max(X_MIN, Math.min(X_MAX, m.x));
-    m.y = Math.max(-Y_HALF, Math.min(Y_HALF, m.y));
-    if(m.x>=0 && m.x<400) m.x = m.vx>0 ? 400 : 0;
+    const MA=AREAS[m.realm];
+    m.x = Math.max(MA.x0+10, Math.min(MA.x1-10, m.x));
+    m.y = Math.max(MA.y0+10, Math.min(MA.y1-10, m.y));
     m.angle = aggro ? Math.atan2(dy,dx) : Math.atan2(m.vy,m.vx);
     if(d < player.r+m.r){
       hurtPlayer(m.dmg);
@@ -510,15 +590,19 @@ function update(){
       const tp = petals.find(p=>p.alive&&p.def.thorns);
       damageMob(m, PETALS.cacti.thorns*RARITIES[tp.rarity].mult);
     }
-    if(d>2600 && mobs.length>40) mobs.splice(mobs.indexOf(m),1);
   }
-  while(mobs.length<140) spawnMob();
+  const counts=new Array(AREAS.length).fill(0);
+  for(const m of mobs) counts[m.realm]++;
+  for(let r=0;r<AREAS.length;r++) if(counts[r]<16 && tick%15===0) spawnMob(null,null,null,null,r);
 
   for(let i=drops.length-1;i>=0;i--){
     const dr=drops[i]; dr.life--;
+    if(dr.life<=0){ drops.splice(i,1); continue; }
+    if(dr.realm!==player.realm) continue;
     const d=Math.hypot(player.x-dr.x,player.y-dr.y);
     if(d<80){ dr.x+=(player.x-dr.x)*.12; dr.y+=(player.y-dr.y)*.12; }
     if(d<player.r+14){
+      addInv(dr.type, dr.rarity);
       const def=PETALS[dr.type];
       let placed=false;
       for(const p of petals){
@@ -714,41 +798,33 @@ function draw(){
   const vs = Math.max(.75, 1-.08*antN);
   ctx.save();
   ctx.translate(W/2,H/2); ctx.scale(vs,vs); ctx.translate(-W/2,-H/2);
+  ctx.fillStyle='#0a0810'; ctx.fillRect(0,0,W,H);
   for(const a of AREAS){
-    const [x0]=w2s(a.x0,0), [x1]=w2s(a.x1,0);
+    const [x0,y0]=w2s(a.x0,a.y0), [x1,y1]=w2s(a.x1,a.y1);
     ctx.fillStyle=a.color;
-    ctx.fillRect(x0,0,x1-x0,H);
+    ctx.fillRect(x0,y0,x1-x0,y1-y0);
   }
-  const [ox]=w2s(0,0), [oy]=w2s(0,0);
+  const [ox,oy]=w2s(0,0);
   ctx.strokeStyle='rgba(0,0,0,.08)'; ctx.lineWidth=1;
   const gs=GRID;
   const startX = ox%gs - (ox%gs>0?gs:0), startY = oy%gs - (oy%gs>0?gs:0);
   for(let x=startX; x<W; x+=gs){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
   for(let y=startY; y<H; y+=gs){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+  ctx.font='bold 54px Verdana'; ctx.textAlign='center';
   for(const a of AREAS){
-    const cx=(a.x0+a.x1)/2;
-    const [lx]=w2s(cx,0);
-    if(lx>-300&&lx<W+300){
-      ctx.font='bold 54px Verdana'; ctx.textAlign='center';
-      ctx.fillStyle='rgba(255,255,255,.12)';
-      ctx.fillText(a.name, lx, H/2-150);
+    const [lx,ly]=w2s(a.cx,a.cy-460);
+    if(lx>-300&&lx<W+300&&ly>-100&&ly<H+100){
+      ctx.fillStyle='rgba(255,255,255,.14)';
+      ctx.fillText(a.name, lx, ly);
     }
+    const [x0,y0]=w2s(a.x0,a.y0), [x1,y1]=w2s(a.x1,a.y1);
+    if(x1<0||x0>W||y1<0||y0>H) continue;
+    ctx.strokeStyle='rgba(255,255,255,.3)'; ctx.lineWidth=3; ctx.setLineDash([14,10]);
+    ctx.strokeRect(x0,y0,x1-x0,y1-y0); ctx.setLineDash([]);
   }
-  // void gap between main biomes and sub-biomes
-  const [v0]=w2s(0,0), [v1]=w2s(400,0);
-  if(v1>0&&v0<W){
-    ctx.fillStyle='rgba(10,8,16,.9)'; ctx.fillRect(Math.max(0,v0),0,Math.min(W,v1)-Math.max(0,v0),H);
-  }
-  for(const a of AREAS){
-    const [lx]=w2s(a.x1,0);
-    if(lx>-5&&lx<W+5){
-      ctx.strokeStyle='rgba(255,255,255,.35)'; ctx.lineWidth=4; ctx.setLineDash([14,10]);
-      ctx.beginPath(); ctx.moveTo(lx,0); ctx.lineTo(lx,H); ctx.stroke(); ctx.setLineDash([]);
-    }
-  }
-  const [bx,by]=w2s(X_MIN,-Y_HALF);
+  const [bx,by]=w2s(0,0);
   ctx.strokeStyle='rgba(255,0,0,.5)'; ctx.lineWidth=8;
-  ctx.strokeRect(bx,by,X_MAX-X_MIN,Y_HALF*2);
+  ctx.strokeRect(bx,by,RW*3,RW*3);
 
   PORTALS.forEach(drawPortal);
   drops.forEach(drawDrop);
@@ -814,20 +890,18 @@ function drawHUD(){
 }
 function drawMini(){
   mmx.clearRect(0,0,140,140);
-  const s=140/(X_MAX-X_MIN), ox=(x)=>(x-X_MIN)*s;
+  const s=140/(RW*3), ox=(x)=>x*s, oy=(y)=>y*s;
   for(const a of AREAS){
-    mmx.fillStyle=a.color; mmx.globalAlpha=.55;
-    mmx.fillRect(ox(a.x0),0,(a.x1-a.x0)*s,140);
+    mmx.fillStyle=a.color; mmx.globalAlpha=a===AREAS[player.realm]?1:.4;
+    mmx.fillRect(ox(a.x0),oy(a.y0),RW*s,RW*s);
   }
   mmx.globalAlpha=1;
-  mmx.fillStyle='#0a0810';
-  mmx.fillRect(ox(0),0,400*s,140);
   mmx.fillStyle='#c77dff';
-  PORTALS.forEach(p=>mmx.fillRect(ox(p.x)-1,(p.y+Y_HALF)*s*(140/(2*Y_HALF))-1,3,3));
+  PORTALS.forEach(p=>{ if(p.realm===player.realm) mmx.fillRect(ox(p.x)-1,oy(p.y)-1,3,3); });
   mmx.fillStyle='rgba(0,0,0,.6)';
-  mobs.forEach(m=>mmx.fillRect(ox(m.x)-1,(m.y+Y_HALF)*(70/Y_HALF)-1,2,2));
+  mobs.forEach(m=>{ if(m.realm===player.realm) mmx.fillRect(ox(m.x)-1,oy(m.y)-1,2,2); });
   mmx.fillStyle='#fff';
-  mmx.beginPath(); mmx.arc(ox(player.x),(player.y+Y_HALF)*(70/Y_HALF),3,0,7); mmx.fill();
+  mmx.beginPath(); mmx.arc(ox(player.x),oy(player.y),3,0,7); mmx.fill();
 }
 
 /* ============================== LOOP ============================== */
@@ -840,6 +914,7 @@ document.getElementById('playbtn').addEventListener('click',()=>{
   document.getElementById('startscreen').style.display='none';
   initWorld(); state='play';
   document.getElementById('logout').style.display='block';
+  document.getElementById('craftbtn').style.display='block';
 });
 player=null; loop();
 </script>
