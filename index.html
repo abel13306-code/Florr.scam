@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Florr Cheat Edition</title>
+<title>Florr</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
   html,body { width:100%; height:100%; overflow:hidden; font-family:'Trebuchet MS',Verdana,sans-serif; user-select:none; }
@@ -13,26 +13,13 @@
   #hud .bar > div { height:100%; border-radius:7px; transition:width .15s; }
   #hpbar > div { background:#75dd34; }
   #xpbar > div { background:#ffe763; }
-  #boosts { font-size:12px; opacity:.85; margin-bottom:8px; }
   #inventory { position:fixed; bottom:10px; left:50%; transform:translateX(-50%); display:flex; gap:6px; z-index:5; pointer-events:none; }
   .slot { width:52px; height:52px; background:rgba(0,0,0,.35); border:2px solid rgba(255,255,255,.35); border-radius:8px; position:relative; }
   .slot .pet { position:absolute; inset:6px; border-radius:50%; }
   .slot .rn { position:absolute; bottom:1px; left:0; right:0; text-align:center; font-size:9px; color:#fff; text-shadow:1px 1px 1px #000; }
-  #cheatlog { position:fixed; top:160px; right:10px; width:320px; color:#fff; font-size:13px; text-align:right; z-index:5; pointer-events:none; }
-  #cheatlog div { text-shadow:1px 1px 2px rgba(0,0,0,.7); margin-bottom:2px; }
-  #cheatbox { position:fixed; bottom:70px; left:50%; transform:translateX(-50%); display:none; z-index:10; }
-  #cheatbox input { width:340px; padding:8px 12px; font-size:15px; border-radius:20px; border:2px solid #ffe763; background:rgba(0,0,0,.7); color:#fff; outline:none; font-family:monospace; }
   #minimap { position:fixed; top:10px; right:10px; width:140px; height:140px; background:rgba(0,0,0,.3); border:2px solid rgba(255,255,255,.4); border-radius:8px; z-index:4; }
   #logout { position:fixed; bottom:12px; left:12px; color:#fff; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.4); border-radius:8px; padding:6px 14px; cursor:pointer; z-index:6; font-size:13px; display:none; }
   #logout:hover { background:rgba(0,0,0,.6); }
-  #talent { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; flex-direction:column; color:#fff; z-index:25; }
-  #talent h2 { font-size:32px; margin-bottom:20px; color:#ffe763; text-shadow:2px 2px 0 #b8860b; }
-  #talentcards { display:flex; gap:18px; }
-  .tcard { width:190px; padding:20px 14px; background:rgba(0,0,0,.5); border:3px solid #fff; border-radius:12px; text-align:center; cursor:pointer; transition:transform .1s; }
-  .tcard:hover { transform:scale(1.06); background:rgba(0,0,0,.7); }
-  .tname { font-size:17px; font-weight:bold; margin-bottom:8px; }
-  .tdesc { font-size:13px; opacity:.9; }
-  .tlvl { margin-top:10px; font-size:12px; color:#ffe763; }
   #deathscreen { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; flex-direction:column; color:#fff; z-index:20; }
   #deathscreen h1 { font-size:52px; margin-bottom:10px; }
   #deathscreen p { font-size:18px; opacity:.85; }
@@ -55,27 +42,22 @@
   <div>Level <span id="lvl">1</span> — <span id="petalcount">5/5</span> petals</div>
   <div class="bar" id="hpbar"><div style="width:100%"></div></div>
   <div class="bar" id="xpbar"><div style="width:0%"></div></div>
-  <div id="boosts"></div>
 </div>
 <canvas id="minimap" width="140" height="140"></canvas>
-<div id="cheatlog"></div>
 <div id="inventory"></div>
-<div id="cheatbox"><input id="cheatinput" placeholder="Enter cheat code..." autocomplete="off"></div>
-<div id="logout">🚪 Log out (saves + gives account code)</div>
-<div id="talent"><h2>⭐ LEVEL UP — CHOOSE A TALENT</h2><div id="talentcards"></div><p style="margin-top:14px;opacity:.7">Click a card or press 1 / 2 / 3</p></div>
+<div id="logout">🚪 Log out (saves your account code)</div>
 <div id="deathscreen"><h1>You died!</h1><p id="deathinfo"></p><p style="margin-top:14px">Press ENTER to respawn</p></div>
 <div id="startscreen">
-  <h1>🌻 FLORR: CHEAT EDITION</h1>
+  <h1>🌻 FLORR</h1>
   <p>Move with the <span class="key">mouse pointer</span> or <span class="key">arrow keys</span>.</p>
   <p>Hold <span class="key">SPACE</span> (or click) to extend petals · hold <span class="key">SHIFT</span> for protection mode 🛡️</p>
-  <p>6 zones: <b style="color:#7eef6d">Garden</b> → <b style="color:#dbb154">Desert</b> → <b style="color:#6bc5ff">Ocean</b> → <b style="color:#ff6b6b">Lava</b> → <b style="color:#e25822">Ant Hell</b> → <b style="color:#ffe763">Heaven</b>. CPU players roam too!</p>
-  <p>⭐ Gain XP → level up → <b style="color:#ffe763">choose florr.io-style talents</b>: Max HP, Petal Damage, Reload Speed and more. Mobs range Common → Super!</p>
-  <p>Press <span class="key">C</span> (or <span class="key">`</span>) for the <b style="color:#ffe763">CHEAT CONSOLE</b> — type <span class="key">help</span>.</p>
+  <p>3 zones: <b style="color:#7eef6d">Easy</b> → <b style="color:#dbb154">Medium</b> → <b style="color:#ff6b6b">Hard</b> — mobs range from Common to Super rarity.</p>
+  <p>⭐ Level up to raise your max HP and earn more petal slots. Defeat mobs to collect better petals!</p>
   <div id="acct">
-    <b>🔑 Account code</b> — save this! It restores your level & petals after you log out.
+    <b>🔑 Account code</b> — save this! Use it to log back into your account on any device.
     <div class="code" id="codeout"></div>
-    <input id="codein" placeholder="Paste a code to restore your account">
-    <button id="restorebtn">Restore</button>
+    <input id="codein" placeholder="Paste your code to log back in">
+    <button id="restorebtn">Log in</button>
     <span id="codemsg"></span>
   </div>
   <button id="playbtn">PLAY</button>
@@ -91,21 +73,15 @@ addEventListener('resize',resize); resize();
 
 const WORLD = 4000, GRID = 50;
 const ZONES = [
-  {name:'GARDEN',   color:'#1ea761', grid:'rgba(0,0,0,.08)'},
-  {name:'DESERT',   color:'#dbb154', grid:'rgba(0,0,0,.1)'},
-  {name:'OCEAN',    color:'#2f6fd0', grid:'rgba(0,0,0,.1)'},
-  {name:'LAVA',     color:'#b03a3a', grid:'rgba(0,0,0,.12)'},
-  {name:'ANT HELL', color:'#7a2f1e', grid:'rgba(0,0,0,.14)'},
-  {name:'HEAVEN',   color:'#d9c47a', grid:'rgba(0,0,0,.1)'},
+  {name:'EASY',   color:'#1ea761'},
+  {name:'MEDIUM', color:'#dbb154'},
+  {name:'HARD',   color:'#b03a3a'},
 ];
 const ZONE_W = WORLD/ZONES.length;
 const ZONE_MOBS = [
   ['ladybug','bee','rock','spider','centipede','cactus'],
   ['beetle','spider','rock','cactus','hornet','darklady','centipede'],
-  ['crab','jellyfish','starfish','squid','crab','jellyfish'],
   ['hornet','beetle','darklady','spider','cactus','hornet'],
-  ['ant','soldierant','fireant','soldierant','fireant','ant'],
-  ['guardian','darklady','hornet','guardian','beetle','guardian'],
 ];
 function zoneAt(x){ return Math.max(0, Math.min(2, Math.floor((x + WORLD/2)/ZONE_W))); }
 
@@ -148,24 +124,15 @@ const MOBS = {
   centipede:{name:'Centipede',color:'#de7e3f',r:20, hp:16, dmg:12, speed:45, xp:7,  drops:['leaf','wing','cacti']},
   hornet:   {name:'Hornet',  color:'#ffd23f', r:22, hp:20, dmg:30, speed:75, xp:12, drops:['missiling','stinger','iris']},
   darklady: {name:'Shiny Ladybug', color:'#8b0000', r:26, hp:30, dmg:20, speed:65, xp:20, drops:['rose','iris','wing']},
-  crab:     {name:'Crab',     color:'#e25822', r:26, hp:25, dmg:18, speed:55, xp:9,  drops:['rock','heavy','iris']},
-  jellyfish:{name:'Jellyfish',color:'#ff9ff3', r:30, hp:20, dmg:26, speed:30, xp:10, drops:['iris','web','rose']},
-  starfish: {name:'Starfish', color:'#ff7f50', r:24, hp:50, dmg:8,  speed:0,  xp:7,  drops:['leaf','rose','rock']},
-  squid:    {name:'Squid',    color:'#b565d8', r:24, hp:18, dmg:16, speed:100,xp:11, drops:['wing','iris','faster']},
-  ant:      {name:'Worker Ant',color:'#6b4423',r:16, hp:10, dmg:10, speed:85, xp:5,  drops:['heavy','leaf','faster']},
-  soldierant:{name:'Soldier Ant',color:'#53341b',r:22,hp:22, dmg:18, speed:70, xp:9,  drops:['heavy','cacti','stinger']},
-  fireant:  {name:'Fire Ant', color:'#d63c2f', r:18, hp:14, dmg:24, speed:90, xp:12, drops:['stinger','iris','cacti']},
-  guardian: {name:'Guardian', color:'#fff7d6', r:30, hp:60, dmg:24, speed:50, xp:40, drops:['wing','rose','iris']},
 };
 
-/* ============================== ACCOUNT (log out / restore) ============================== */
-let save = JSON.parse(localStorage.getItem('florrcheat')||'null') || {loadout:['basic','basic','basic','basic','rose'],bestLvl:1,lvl:1,xp:0,xpN:15,talents:{}};
+/* ============================== ACCOUNT CODE (save / log back in) ============================== */
+let save = JSON.parse(localStorage.getItem('florr_save')||'null') || {loadout:['basic','basic','basic','basic','rose'],bestLvl:1,lvl:1,xp:0,xpN:15};
 if(!save.loadout) save.loadout=['basic','basic','basic','basic','rose'];
 if(!save.lvl){ save.lvl=1; save.xp=0; save.xpN=15; }
-if(!save.talents) save.talents={};
-function saveAccount(){ localStorage.setItem('florrcheat',JSON.stringify(save)); }
+function saveAccount(){ localStorage.setItem('florr_save',JSON.stringify(save)); }
 function makeCode(){
-  const data = {v:2,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl,t:save.talents};
+  const data = {v:1,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl};
   const b = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/,'');
   return 'FR-'+b.replace(/(.{5})/g,'$1-').replace(/-$/,'');
 }
@@ -173,13 +140,12 @@ function applyCode(str){
   try{
     const b = str.trim().replace(/^FR-/i,'').replace(/-/g,'');
     const data = JSON.parse(decodeURIComponent(escape(atob(b))));
-    if(!data || (data.v!==1 && data.v!==2)) throw 0;
+    if(!data || data.v!==1) throw 0;
     save.lvl = Math.max(1, Math.min(60, data.lvl|0 || 1));
     save.xp = Math.max(0, data.xp|0);
     save.xpN = Math.max(15, data.xpN|0 || 15);
     if(Array.isArray(data.lo) && data.lo.length) save.loadout = data.lo.slice(0,12);
     save.bestLvl = Math.max(save.bestLvl, data.best|0 || save.lvl);
-    save.talents = (data.t && typeof data.t==='object') ? data.t : {};
     saveAccount();
     return true;
   }catch(e){ return false; }
@@ -187,14 +153,14 @@ function applyCode(str){
 function snapshotAccount(){
   if(!player) return;
   save.lvl=player.level; save.xp=player.xp; save.xpN=player.xpNext;
-  save.talents=JSON.parse(JSON.stringify(player.talents)); saveAccount();
+  save.loadout = petals.map(p=>p.type); saveAccount();
 }
 function refreshCode(){ document.getElementById('codeout').textContent = makeCode(); }
 document.getElementById('restorebtn').addEventListener('click',()=>{
   const msg=document.getElementById('codemsg');
   const v=document.getElementById('codein').value;
-  if(!v.trim()){ msg.textContent='Paste a code first.'; msg.style.color='#ff6b6b'; return; }
-  if(applyCode(v)){ msg.textContent='✅ Account restored — level '+save.lvl+'!'; msg.style.color='#7eef6d'; refreshCode(); }
+  if(!v.trim()){ msg.textContent='Paste your code first.'; msg.style.color='#ff6b6b'; return; }
+  if(applyCode(v)){ msg.textContent='✅ Logged in — level '+save.lvl+'!'; msg.style.color='#7eef6d'; refreshCode(); }
   else { msg.textContent='❌ Invalid code.'; msg.style.color='#ff6b6b'; }
 });
 document.getElementById('logout').addEventListener('click',()=>{
@@ -208,71 +174,20 @@ refreshCode();
 
 /* ============================== STATE ============================== */
 let state='menu';
-let cheats = { godmode:false, oneshot:false, magnet:false, speed:0, invis:false };
-let player, petals, mobs, drops, missiles, particles, bots, cam, keys, mouse, tick=0;
-let cheatPetalRarity = null;
-let BOT_COUNT = 8;
-let pendingTalents = 0, currentTalentOpts = [];
+let player, petals, mobs, drops, missiles, particles, cam, keys, mouse, tick=0;
 
-/* ============================== TALENTS (florr.io style) ============================== */
-const TALENTS = {
-  maxhp:   {name:'Greater Max HP',     desc:'+10% max HP per level',        color:'#75dd34'},
-  petaldmg:{name:'Petal Damage',       desc:'+10% petal damage per level',  color:'#eb4034'},
-  petalhp: {name:'Petal Health',       desc:'+10% petal health per level',  color:'#7eef6d'},
-  reload:  {name:'Reload Speed',       desc:'Petals respawn 10% faster',    color:'#ffe763'},
-  speed:   {name:'Movement Speed',     desc:'+6% move speed per level',     color:'#6be0ff'},
-  body:    {name:'Body Damage',        desc:'+25% body damage per level',   color:'#ff6b6b'},
-  rose:    {name:'Rose Healing',       desc:'Roses heal 15% more',          color:'#ff94c9'},
-  regen:   {name:'Petal Regeneration', desc:'Petals regen 2 HP/s each',     color:'#39b54a'},
-};
-function talMult(k, base, per){ return base + per*((player && player.talents && player.talents[k])||0); }
-function petalHpMult(){ return talMult('petalhp', 1, .10); }
-function reloadMult(){ return Math.max(.4, talMult('reload', 1, -.10)); }
-function playerDmg(d){ return d * talMult('petaldmg', 1, .10); }
-function bodyDmg(){ return 8 * talMult('body', 1, .25); }
-function applyTalentStats(){
-  const newMax = 100 * talMult('maxhp', 1, .10);
-  if(newMax > player.maxhp) player.hp += newMax - player.maxhp;
-  player.maxhp = newMax;
-  player.hp = Math.min(player.hp, newMax);
-}
-function openTalentChoice(){
-  state='talent';
-  const pool=Object.keys(TALENTS);
-  currentTalentOpts=[...pool].sort(()=>Math.random()-.5).slice(0,3);
-  const tc=document.getElementById('talentcards'); tc.innerHTML='';
-  currentTalentOpts.forEach((k,i)=>{
-    const t=TALENTS[k];
-    const c=document.createElement('div'); c.className='tcard'; c.style.borderColor=t.color;
-    c.innerHTML='<div class="tname" style="color:'+t.color+'">'+(i+1)+'. '+t.name+'</div><div class="tdesc">'+t.desc+'</div><div class="tlvl">→ Lv '+(((player.talents[k]||0))+1)+'</div>';
-    c.addEventListener('click',()=>pickTalent(k));
-    tc.appendChild(c);
-  });
-  document.getElementById('talent').style.display='flex';
-}
-function pickTalent(k){
-  player.talents[k]=(player.talents[k]||0)+1;
-  pendingTalents--;
-  applyTalentStats(); rebuildPetals();
-  clog('Talent: '+TALENTS[k].name+' → Lv '+(player.talents[k]), TALENTS[k].color);
-  if(pendingTalents>0) openTalentChoice();
-  else { document.getElementById('talent').style.display='none'; state='play'; }
-}
 function newPlayer(){
-  const t = JSON.parse(JSON.stringify(save.talents||{}));
-  const maxhp = 100*(1+.10*(t.maxhp||0));
   return { x:-WORLD*0.33, y:0, vx:0, vy:0, r:22,
-    hp:maxhp, maxhp, talents:t,
+    hp:100, maxhp:100 + (save.lvl-1)*6,
     level:save.lvl, xp:save.xp, xpNext:save.xpN, face:0, invuln:60 };
 }
 function petalSlots(){ return Math.min(5 + Math.floor((player.level-1)/3), 12); }
 
 function initWorld(){
   player = newPlayer();
-  petals=[]; mobs=[]; drops=[]; missiles=[]; particles=[]; bots=[];
+  petals=[]; mobs=[]; drops=[]; missiles=[]; particles=[];
   cam={x:player.x,y:0}; keys={}; mouse={x:innerWidth/2,y:innerHeight/2,down:false};
   for(let i=0;i<130;i++) spawnMob();
-  for(let i=0;i<BOT_COUNT;i++) spawnBot();
   rebuildPetals();
 }
 
@@ -283,16 +198,15 @@ function pickRarity(zone){
   if(roll < .38) r=0; else if(roll<.62) r=1; else if(roll<.8) r=2;
   else if(roll<.92) r=3; else if(roll<.98) r=4; else if(roll<.997) r=5;
   else if(roll<.9997) r=6; else r=7;
-  r += zone;
-  r += Math.floor(player.level/15);
+  r += zone + Math.floor(player.level/15);
   return Math.min(r, 7);
 }
-function spawnMob(type, x, y, forcedR, forcedZone){
+function spawnMob(type, x, y, forcedR){
   if(x===undefined){
     do { x=(Math.random()-.5)*WORLD; y=(Math.random()-.5)*WORLD; }
     while(player && Math.hypot(x-player.x,y-player.y) < 500);
   }
-  const zone = forcedZone!==undefined ? forcedZone : zoneAt(x);
+  const zone = zoneAt(x);
   if(type===undefined){
     const pool = ZONE_MOBS[zone];
     type = pool[Math.floor(Math.random()*pool.length)];
@@ -308,49 +222,15 @@ function killMob(m){
   const rar = RARITIES[m.rarity], base = MOBS[m.type];
   for(let i=0;i<3+Math.random()*4;i++)
     particles.push({x:m.x,y:m.y,vx:(Math.random()-.5)*8,vy:(Math.random()-.5)*8,life:25,color:base.color,r:3+Math.random()*4});
-  let nDrops = 1 + (Math.random() < .35 + m.rarity*.08 ? 1:0) + (m.rarity>=4 && Math.random()<.3 ?1:0);
-  const pool = base.drops;
+  const nDrops = 1 + (Math.random() < .35 + m.rarity*.08 ? 1:0) + (m.rarity>=4 && Math.random()<.3 ?1:0);
   for(let i=0;i<nDrops;i++){
     let dr = m.rarity + (Math.random()<.15?1:0) - (Math.random()<.3?1:0);
     dr = Math.max(0, Math.min(7, dr));
-    drops.push({type:pool[Math.floor(Math.random()*pool.length)], rarity:dr,
+    drops.push({type:base.drops[Math.floor(Math.random()*base.drops.length)], rarity:dr,
       x:m.x+(Math.random()-.5)*m.r, y:m.y+(Math.random()-.5)*m.r, vx:0, vy:0, life:1800});
   }
   gainXP(Math.round(base.xp * rar.mult * 2));
   mobs.splice(mobs.indexOf(m),1);
-}
-
-/* ============================== BOT PLAYERS ============================== */
-const BOT_NAMES=['xX_Flower_Xx','PetalKing','NoobMaster','BeeBoi','SussyPetal','FlorrFan42','LeafLover','StingerMain','RoseQueen','DarkFlower','UltraGamer','CactusJack','ZenithFlower','AntennaAva','PollenPete','MissMystic'];
-const BOT_COLORS=['#ffe763','#ff94c9','#7eef6d','#6be0ff','#ffa26b','#d8a6ff'];
-function spawnBot(){
-  let x,y;
-  do { x=(Math.random()-.5)*WORLD*.8; y=(Math.random()-.5)*WORLD*.8; }
-  while(player && Math.hypot(x-player.x,y-player.y)<700);
-  const bp=[];
-  const n = 3+Math.floor(Math.random()*6);
-  const types=Object.keys(PETALS);
-  for(let i=0;i<n;i++){
-    const t = types[Math.floor(Math.random()*types.length)];
-    const rar = Math.min(7, Math.floor(Math.pow(Math.random(),2)*5));
-    const def = PETALS[t], m = RARITIES[rar].mult;
-    bp.push({type:t, def, rarity:rar, hp:def.hp*m, maxhp:def.hp*m, dmg:def.dmg*m,
-      r:def.r*(1+rar*.06), angle:i/n*Math.PI*2, dist:62, alive:true, respawn:0});
-  }
-  const hp = 80+Math.random()*60;
-  bots.push({ x, y, vx:0, vy:0, r:22, hp, maxhp:hp,
-    face:Math.random()*7, name:BOT_NAMES[Math.floor(Math.random()*BOT_NAMES.length)],
-    color:BOT_COLORS[Math.floor(Math.random()*BOT_COLORS.length)],
-    lvl:1+Math.floor(Math.random()*60), petals:bp, wander:Math.random()*7, hurt:0 });
-}
-function killBot(b){
-  for(let i=0;i<6;i++)
-    particles.push({x:b.x,y:b.y,vx:(Math.random()-.5)*9,vy:(Math.random()-.5)*9,life:25,color:b.color,r:3+Math.random()*4});
-  for(const p of b.petals) if(Math.random()<.6)
-    drops.push({type:p.type, rarity:p.rarity, x:b.x+(Math.random()-.5)*40, y:b.y+(Math.random()-.5)*40, vx:0, vy:0, life:1800});
-  gainXP(30+Math.floor(Math.random()*40));
-  clog('You defeated CPU player '+b.name+'!', '#ff94c9');
-  bots.splice(bots.indexOf(b),1);
 }
 
 /* ============================== PETALS ============================== */
@@ -358,16 +238,16 @@ function rebuildPetals(){
   const slots = petalSlots();
   while(petals.length < slots){
     const key = save.loadout[petals.length % save.loadout.length] || 'basic';
-    const rar = cheatPetalRarity !== null ? cheatPetalRarity : Math.min(Math.floor((player.level-1)/8),3);
+    const rar = Math.min(Math.floor((player.level-1)/8),3);
     petals.push(makePetal(key, rar, petals.length));
   }
   while(petals.length > slots) petals.pop();
-  petals.forEach((p,i)=>{ p.slot=i; p.angle=p.angle; });
+  petals.forEach((p,i)=>p.slot=i);
 }
 function makePetal(type, rar, slot){
   const def = PETALS[type], m = RARITIES[rar].mult;
   return { type, rarity:rar, slot, def,
-    hp: def.hp*m*petalHpMult(), maxhp: def.hp*m*petalHpMult(),
+    hp: def.hp*m, maxhp: def.hp*m,
     dmg: def.dmg*m, r: def.r*(1+rar*.06),
     angle: slot/Math.max(1,petalSlots())*Math.PI*2, dist: 42+player.r,
     alive:true, respawn:0 };
@@ -376,16 +256,7 @@ function makePetal(type, rar, slot){
 /* ============================== INPUT ============================== */
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
-  if(state==='talent'){
-    if(['1','2','3'].includes(e.key) && currentTalentOpts[+e.key-1]) pickTalent(currentTalentOpts[+e.key-1]);
-    return;
-  }
-  if(state==='play' && (k==='c' || k==='`')){ toggleCheat(); e.preventDefault(); return; }
   if(state==='dead' && k==='enter'){ respawn(); return; }
-  if(document.activeElement===cheatInput){
-    if(k==='escape') toggleCheat(false);
-    return;
-  }
   keys[k]=true;
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -394,79 +265,7 @@ cv.addEventListener('mousedown',()=>mouse.down=true);
 cv.addEventListener('mouseup',()=>mouse.down=false);
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 
-/* ============================== CHEAT CONSOLE ============================== */
-const cheatBox=document.getElementById('cheatbox'), cheatInput=document.getElementById('cheatinput'), cheatLog=document.getElementById('cheatlog');
-function clog(msg,color='#ffe763'){
-  const d=document.createElement('div'); d.textContent=msg; d.style.color=color;
-  cheatLog.appendChild(d);
-  setTimeout(()=>{let o=1;const iv=setInterval(()=>{o-=.02;d.style.opacity=o;if(o<=0){clearInterval(iv);d.remove();}},50);},6000);
-  while(cheatLog.children.length>9) cheatLog.firstChild.remove();
-}
-function toggleCheat(force){
-  const show = force!==undefined?force:cheatBox.style.display!=='block';
-  cheatBox.style.display = show?'block':'none';
-  if(show){ cheatInput.value=''; setTimeout(()=>cheatInput.focus(),0); }
-  else cheatInput.blur();
-}
-cheatInput.addEventListener('keydown',e=>{
-  if(e.key!=='Enter') return;
-  const raw = cheatInput.value.trim(); cheatInput.value='';
-  if(raw) runCheat(raw);
-  e.stopPropagation();
-});
-const CHEATS = {
-  'help': ()=>{
-    clog('CHEAT CODES:','#fff');
-    Object.entries(CHEAT_HELP).forEach(([k,v])=>clog(k+' — '+v,'#ffe763'));
-  },
-  'godmode': ()=>{ cheats.godmode=!cheats.godmode; clog('God mode '+(cheats.godmode?'ON ✅':'OFF')); },
-  'oneshot': ()=>{ cheats.oneshot=!cheats.oneshot; clog('One-shot damage '+(cheats.oneshot?'ON ✅':'OFF')); },
-  'invis': ()=>{ cheats.invis=!cheats.invis; clog('Mobs and CPUs ignore you '+(cheats.invis?'ON ✅':'OFF')); },
-  'magnet': ()=>{ cheats.magnet=!cheats.magnet; clog('Drop magnet '+(cheats.magnet?'ON ✅':'OFF')); },
-  'maxlevel': ()=>{
-    player.level=60; player.xp=0; player.xpNext=1e9;
-    player.talents={};
-    const ks=Object.keys(TALENTS);
-    for(let i=0;i<59;i++){ const k=ks[Math.floor(Math.random()*ks.length)]; player.talents[k]=(player.talents[k]||0)+1; }
-    applyTalentStats(); rebuildPetals();
-    save.lvl=60; save.xp=0; save.xpN=1e9; save.talents=JSON.parse(JSON.stringify(player.talents));
-    if(save.bestLvl<60)save.bestLvl=60; saveAccount();
-    clog('Level 60 — 59 random talents applied! 👑','#4d52e3');
-  },
-  'heal': ()=>{ player.hp=player.maxhp; petals.forEach(p=>{p.hp=p.maxhp;p.alive=true;p.respawn=0;}); clog('Full heal 💚','#7eef6d'); },
-  'killall': ()=>{ [...mobs].forEach(m=>{ if(Math.hypot(m.x-player.x,m.y-player.y)<1200) killMob(m); }); clog('Killed nearby mobs 💥','#de1f1f'); },
-  'clearmobs': ()=>{ mobs.length=0; clog('World cleared 🧹'); },
-  'spawnboss': ()=>{ spawnMob(['hornet','beetle','darklady'][Math.floor(Math.random()*3)], player.x+600, player.y, 6); clog('Mythic boss incoming! 😱','#1fdbde'); },
-  'rain': ()=>{ for(let i=0;i<25;i++) spawnMob(undefined, player.x+(Math.random()-.5)*1400, player.y+(Math.random()-.5)*1400, 5); clog('Mythic mob rain ☔','#1fdbde'); },
-  'apocalypse': ()=>{ for(let i=0;i<15;i++) spawnMob(undefined, player.x+(Math.random()-.5)*1600, player.y+(Math.random()-.5)*1600, 7); clog('SUPER RARITY APOCALYPSE ☠️','#2affa3'); },
-  'superpetals': ()=>{ cheatPetalRarity=7; rebuildPetals(); clog('All petals are now SUPER 🌟','#2affa3'); },
-  'mythicpetals': ()=>{ cheatPetalRarity=5; rebuildPetals(); clog('All petals are now Mythic 💠','#1fdbde'); },
-  'normalpetals': ()=>{ cheatPetalRarity=null; rebuildPetals(); clog('Petal rarity reset'); },
-  'speed': ()=>{ cheats.speed=(cheats.speed+1)%4; clog('Speed x'+(1+cheats.speed)); },
-  'rich': ()=>{ for(let i=0;i<14;i++) drops.push({type:Object.keys(PETALS)[Math.floor(Math.random()*Object.keys(PETALS).length)], rarity:4+Math.floor(Math.random()*4), x:player.x+(Math.random()-.5)*300, y:player.y+(Math.random()-.5)*300, vx:0,vy:0, life:1800}); clog('Legendary+ drops raining 💰','#de1f1f'); },
-  'loadout': (a)=>{ if(!a||!a.length){clog('Usage: loadout basic rose stinger basic missiling','#fff');return;} save.loadout=a.slice(0,12); saveAccount(); rebuildPetals(); clog('Loadout: '+a.join(', ')); },
-  'petals': (a)=>{ const n=parseInt(a&&a[0]); if(isNaN(n)){clog('Usage: petals 12','#fff');return;} player.level=Math.max(player.level, 3*(n-5)+1); rebuildPetals(); clog('Petals: '+petalSlots()); },
-  'bots': (a)=>{ const n=parseInt(a&&a[0]); if(isNaN(n)){clog('Usage: bots 8 (0-20)','#fff');return;} BOT_COUNT=Math.max(0,Math.min(20,n)); clog('CPU players: '+BOT_COUNT); },
-  'tp': (a)=>{ if(a&&a.length>=2){ player.x=+a[0]||0; player.y=+a[1]||0; clog('Teleported to '+player.x+', '+player.y); } else clog('Usage: tp 1000 -500','#fff'); },
-};
-const CHEAT_HELP = {
-  'godmode':'invincible', 'oneshot':'kill anything in 1 hit', 'invis':'mobs and CPUs ignore you',
-  'magnet':'auto-collect drops', 'maxlevel':'instant level 60 + boosts', 'heal':'full heal you + petals',
-  'killall':'kill mobs near you', 'clearmobs':'remove every mob', 'spawnboss':'spawn a Mythic boss',
-  'rain':'mythic mob rain', 'apocalypse':'super-rarity mob storm', 'superpetals':'all petals Super',
-  'mythicpetals':'all petals Mythic', 'normalpetals':'reset petal rarity', 'speed':'cycle speed x1-x4',
-  'rich':'rare drops everywhere', 'loadout <petals>':'e.g. loadout rose stinger iris',
-  'petals <n>':'set petal count 5-12', 'bots <n>':'set CPU players 0-20', 'tp <x> <y>':'teleport',
-  'help':'this list',
-};
-function runCheat(raw){
-  const parts = raw.toLowerCase().split(/\s+/);
-  const cmd = parts[0], args = parts.slice(1);
-  if(CHEATS[cmd]) CHEATS[cmd](args);
-  else clog('Unknown cheat: '+cmd+' (try "help")','#ff6b6b');
-}
-
-/* ============================== PROGRESSION (XP → level → talent choice) ============================== */
+/* ============================== PROGRESSION ============================== */
 function gainXP(n){
   if(n<=0) return;
   player.xp += n;
@@ -475,27 +274,25 @@ function gainXP(n){
     player.xp -= player.xpNext;
     player.level++;
     player.xpNext = Math.round(player.xpNext*1.35+10);
-    pendingTalents++;
+    player.maxhp += 6;
+    player.hp = Math.min(player.maxhp, player.hp + 12);
     leveled=true;
-    clog('LEVEL '+player.level+'! Talent point earned ⭐','#ffe763');
     if(player.level>save.bestLvl) save.bestLvl=player.level;
   }
   if(leveled){
     rebuildPetals();
     save.lvl=player.level; save.xp=player.xp; save.xpN=player.xpNext; saveAccount();
-    if(state==='play') openTalentChoice();
   }
 }
 
 /* ============================== COMBAT ============================== */
 function damageMob(m, dmg, poison){
-  if(cheats.oneshot) dmg = 1e9;
   m.hp -= dmg; m.hurt = 8;
   if(poison && !m.poisoned) m.poisoned={dmg:poison,t:60};
   if(m.hp<=0) killMob(m);
 }
 function hurtPlayer(dmg){
-  if(cheats.godmode || player.invuln>0) return;
+  if(player.invuln>0) return;
   if(keys['shift']) dmg *= .5;
   player.hp -= dmg; player.invuln = 15;
   if(player.hp<=0){ player.hp=0; die(); }
@@ -505,7 +302,7 @@ function die(){
   state='dead';
   document.getElementById('deathscreen').style.display='flex';
   document.getElementById('deathinfo').textContent =
-    'You reached level '+player.level+' (best: '+save.bestLvl+'). Your progress is saved — respawn to continue!';
+    'You reached level '+player.level+' (best: '+save.bestLvl+'). Your account is saved — log back in with your code anytime!';
 }
 function respawn(){
   document.getElementById('deathscreen').style.display='none';
@@ -525,9 +322,8 @@ function update(){
     const dx=mouse.x-W/2, dy=mouse.y-H/2, d=Math.hypot(dx,dy);
     if(d>25){ ax=dx/d; ay=dy/d; }
   }
-  const spd = 3.4*(1+cheats.speed)*(1+.06*((player.talents.speed)||0));
-  player.vx = player.vx*.85 + ax*spd*.2;
-  player.vy = player.vy*.85 + ay*spd*.2;
+  player.vx = player.vx*.85 + ax*.68;
+  player.vy = player.vy*.85 + ay*.68;
   player.x += player.vx*3; player.y += player.vy*3;
   player.x = Math.max(-WORLD/2, Math.min(WORLD/2, player.x));
   player.y = Math.max(-WORLD/2, Math.min(WORLD/2, player.y));
@@ -557,22 +353,14 @@ function update(){
       const ty = player.y + Math.sin(player.face)*600;
       const d = Math.hypot(tx-player.x,ty-player.y)||1;
       missiles.push({x:p.x,y:p.y,vx:(tx-p.x)/d*11,vy:(ty-p.y)/d*11,
-        dmg:playerDmg(p.dmg),life:70,rarity:p.rarity,r:p.r,color:p.def.color});
+        dmg:p.dmg,life:70,rarity:p.rarity,r:p.r,color:p.def.color});
     }
     for(const m of mobs){
       if(Math.hypot(m.x-p.x,m.y-p.y) < m.r+p.r){
-        damageMob(m, playerDmg(p.dmg), p.def.poison ? p.def.poison*RARITIES[p.rarity].mult : 0);
+        damageMob(m, p.dmg, p.def.poison ? p.def.poison*RARITIES[p.rarity].mult : 0);
         if(p.def.missile) continue;
         p.hp -= m.dmg*.35;
-        if(p.hp<=0){ p.alive=false; p.respawn=60*PETALS[p.type].cd*reloadMult(); }
-      }
-    }
-    for(const b of bots){
-      if(Math.hypot(b.x-p.x,b.y-p.y) < b.r+p.r){
-        b.hp -= cheats.oneshot ? 1e9 : playerDmg(p.dmg); b.hurt=8;
-        p.hp -= 6;
-        if(p.hp<=0){ p.alive=false; p.respawn=60*PETALS[p.type].cd*reloadMult(); }
-        if(b.hp<=0){ killBot(b); break; }
+        if(p.hp<=0){ p.alive=false; p.respawn=60*PETALS[p.type].cd; }
       }
     }
   }
@@ -587,7 +375,7 @@ function update(){
   // roses heal you
   for(const p of petals){
     if(p.alive && p.def.heal && player.hp<player.maxhp){
-      player.hp = Math.min(player.maxhp, player.hp + p.def.heal*RARITIES[p.rarity].mult*.005*(1+.15*((player.talents.rose)||0)));
+      player.hp = Math.min(player.maxhp, player.hp + p.def.heal*RARITIES[p.rarity].mult*.005);
     }
   }
 
@@ -595,7 +383,7 @@ function update(){
     if(m.hurt>0) m.hurt--;
     if(m.poisoned){ m.hp-=m.poisoned.dmg/60; if(--m.poisoned.t<=0) m.poisoned=null; if(m.hp<=0){killMob(m);continue;} }
     const dx=player.x-m.x, dy=player.y-m.y, d=Math.hypot(dx,dy)||1;
-    const aggro = !cheats.invis && d < 480 && MOBS[m.type].speed>0;
+    const aggro = d < 480 && MOBS[m.type].speed>0;
     if(aggro){ m.vx += dx/d*.35; m.vy += dy/d*.35; }
     else if(MOBS[m.type].speed>0){
       m.wander += .01;
@@ -609,56 +397,27 @@ function update(){
     if(d < player.r+m.r){
       hurtPlayer(m.dmg);
       // florr-style body damage: your flower hurts mobs on contact
-      damageMob(m, cheats.oneshot?1e9:bodyDmg());
+      damageMob(m, 8);
       m.vx -= dx/d*3; m.vy -= dy/d*3;
     }
     if(petals.some(p=>p.alive&&p.def.thorns) && d<player.r+m.r+30){
       const tp = petals.find(p=>p.alive&&p.def.thorns);
-      damageMob(m, playerDmg(PETALS.cacti.thorns*RARITIES[tp.rarity].mult));
+      damageMob(m, PETALS.cacti.thorns*RARITIES[tp.rarity].mult);
     }
     if(d>2600 && mobs.length>40) mobs.splice(mobs.indexOf(m),1);
   }
   while(mobs.length<130) spawnMob();
 
-  while(bots.length<BOT_COUNT) spawnBot();
-  for(const b of bots){
-    if(b.hurt>0) b.hurt--;
-    let tgt=null, td=560;
-    for(const m of mobs){ const d=Math.hypot(m.x-b.x,m.y-b.y); if(d<td){td=d;tgt=m;} }
-    let bax=0, bay=0;
-    if(tgt && !cheats.invis){ bax=(tgt.x-b.x)/td; bay=(tgt.y-b.y)/td; }
-    else { b.wander+=.013; bax=Math.cos(b.wander); bay=Math.sin(b.wander*1.27); }
-    b.vx=b.vx*.9+bax*.18; b.vy=b.vy*.9+bay*.18;
-    b.x=Math.max(-WORLD/2,Math.min(WORLD/2,b.x+b.vx*3));
-    b.y=Math.max(-WORLD/2,Math.min(WORLD/2,b.y+b.vy*3));
-    if(Math.hypot(b.vx,b.vy)>.1) b.face=Math.atan2(b.vy,b.vx);
-    const bn=b.petals.length;
-    b.petals.forEach((p,idx)=>{
-      if(!p.alive){ if(--p.respawn<=0){ p.alive=true; p.hp=p.maxhp; } return; }
-      p.angle+=.04;
-      p.x=b.x+Math.cos(p.angle+idx/bn*Math.PI*2)*p.dist;
-      p.y=b.y+Math.sin(p.angle+idx/bn*Math.PI*2)*p.dist;
-      for(const m of mobs){
-        if(Math.hypot(m.x-p.x,m.y-p.y) < m.r+p.r){
-          damageMob(m,p.dmg); p.hp-=m.dmg*.3;
-          if(p.hp<=0){ p.alive=false; p.respawn=120; }
-        }
-      }
-      if(!cheats.invis && Math.hypot(player.x-p.x,player.y-p.y) < player.r+p.r) hurtPlayer(p.dmg*.5);
-    });
-    if(!cheats.invis && Math.hypot(player.x-b.x,player.y-b.y) < player.r+b.r) hurtPlayer(6);
-  }
-
   for(let i=drops.length-1;i>=0;i--){
     const dr=drops[i]; dr.life--;
     const d=Math.hypot(player.x-dr.x,player.y-dr.y);
-    if(cheats.magnet || d<80){ dr.x+=(player.x-dr.x)*.12; dr.y+=(player.y-dr.y)*.12; }
+    if(d<80){ dr.x+=(player.x-dr.x)*.12; dr.y+=(player.y-dr.y)*.12; }
     if(d<player.r+14){
       const def=PETALS[dr.type];
       let placed=false;
       for(const p of petals){
         if(p.type===dr.type && p.rarity<dr.rarity){
-          p.rarity=dr.rarity; p.maxhp=def.hp*RARITIES[dr.rarity].mult*petalHpMult(); p.hp=p.maxhp;
+          p.rarity=dr.rarity; p.maxhp=def.hp*RARITIES[dr.rarity].mult; p.hp=p.maxhp;
           p.dmg=def.dmg*RARITIES[dr.rarity].mult; p.r=def.r*(1+dr.rarity*.06);
           placed=true; break;
         }
@@ -669,9 +428,8 @@ function update(){
           const s=weakest.slot;
           petals[petals.indexOf(weakest)] = makePetal(dr.type, dr.rarity, s);
           petals.forEach((p,idx)=>p.slot=idx);
-          clog('Equipped '+RARITIES[dr.rarity].name+' '+def.name+'!',RARITIES[dr.rarity].color);
-        } else clog('Picked up '+RARITIES[dr.rarity].name+' '+def.name,RARITIES[dr.rarity].color);
-      } else clog('Upgraded '+def.name+' → '+RARITIES[dr.rarity].name,RARITIES[dr.rarity].color);
+        }
+      }
       drops.splice(i,1); continue;
     }
     if(dr.life<=0) drops.splice(i,1);
@@ -737,44 +495,6 @@ function drawMob(m){
       ctx.beginPath(); ctx.moveTo(Math.cos(a)*m.r*.7,Math.sin(a)*m.r*.7);
       ctx.lineTo(Math.cos(a)*m.r*1.15,Math.sin(a)*m.r*1.15); ctx.stroke(); }
   }
-  if(m.type==='crab'){
-    ctx.fillStyle=m.hurt>0?'#fff':base.color;
-    ctx.beginPath(); ctx.arc(m.r*.85,m.r*.65,m.r*.3,0,7); ctx.arc(m.r*.85,-m.r*.65,m.r*.3,0,7); ctx.fill();
-  }
-  if(m.type==='jellyfish'){
-    ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.lineWidth=2.5;
-    for(let i=0;i<4;i++){ const ty=(i-1.5)*m.r*.35;
-      ctx.beginPath(); ctx.moveTo(-m.r*.3,ty);
-      ctx.quadraticCurveTo(-m.r*1.1,ty,-m.r*1.5,ty+m.r*.2); ctx.stroke(); }
-  }
-  if(m.type==='starfish'){
-    ctx.fillStyle=m.hurt>0?'#fff':base.color;
-    ctx.beginPath();
-    for(let i=0;i<10;i++){ const a=i/10*Math.PI*2, rr=i%2?m.r*.45:m.r*1.05;
-      const px=Math.cos(a)*rr, py=Math.sin(a)*rr;
-      i?ctx.lineTo(px,py):ctx.moveTo(px,py); }
-    ctx.closePath(); ctx.fill();
-  }
-  if(m.type==='squid'){
-    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2.5;
-    for(let i=0;i<3;i++){ const ty=(i-1)*m.r*.4;
-      ctx.beginPath(); ctx.moveTo(-m.r*.5,ty); ctx.lineTo(-m.r*1.5,ty); ctx.stroke(); }
-  }
-  if(m.type==='ant'||m.type==='soldierant'||m.type==='fireant'){
-    ctx.fillStyle=m.hurt>0?'#fff':base.color;
-    ctx.beginPath(); ctx.arc(-m.r*1.05,0,m.r*.68,0,7); ctx.fill();
-    ctx.beginPath(); ctx.arc(-m.r*1.85,0,m.r*.5,0,7); ctx.fill();
-    ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=2;
-    ctx.beginPath(); ctx.moveTo(m.r*.7,-m.r*.3); ctx.lineTo(m.r*1.3,-m.r*.7);
-    ctx.moveTo(m.r*.7,m.r*.3); ctx.lineTo(m.r*1.3,m.r*.7); ctx.stroke();
-  }
-  if(m.type==='guardian'){
-    ctx.fillStyle='rgba(255,255,255,.75)';
-    ctx.beginPath(); ctx.ellipse(0,-m.r*.9,m.r*.9,m.r*.3,-.4,0,7); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(0,m.r*.9,m.r*.9,m.r*.3,.4,0,7); ctx.fill();
-    ctx.strokeStyle='#ffd700'; ctx.lineWidth=3;
-    ctx.beginPath(); ctx.arc(0,-m.r*1.6,m.r*.45,0,7); ctx.stroke();
-  }
   ctx.restore();
   if(m.hp<m.maxhp){
     ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(x-25,y-m.r-16,50,5);
@@ -785,26 +505,6 @@ function drawMob(m){
   const label=RARITIES[m.rarity].name+' '+base.name;
   ctx.strokeText(label, x, y+m.r+15); ctx.fillText(label, x, y+m.r+15);
 }
-function drawBot(b){
-  const [x,y]=w2s(b.x,b.y);
-  if(x<-140||x>W+140||y<-140||y>H+140) return;
-  for(const p of b.petals){
-    if(!p.alive) continue;
-    const [px,py]=w2s(p.x,p.y);
-    ctx.beginPath(); ctx.arc(px,py,p.r,0,7);
-    ctx.fillStyle=p.def.color; ctx.fill();
-    ctx.lineWidth=2.5; ctx.strokeStyle=RARITIES[p.rarity].color; ctx.stroke();
-  }
-  drawFlowerBody(x,y,b.r,b.face,b.hurt,b.color);
-  ctx.font='bold 11px Verdana'; ctx.textAlign='center';
-  ctx.fillStyle='#fff'; ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.lineWidth=2;
-  const label='👤 '+b.name+' ('+b.lvl+')';
-  ctx.strokeText(label,x,y-b.r-10); ctx.fillText(label,x,y-b.r-10);
-  if(b.hp<b.maxhp){
-    ctx.fillStyle='rgba(0,0,0,.4)'; ctx.fillRect(x-25,y-b.r-8,50,5);
-    ctx.fillStyle='#ff94c9'; ctx.fillRect(x-25,y-b.r-8,50*Math.max(0,b.hp/b.maxhp),5);
-  }
-}
 function drawDrop(d){
   const [x,y]=w2s(d.x,d.y);
   ctx.beginPath(); ctx.arc(x,y,10,0,7);
@@ -813,20 +513,17 @@ function drawDrop(d){
   ctx.lineWidth=3; ctx.strokeStyle=RARITIES[d.rarity].color; ctx.stroke();
 }
 function draw(){
-  // zones
   for(let z=0; z<ZONES.length; z++){
     const [zx]=w2s(-WORLD/2+z*ZONE_W, 0);
     ctx.fillStyle=ZONES[z].color;
     ctx.fillRect(zx, 0, ZONE_W, H);
   }
   const [ox]=w2s(0,0), [oy]=w2s(0,0);
-  // grid (current zone color)
-  ctx.strokeStyle=ZONES[zoneAt(cam.x)].grid; ctx.lineWidth=1;
+  ctx.strokeStyle='rgba(0,0,0,.08)'; ctx.lineWidth=1;
   const gs=GRID;
   const startX = ox%gs - (ox%gs>0?gs:0), startY = oy%gs - (oy%gs>0?gs:0);
   for(let x=startX; x<W; x+=gs){ ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
   for(let y=startY; y<H; y+=gs){ ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
-  // zone labels + borders
   for(let z=0; z<ZONES.length; z++){
     const bx=-WORLD/2+(z+.5)*ZONE_W;
     const [lx]=w2s(bx,0);
@@ -843,13 +540,11 @@ function draw(){
       ctx.beginPath(); ctx.moveTo(lx,0); ctx.lineTo(lx,H); ctx.stroke(); ctx.setLineDash([]);
     }
   }
-  // world border
   const [bx,by]=w2s(-WORLD/2,-WORLD/2);
   ctx.strokeStyle='rgba(255,0,0,.5)'; ctx.lineWidth=8;
   ctx.strokeRect(bx,by,WORLD,WORLD);
 
   drops.forEach(drawDrop);
-  bots.forEach(drawBot);
   mobs.forEach(drawMob);
   missiles.forEach(ms=>{ const [x,y]=w2s(ms.x,ms.y);
     ctx.save(); ctx.translate(x,y); ctx.rotate(Math.atan2(ms.vy,ms.vx));
@@ -885,9 +580,6 @@ function drawHUD(){
   document.getElementById('petalcount').textContent=petalSlots()+'/'+petalSlots();
   document.querySelector('#hpbar > div').style.width=(player.hp/player.maxhp*100)+'%';
   document.querySelector('#xpbar > div').style.width=Math.min(100,player.xp/player.xpNext*100)+'%';
-  const t=player.talents, tc=Object.values(t).reduce((a,b)=>a+b,0);
-  document.getElementById('boosts').textContent =
-    '🛡 '+Math.round(player.maxhp)+' HP · ⚔ +'+(10*(t.petaldmg||0))+'% dmg · 🐾 +'+(6*(t.speed||0))+'% spd · ⭐ '+tc+' talents';
   const inv=document.getElementById('inventory');
   if(inv.children.length!==petals.length){
     inv.innerHTML='';
@@ -907,20 +599,15 @@ function drawHUD(){
 function drawMini(){
   mmx.clearRect(0,0,140,140);
   const s=140/WORLD;
-  for(let z=0; z<ZONES.length; z++){
-    mmx.fillStyle=ZONES[z].color; mmx.globalAlpha=.55;
-    mmx.fillRect(z*140/ZONES.length,0,140/ZONES.length,140);
-  }
+  const zc=['#1ea761','#dbb154','#b03a3a'];
+  for(let z=0; z<ZONES.length; z++){ mmx.fillStyle=zc[z]; mmx.globalAlpha=.55; mmx.fillRect(z*140/ZONES.length,0,140/ZONES.length,140); }
   mmx.globalAlpha=1;
   mmx.fillStyle='rgba(0,0,0,.6)';
   mobs.forEach(m=>mmx.fillRect(70+m.x*s-1,70+m.y*s-1,2,2));
-  mmx.fillStyle='#7ee7ff';
-  bots.forEach(b=>mmx.fillRect(70+b.x*s-1,70+b.y*s-1,3,3));
   mmx.fillStyle='#fff';
   mmx.beginPath(); mmx.arc(70+player.x*s,70+player.y*s,3,0,7); mmx.fill();
-  mmx.font='bold 7px Verdana'; mmx.fillStyle='rgba(255,255,255,.9)';
-  const mnames=['GARDEN','DESERT','OCEAN','LAVA','ANTS','HEAVEN'];
-  mnames.forEach((n,i)=>mmx.fillText(n, i*140/6+4, 10));
+  mmx.font='bold 8px Verdana'; mmx.fillStyle='rgba(255,255,255,.85)';
+  mmx.fillText('EASY',10,12); mmx.fillText('MEDIUM',56,12); mmx.fillText('HARD',110,12);
 }
 
 /* ============================== LOOP ============================== */
@@ -933,8 +620,6 @@ document.getElementById('playbtn').addEventListener('click',()=>{
   document.getElementById('startscreen').style.display='none';
   initWorld(); state='play';
   document.getElementById('logout').style.display='block';
-  clog('Press C and type "help" for cheats!','#fff');
-  clog('Level up to choose florr.io-style talents! ⭐','#ffe763');
 });
 player=null; loop();
 </script>
