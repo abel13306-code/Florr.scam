@@ -55,7 +55,7 @@
 <div id="deathscreen"><h1>You died!</h1><p id="deathinfo"></p><p style="margin-top:14px">Press ENTER to respawn</p></div>
 <div id="startscreen">
   <h1>🌻 FLORR: CHEAT EDITION</h1>
-  <p>Move with <span class="key">WASD</span> or mouse — petals orbit and fight for you.</p>
+  <p>Move with the <span class="key">mouse pointer</span> or <span class="key">arrow keys</span> — petals orbit and fight for you.</p>
   <p>CPU players with random petals roam the world — fight them for loot!</p>
   <p>Press <span class="key">C</span> (or <span class="key">`</span>) to open the <b style="color:#ffe763">CHEAT CONSOLE</b>. Type <span class="key">help</span> for all codes.</p>
   <p style="margin-top:10px;opacity:.75">Rarities: Common · Unusual · Rare · Epic · Legendary · Mythic · Ultra · Super</p>
@@ -182,7 +182,7 @@ function petalSlots(){ return Math.min(5 + Math.floor((player.level-1)/3), 12); 
 function initWorld(){
   player = newPlayer();
   petals=[]; mobs=[]; drops=[]; missiles=[]; particles=[]; bots=[];
-  cam={x:0,y:0}; keys={}; mouse={x:0,y:0,down:false};
+  cam={x:0,y:0}; keys={}; mouse={x:innerWidth/2,y:innerHeight/2,down:false};
   for(let i=0;i<130;i++) spawnMob();
   for(let i=0;i<BOT_COUNT;i++) spawnBot();
   rebuildPetals();
@@ -417,14 +417,14 @@ function update(){
   tick++;
   // --- movement ---
   let ax=0, ay=0;
-  if(keys['w']||keys['arrowup']) ay-=1;
-  if(keys['s']||keys['arrowdown']) ay+=1;
-  if(keys['a']||keys['arrowleft']) ax-=1;
-  if(keys['d']||keys['arrowright']) ax+=1;
+  if(keys['arrowup']) ay-=1;
+  if(keys['arrowdown']) ay+=1;
+  if(keys['arrowleft']) ax-=1;
+  if(keys['arrowright']) ax+=1;
   if(ax||ay){ const l=Math.hypot(ax,ay); ax/=l; ay/=l; }
-  else if(mouse.down){
+  else {
     const dx=mouse.x-W/2, dy=mouse.y-H/2, d=Math.hypot(dx,dy);
-    if(d>20){ ax=dx/d; ay=dy/d; }
+    if(d>25){ ax=dx/d; ay=dy/d; }
   }
   const spd = 3.4*(1+cheats.speed);
   player.vx = player.vx*.85 + ax*spd*.2;
