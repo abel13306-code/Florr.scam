@@ -77,6 +77,18 @@
   #shopbox p { font-size:12px; opacity:.85; margin-top:4px; }
   #chalinfo { background:rgba(0,0,0,.35); border-radius:8px; padding:8px 10px; margin:10px 0 4px; font-size:13px !important; opacity:1 !important; }
   #startoast { position:fixed; top:64px; left:50%; transform:translateX(-50%); background:rgba(0,0,0,.65); color:#ffe763; padding:8px 18px; border-radius:20px; font-size:14px; display:none; z-index:8; pointer-events:none; }
+  #mapbtn { position:fixed; bottom:172px; right:12px; color:#fff; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.4); border-radius:8px; padding:6px 14px; cursor:pointer; z-index:6; font-size:13px; display:none; }
+  #mapbtn:hover { background:rgba(0,0,0,.6); }
+  #mapui { position:fixed; inset:0; background:rgba(0,10,5,.8); display:none; align-items:center; justify-content:center; z-index:15; }
+  #mapbox { background:rgba(10,25,15,.95); border:2px solid #6bc5ff; border-radius:14px; padding:20px 26px; width:min(620px,94vw); max-height:88vh; overflow-y:auto; color:#fff; text-align:center; }
+  #mapbox h2 { font-size:26px; color:#6bc5ff; }
+  #mapbox > p { font-size:12px; opacity:.8; margin-top:4px; }
+  #mapgrid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:12px; }
+  .mtile { border-radius:10px; padding:14px 8px; color:#fff; text-align:center; border:2px solid rgba(255,255,255,.3); }
+  .mtile.cur { border-color:#ffe763; box-shadow:0 0 14px rgba(255,231,99,.55); }
+  .mtile .mn { font-weight:bold; font-size:15px; text-shadow:1px 1px 2px rgba(0,0,0,.7); }
+  .mtile .mr { font-size:11px; margin-top:4px; text-shadow:1px 1px 2px rgba(0,0,0,.7); }
+  .mtile .myou { font-size:10px; color:#ffe763; margin-top:3px; font-weight:bold; }
 </style>
 </head>
 <body>
@@ -100,6 +112,8 @@
 <div id="shopbtn">🛒 Shop (P) — trade ⭐ for petals</div>
 <div id="shopui"><div id="shopbox"><h2>🛒 PETAL SHOP</h2><p>Balance: <b id="starbal" style="color:#ffe763">0</b> ⭐ — earn stars by killing the ⭐ CHALLENGE mobs (Legendary or higher)!</p><p id="chalinfo">⭐ Challenge: <span id="challist"></span> — <span id="chaltimer" style="opacity:.7"></span></p><div id="shoplist"></div><button class="cbtn" id="shopclose" style="margin-top:14px">CLOSE (P)</button></div></div>
 <div id="startoast"></div>
+<div id="mapbtn">🗺 Map (M) — rarity zones</div>
+<div id="mapui"><div id="mapbox"><h2>🗺 WORLD MAP</h2><p>Realms are isolated — travel only through purple portals! Each realm has its own rarity range: fight mobs you can handle, then portal to harder realms for rarer petals.</p><div id="mapgrid"></div><button class="cbtn" id="mapclose" style="margin-top:14px">CLOSE (M)</button></div></div>
 <div id="deathscreen"><h1>You died!</h1><p id="deathinfo"></p><p style="margin-top:14px">Press ENTER to respawn</p></div>
 <div id="startscreen">
   <h1>🌻 FLORR</h1>
@@ -109,6 +123,7 @@
   <p>18 petals, 8 rarities Common → Super. Press <span class="key">V</span> to craft: 5 identical petals → 1 of the next rarity ⚒️</p>
   <p>CPU flower players 🤖 roam every realm — kill them for their petals! Press <span class="key">B</span> to open your inventory 🎒</p>
   <p>⭐ CHALLENGE: 3 special mobs (Legendary or higher) rotate every 3 hours — kill them for ⭐ stars, spend them in the Shop (<span class="key">P</span>)!</p>
+  <p>Each realm has its own rarity zone — beginners start in the <b style="color:#7eef6d">Common Garden</b>. Press <span class="key">M</span> for the world map 🗺 — stronger realms drop rarer petals, but their mobs hit back hard!</p>
   <div id="acct">
     <b>🔑 Account code</b> — save this! Use it to log back into your account on any device.
     <div class="code" id="codeout"></div>
@@ -129,15 +144,15 @@ addEventListener('resize',resize); resize();
 
 const RW=2400, GRID=50;
 const AREAS = [
-  {name:'GARDEN',   color:'#1ea761', col:0,row:0, shift:0,   mobs:['ladybug','bee','rock','ant','soldierant','hornet','spider','cactus','centipede','anthole']},
-  {name:'DESERT',   color:'#dbb154', col:1,row:0, shift:.5,  mobs:['cactus','beetle','scorpion','darklady','sandstorm','centipede']},
-  {name:'OCEAN',    color:'#2f6fd0', col:2,row:0, shift:1,   mobs:['crab','jellyfish','starfish','squid','leech','shell','sponge','bubble']},
-  {name:'JUNGLE',   color:'#147a3d', col:0,row:1, shift:1.5, mobs:['leafbug','mantis','centipede','beetle','spider']},
-  {name:'HEL',      color:'#6b1010', col:1,row:1, shift:2.5, mobs:['darklady','hornet','beetle','fireant','scorpion']},
-  {name:'ANT HELL', color:'#7a2f1e', col:2,row:1, shift:1.5, mobs:['babyant','ant','soldierant','fireant','queenant','anthole']},
-  {name:'SEWERS',   color:'#3d4f2e', col:0,row:2, shift:1.5, mobs:['spider','beetle','centipede','leech','darklady']},
-  {name:'PYRAMID',  color:'#c9a227', col:1,row:2, shift:2,   mobs:['scorpion','fireant','beetle','darklady','anthole']},
-  {name:'FACTORY',  color:'#5a5f6b', col:2,row:2, shift:2,   mobs:['mechawasp','mechaspider','mechacrab','mechaflower']},
+  {name:'GARDEN',   color:'#1ea761', col:0,row:0, rmin:0, rmax:1, mobs:['ladybug','bee','rock','ant','soldierant','hornet','spider','cactus','centipede','anthole']},
+  {name:'DESERT',   color:'#dbb154', col:1,row:0, rmin:1, rmax:2, mobs:['cactus','beetle','scorpion','darklady','sandstorm','centipede']},
+  {name:'OCEAN',    color:'#2f6fd0', col:2,row:0, rmin:2, rmax:3, mobs:['crab','jellyfish','starfish','squid','leech','shell','sponge','bubble']},
+  {name:'JUNGLE',   color:'#147a3d', col:0,row:1, rmin:3, rmax:4, mobs:['leafbug','mantis','centipede','beetle','spider']},
+  {name:'HEL',      color:'#6b1010', col:1,row:1, rmin:4, rmax:5, mobs:['darklady','hornet','beetle','fireant','scorpion']},
+  {name:'ANT HELL', color:'#7a2f1e', col:2,row:1, rmin:4, rmax:5, mobs:['babyant','ant','soldierant','fireant','queenant','anthole']},
+  {name:'SEWERS',   color:'#3d4f2e', col:0,row:2, rmin:5, rmax:6, mobs:['spider','beetle','centipede','leech','darklady']},
+  {name:'PYRAMID',  color:'#c9a227', col:1,row:2, rmin:6, rmax:7, mobs:['scorpion','fireant','beetle','darklady','anthole']},
+  {name:'FACTORY',  color:'#5a5f6b', col:2,row:2, rmin:6, rmax:7, mobs:['mechawasp','mechaspider','mechacrab','mechaflower']},
 ];
 AREAS.forEach(a=>{ a.x0=a.col*RW; a.y0=a.row*RW; a.x1=a.x0+RW; a.y1=a.y0+RW; a.cx=a.x0+RW/2; a.cy=a.y0+RW/2; });
 const PORTALS=[];
@@ -290,6 +305,8 @@ document.getElementById('logout').addEventListener('click',()=>{
   document.getElementById('talui').style.display='none';
   document.getElementById('shopbtn').style.display='none';
   document.getElementById('shopui').style.display='none';
+  document.getElementById('mapbtn').style.display='none';
+  document.getElementById('mapui').style.display='none';
   refreshCode();
 });
 refreshCode();
@@ -526,6 +543,26 @@ function renderShop(){
 document.getElementById('shopbtn').addEventListener('click',()=>{ if(state==='play'||state==='shop') toggleShop(); });
 document.getElementById('shopclose').addEventListener('click',()=>{ if(state==='shop') toggleShop(); });
 
+/* ============================== WORLD MAP (M) ============================== */
+function toggleMap(){
+  if(state==='play'){ state='map'; renderMap(); document.getElementById('mapui').style.display='flex'; }
+  else if(state==='map'){ state='play'; document.getElementById('mapui').style.display='none'; }
+}
+function renderMap(){
+  const g=document.getElementById('mapgrid'); g.innerHTML='';
+  AREAS.forEach((a,i)=>{
+    const d=document.createElement('div'); d.className='mtile'+(i===player.realm?' cur':'');
+    d.style.background=a.color;
+    d.innerHTML='<div class="mn">'+a.name+'</div>'
+      +'<div class="mr">'+RARITIES[a.rmin].name+' → '+RARITIES[a.rmax].name+'</div>'
+      +(i===0?'<div class="myou">🏁 beginners start here</div>':'')
+      +(i===player.realm?'<div class="myou">⭐ YOU ARE HERE</div>':'');
+    g.appendChild(d);
+  });
+}
+document.getElementById('mapbtn').addEventListener('click',()=>{ if(state==='play'||state==='map') toggleMap(); });
+document.getElementById('mapclose').addEventListener('click',()=>{ if(state==='map') toggleMap(); });
+
 /* ============================== CPU BOTS (copies of a player) ============================== */
 const BOT_NAMES=['Lily','PetalKing','Rose99','Sprout','Bloom','Daisy','Thorn','Sunny','Pollen','Leafy','CactusJoe','Buzz'];
 const BOT_COLORS=['#ffe763','#7eef6d','#ff94c9','#6bc5ff','#ffa94d','#c77dff'];
@@ -538,7 +575,7 @@ function makeBot(){
     wander:Math.random()*7, atk:false, petals:[] };
   const types=Object.keys(PETALS), n=5+Math.floor(Math.random()*4);
   for(let i=0;i<n;i++) b.petals.push({ type:types[Math.floor(Math.random()*types.length)],
-    rarity:Math.min(4, Math.floor(Math.random()*(2+A.shift))), angle:i/n*Math.PI*2, dist:b.r+42, cd:0 });
+    rarity:Math.min(4, A.rmin+Math.floor(Math.random()*2)), angle:i/n*Math.PI*2, dist:b.r+42, cd:0 });
   return b;
 }
 function hurtBot(b,dmg){
@@ -616,14 +653,9 @@ function initWorld(){
 }
 
 /* ============================== MOB SPAWNING & FLORR-STYLE DROPS ============================== */
-function pickRarity(shift){
-  const roll = Math.random();
-  let r;
-  if(roll < .38) r=0; else if(roll<.62) r=1; else if(roll<.8) r=2;
-  else if(roll<.92) r=3; else if(roll<.98) r=4; else if(roll<.997) r=5;
-  else if(roll<.9997) r=6; else r=7;
-  r = Math.round(r + shift + Math.floor(player.level/15));
-  return Math.max(0, Math.min(r, 7));
+function pickRarity(area){
+  const u=Math.random(), v=Math.random();
+  return Math.max(0, Math.min(7, area.rmin + Math.floor((u+v)/2*(area.rmax-area.rmin+1))));
 }
 function spawnMob(type, x, y, forcedR, realm){
   const ri = realm!=null ? realm : (player ? player.realm : 0);
@@ -633,12 +665,12 @@ function spawnMob(type, x, y, forcedR, realm){
     while(player && ri===player.realm && Math.hypot(x-player.x,y-player.y) < 500);
   }
   if(type==null) type = area.mobs[Math.floor(Math.random()*area.mobs.length)];
-  let rar = forcedR!=null ? forcedR : pickRarity(area.shift);
+  let rar = forcedR!=null ? forcedR : pickRarity(area);
   if(forcedR==null && challengeList().includes(type)) rar = 4+Math.floor(Math.random()*4);
   const base = MOBS[type], m = RARITIES[rar].mult;
   const lvl = player ? player.level-1 : 0, dfn = 1+lvl*.05;
   mobs.push({ type, rarity:rar, realm:ri, x, y, vx:0, vy:0,
-    r: base.r*(1+rar*.12), hp: base.hp*m*dfn, maxhp: base.hp*m*dfn,
+    r: base.r*(1+rar*.12), hp: base.hp*m*dfn*(1+rar*.2), maxhp: base.hp*m*dfn*(1+rar*.2),
     dmg: base.dmg*(1+rar*.35)*(1+lvl*.03), speed: base.speed*.65*(1+rar*.05),
     hurt:0, angle:Math.random()*7, wander:Math.random()*7, slowT:0 });
 }
@@ -709,6 +741,7 @@ addEventListener('keydown',e=>{
   if(k==='v' && (state==='play'||state==='tal')){ toggleTal(); return; }
   if(k==='b' && (state==='play'||state==='inv')){ toggleInv(); return; }
   if(k==='p' && (state==='play'||state==='shop')){ toggleShop(); return; }
+  if(k==='m' && (state==='play'||state==='map')){ toggleMap(); return; }
   keys[k]=true;
 });
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
@@ -740,6 +773,9 @@ function gainXP(n){
 
 /* ============================== COMBAT ============================== */
 function damageMob(m, dmg, poison){
+  const cap = petals.length ? Math.max(...petals.map(p=>p.rarity)) : 0;
+  const gap = m.rarity - cap;
+  if(gap>0) dmg *= 1/(1+gap*gap);
   m.hp -= dmg; m.hurt = 8;
   if(poison && !m.poisoned) m.poisoned={dmg:poison,t:60};
   if((m.type==='queenant'||m.type==='anthole') && Math.random()<.2 && mobs.length<170){
@@ -1256,6 +1292,7 @@ document.getElementById('playbtn').addEventListener('click',()=>{
   document.getElementById('invbtn').style.display='block';
   document.getElementById('talbtn').style.display='block';
   document.getElementById('shopbtn').style.display='block';
+  document.getElementById('mapbtn').style.display='block';
 });
 player=null; loop();
 </script>
