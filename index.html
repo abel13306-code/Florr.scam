@@ -122,7 +122,7 @@
   <p>Move with the <span class="key">mouse pointer</span> or <span class="key">arrow keys</span>.</p>
   <p>Hold <span class="key">SPACE</span> (or click) to extend petals · hold <span class="key">SHIFT</span> for protection mode 🛡️</p>
   <p>9 big realm maps — <b style="color:#7eef6d">Garden</b> · <b style="color:#dbb154">Desert</b> · <b style="color:#6bc5ff">Ocean</b> · <b style="color:#35c46b">Jungle</b> · <b style="color:#ff4b4b">Hel</b> · Ant Hell · Sewers · Pyramid · Factory. Realms are isolated — travel only through purple <b style="color:#c77dff">PORTALS</b>!</p>
-  <p>18 petals, 8 rarities Common → Super. Press <span class="key">V</span> to craft: 5 identical petals → 1 of the next rarity ⚒️</p>
+  <p>19 petals, 8 rarities Common → Super — Eggs spawn ants, Sticks spawn sandstorms 🌪. Press <span class="key">V</span> to craft: 5 identical petals → 1 of the next rarity ⚒️</p>
   <p>CPU flower players 🤖 roam every realm — kill them for their petals! Press <span class="key">B</span> to open your inventory 🎒</p>
   <p>⭐ CHALLENGE: 3 special mobs (Legendary or higher) rotate every 3 hours — kill them for ⭐ stars, spend them in the Shop (<span class="key">P</span>)!</p>
   <p>Each realm has its own rarity zone — beginners start in the <b style="color:#7eef6d">Common Garden</b>. Press <span class="key">M</span> for the world map 🗺 — stronger realms drop rarer petals, but their mobs hit back hard!</p>
@@ -214,9 +214,10 @@ const PETALS = {
   sand:     {name:'Sand',      color:'#e8c76a', dmg:6,  hp:8,  cd:3,   r:8, slow:true},
   bone:     {name:'Bone',      color:'#e8e8d8', dmg:15, hp:40, cd:5,   r:10},
   antennae: {name:'Antennae',  color:'#c9a6ff', dmg:2,  hp:6,  cd:2.5, r:6, antenna:true},
-  egg:      {name:'Egg',       color:'#f8f4dc', dmg:2,  hp:20, cd:20,  r:9, minion:true},
+  egg:      {name:'Egg',       color:'#f8f4dc', dmg:2,  hp:20, cd:20,  r:9, spawn:'ant'},
   yggdrasil:{name:'Yggdrasil', color:'#2e7d32', dmg:2,  hp:30, cd:6,   r:10, passiveregen:1},
   lightning:{name:'Lightning', color:'#ffe94d', dmg:15, hp:10, cd:5,   r:8, chain:3},
+  stick:    {name:'Stick',     color:'#9b7653', dmg:6,  hp:15, cd:7,   r:10, spawn:'storm'},
 };
 
 /* ============================== MOBS ============================== */
@@ -227,7 +228,7 @@ const MOBS = {
   spider:   {name:'Spider',  color:'#4a2a1a', r:22, hp:14, dmg:14, speed:95, xp:5,  drops:['web','iris','stinger']},
   beetle:   {name:'Beetle',  color:'#3b2f63', r:26, hp:28, dmg:16, speed:60, xp:8,  drops:['iris','heavy','missiling']},
   cactus:   {name:'Cactus',  color:'#2e8b57', r:30, hp:30, dmg:10, speed:0,  xp:6,  drops:['cacti','stinger','leaf']},
-  centipede:{name:'Centipede',color:'#de7e3f',r:20, hp:16, dmg:12, speed:45, xp:7,  drops:['leaf','wing','iris']},
+  centipede:{name:'Centipede',color:'#de7e3f',r:20, hp:16, dmg:12, speed:45, xp:7,  drops:['leaf','wing','stick']},
   hornet:   {name:'Hornet',  color:'#ffd23f', r:22, hp:20, dmg:30, speed:75, xp:12, drops:['missiling','stinger','iris']},
   darklady: {name:'Shiny Ladybug', color:'#8b0000', r:26, hp:30, dmg:20, speed:65, xp:20, drops:['rose','iris','wing']},
   crab:     {name:'Crab',     color:'#e25822', r:26, hp:25, dmg:18, speed:55, xp:9,  drops:['rock','bone','heavy']},
@@ -242,10 +243,10 @@ const MOBS = {
   babyant:  {name:'Baby Ant', color:'#8a5a33', r:12, hp:6,  dmg:6,  speed:75, xp:2,  drops:['basic','leaf','fast']},
   soldierant:{name:'Soldier Ant',color:'#53341b',r:22,hp:22, dmg:18, speed:70, xp:9,  drops:['stinger','heavy','cacti']},
   fireant:  {name:'Fire Ant', color:'#d63c2f', r:18, hp:14, dmg:24, speed:90, xp:12, drops:['stinger','iris','cacti']},
-  queenant: {name:'Queen Ant',color:'#4a2c14', r:34, hp:80, dmg:22, speed:40, xp:30, drops:['wing','iris','heavy']},
-  anthole:  {name:'Ant Hole', color:'#3a2412', r:36, hp:60, dmg:12, speed:0,  xp:15, drops:['leaf','iris','heavy']},
+  queenant: {name:'Queen Ant',color:'#4a2c14', r:34, hp:80, dmg:22, speed:40, xp:30, drops:['wing','iris','egg']},
+  anthole:  {name:'Ant Hole', color:'#3a2412', r:36, hp:60, dmg:12, speed:0,  xp:15, drops:['leaf','iris','egg']},
   scorpion: {name:'Scorpion', color:'#2f2318', r:24, hp:26, dmg:26, speed:65, xp:14, drops:['stinger','cacti','iris']},
-  sandstorm:{name:'Sandstorm',color:'#d9b56a', r:40, hp:40, dmg:14, speed:120,xp:18, drops:['heavy','fast','sand']},
+  sandstorm:{name:'Sandstorm',color:'#d9b56a', r:40, hp:40, dmg:14, speed:120,xp:18, drops:['heavy','fast','stick']},
   leafbug:  {name:'Leafbug',  color:'#5e8c3a', r:22, hp:30, dmg:12, speed:40, xp:9,  drops:['leaf','yggdrasil','wing']},
   mantis:   {name:'Mantis',   color:'#7fb069', r:26, hp:24, dmg:28, speed:75, xp:15, drops:['wing','stinger','bone']},
   mechawasp:{name:'Mecha Wasp',color:'#9aa5b1',r:22, hp:24, dmg:26, speed:95, xp:20, drops:['missiling','lightning','stinger']},
@@ -802,10 +803,12 @@ function makePetal(type, rar, slot){
     angle: slot/Math.max(1,petalSlots())*Math.PI*2, dist: 42+player.r,
     alive:true, respawn:0 };
 }
-function spawnMinion(rar){
+function spawnMinion(rar, kind){
   const m = RARITIES[rar].mult;
-  minions.push({ x:player.x, y:player.y, vx:0, vy:0, r:13, rarity:rar,
-    hp:30*m, maxhp:30*m, dmg:10*m, life:1500 });
+  if(kind==='storm') minions.push({ x:player.x, y:player.y, vx:0, vy:0, r:22, kind:'storm', rarity:rar,
+    hp:45*m, maxhp:45*m, dmg:14*m, life:900, spin:0 });
+  else minions.push({ x:player.x, y:player.y, vx:0, vy:0, r:11, kind:'ant', rarity:rar,
+    hp:25*m, maxhp:25*m, dmg:9*m, life:1500 });
 }
 
 /* ============================== INPUT ============================== */
@@ -930,9 +933,9 @@ function update(){
     p.x = player.x + Math.cos(p.angle + p.slot/petalSlots()*Math.PI*2)*p.dist;
     p.y = player.y + Math.sin(p.angle + p.slot/petalSlots()*Math.PI*2)*p.dist;
 
-    if(p.def.minion && attacking && tick%30===0){
-      spawnMinion(p.rarity);
-      p.alive=false; p.respawn=60*PETALS.egg.cd/reloadMult();
+    if(p.def.spawn && attacking && tick%30===0 && minions.length<10){
+      spawnMinion(p.rarity, p.def.spawn);
+      p.alive=false; p.respawn=60*p.def.cd/reloadMult();
       continue;
     }
     if(p.def.missile && attacking && !defending && tick%40===0){
@@ -953,7 +956,7 @@ function update(){
             zaps.push({x1:m.x,y1:m.y,x2:o.x,y2:o.y,life:10});
           }
         }
-        if(p.def.missile || p.def.minion) continue;
+        if(p.def.missile || p.def.spawn) continue;
         p.hp -= m.dmg*.35;
         if(p.hp<=0){ p.alive=false; p.respawn=60*PETALS[p.type].cd/reloadMult(); }
       }
@@ -978,7 +981,8 @@ function update(){
       if(d>90){ mx=(player.x-mn.x)/d; my=(player.y-mn.y)/d; }
     }
     mn.vx=mn.vx*.9+mx*.3; mn.vy=mn.vy*.9+my*.3;
-    mn.x+=mn.vx*3; mn.y+=mn.vy*3;
+    const spd = mn.kind==='storm' ? 2.2 : 3.2;
+    mn.x+=mn.vx*spd; mn.y+=mn.vy*spd;
     for(const m of mobs){
       if(Math.hypot(m.x-mn.x,m.y-mn.y)<m.r+mn.r){
         damageMob(m,mn.dmg); mn.hp-=m.dmg*.4;
@@ -1275,8 +1279,21 @@ function draw(){
   PORTALS.forEach(drawPortal);
   drops.forEach(drawDrop);
   minions.forEach(mn=>{ const [x,y]=w2s(mn.x,mn.y);
-    ctx.beginPath(); ctx.arc(x,y,mn.r,0,7); ctx.fillStyle='#eb4034'; ctx.fill();
-    ctx.lineWidth=3; ctx.strokeStyle=RARITIES[mn.rarity].color; ctx.stroke(); });
+    if(mn.kind==='storm'){
+      ctx.save(); ctx.translate(x,y); ctx.rotate(tick*.15);
+      ctx.beginPath(); ctx.arc(0,0,mn.r,0,7); ctx.fillStyle='rgba(217,181,106,.4)'; ctx.fill();
+      ctx.strokeStyle='rgba(232,199,106,.9)'; ctx.lineWidth=3;
+      for(let i=0;i<3;i++){ ctx.beginPath(); ctx.arc(0,0,mn.r-i*5,i*2.1,i*2.1+4); ctx.stroke(); }
+      ctx.restore();
+    } else {
+      ctx.beginPath(); ctx.arc(x,y,mn.r,0,7); ctx.fillStyle='#8a5a33'; ctx.fill();
+      ctx.lineWidth=2; ctx.strokeStyle='#53341b';
+      ctx.beginPath(); ctx.arc(x-mn.r*.6,y-mn.r*.7,3,0,7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x+mn.r*.6,y-mn.r*.7,3,0,7); ctx.stroke();
+      ctx.beginPath(); ctx.arc(x,y,mn.r,0,7); ctx.fillStyle='#8a5a33'; ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(x,y,mn.r,0,7); ctx.lineWidth=3;
+    ctx.strokeStyle=RARITIES[mn.rarity].color; ctx.stroke(); });
   mobs.forEach(drawMob);
   for(const b of bots){
     if(b.dead||b.realm!==player.realm) continue;
