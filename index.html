@@ -25,6 +25,14 @@
   #minimap { position:fixed; top:10px; right:10px; width:140px; height:140px; background:rgba(0,0,0,.3); border:2px solid rgba(255,255,255,.4); border-radius:8px; z-index:4; }
   #logout { position:fixed; bottom:12px; left:12px; color:#fff; background:rgba(0,0,0,.35); border:1px solid rgba(255,255,255,.4); border-radius:8px; padding:6px 14px; cursor:pointer; z-index:6; font-size:13px; display:none; }
   #logout:hover { background:rgba(0,0,0,.6); }
+  #talent { position:fixed; inset:0; background:rgba(0,0,0,.6); display:none; align-items:center; justify-content:center; flex-direction:column; color:#fff; z-index:25; }
+  #talent h2 { font-size:32px; margin-bottom:20px; color:#ffe763; text-shadow:2px 2px 0 #b8860b; }
+  #talentcards { display:flex; gap:18px; }
+  .tcard { width:190px; padding:20px 14px; background:rgba(0,0,0,.5); border:3px solid #fff; border-radius:12px; text-align:center; cursor:pointer; transition:transform .1s; }
+  .tcard:hover { transform:scale(1.06); background:rgba(0,0,0,.7); }
+  .tname { font-size:17px; font-weight:bold; margin-bottom:8px; }
+  .tdesc { font-size:13px; opacity:.9; }
+  .tlvl { margin-top:10px; font-size:12px; color:#ffe763; }
   #deathscreen { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; flex-direction:column; color:#fff; z-index:20; }
   #deathscreen h1 { font-size:52px; margin-bottom:10px; }
   #deathscreen p { font-size:18px; opacity:.85; }
@@ -54,13 +62,14 @@
 <div id="inventory"></div>
 <div id="cheatbox"><input id="cheatinput" placeholder="Enter cheat code..." autocomplete="off"></div>
 <div id="logout">🚪 Log out (saves + gives account code)</div>
+<div id="talent"><h2>⭐ LEVEL UP — CHOOSE A TALENT</h2><div id="talentcards"></div><p style="margin-top:14px;opacity:.7">Click a card or press 1 / 2 / 3</p></div>
 <div id="deathscreen"><h1>You died!</h1><p id="deathinfo"></p><p style="margin-top:14px">Press ENTER to respawn</p></div>
 <div id="startscreen">
   <h1>🌻 FLORR: CHEAT EDITION</h1>
   <p>Move with the <span class="key">mouse pointer</span> or <span class="key">arrow keys</span>.</p>
   <p>Hold <span class="key">SPACE</span> (or click) to extend petals · hold <span class="key">SHIFT</span> for protection mode 🛡️</p>
   <p>6 zones: <b style="color:#7eef6d">Garden</b> → <b style="color:#dbb154">Desert</b> → <b style="color:#6bc5ff">Ocean</b> → <b style="color:#ff6b6b">Lava</b> → <b style="color:#e25822">Ant Hell</b> → <b style="color:#ffe763">Heaven</b>. CPU players roam too!</p>
-  <p>⭐ No talent quests: every level gives <b style="color:#ffe763">automatic boosts</b> of <b>1 + your level</b>.</p>
+  <p>⭐ Gain XP → level up → <b style="color:#ffe763">choose florr.io-style talents</b>: Max HP, Petal Damage, Reload Speed and more. Mobs range Common → Super!</p>
   <p>Press <span class="key">C</span> (or <span class="key">`</span>) for the <b style="color:#ffe763">CHEAT CONSOLE</b> — type <span class="key">help</span>.</p>
   <div id="acct">
     <b>🔑 Account code</b> — save this! It restores your level & petals after you log out.
@@ -150,12 +159,13 @@ const MOBS = {
 };
 
 /* ============================== ACCOUNT (log out / restore) ============================== */
-let save = JSON.parse(localStorage.getItem('florrcheat')||'null') || {loadout:['basic','basic','basic','basic','rose'],bestLvl:1,lvl:1,xp:0,xpN:15};
+let save = JSON.parse(localStorage.getItem('florrcheat')||'null') || {loadout:['basic','basic','basic','basic','rose'],bestLvl:1,lvl:1,xp:0,xpN:15,talents:{}};
 if(!save.loadout) save.loadout=['basic','basic','basic','basic','rose'];
 if(!save.lvl){ save.lvl=1; save.xp=0; save.xpN=15; }
+if(!save.talents) save.talents={};
 function saveAccount(){ localStorage.setItem('florrcheat',JSON.stringify(save)); }
 function makeCode(){
-  const data = {v:1,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl};
+  const data = {v:2,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl,t:save.talents};
   const b = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/,'');
   return 'FR-'+b.replace(/(.{5})/g,'$1-').replace(/-$/,'');
 }
@@ -163,19 +173,21 @@ function applyCode(str){
   try{
     const b = str.trim().replace(/^FR-/i,'').replace(/-/g,'');
     const data = JSON.parse(decodeURIComponent(escape(atob(b))));
-    if(!data || data.v!==1) throw 0;
+    if(!data || (data.v!==1 && data.v!==2)) throw 0;
     save.lvl = Math.max(1, Math.min(60, data.lvl|0 || 1));
     save.xp = Math.max(0, data.xp|0);
     save.xpN = Math.max(15, data.xpN|0 || 15);
     if(Array.isArray(data.lo) && data.lo.length) save.loadout = data.lo.slice(0,12);
     save.bestLvl = Math.max(save.bestLvl, data.best|0 || save.lvl);
+    save.talents = (data.t && typeof data.t==='object') ? data.t : {};
     saveAccount();
     return true;
   }catch(e){ return false; }
 }
 function snapshotAccount(){
   if(!player) return;
-  save.lvl=player.level; save.xp=player.xp; save.xpN=player.xpNext; saveAccount();
+  save.lvl=player.level; save.xp=player.xp; save.xpN=player.xpNext;
+  save.talents=JSON.parse(JSON.stringify(player.talents)); saveAccount();
 }
 function refreshCode(){ document.getElementById('codeout').textContent = makeCode(); }
 document.getElementById('restorebtn').addEventListener('click',()=>{
@@ -200,26 +212,57 @@ let cheats = { godmode:false, oneshot:false, magnet:false, speed:0, invis:false 
 let player, petals, mobs, drops, missiles, particles, bots, cam, keys, mouse, tick=0;
 let cheatPetalRarity = null;
 let BOT_COUNT = 8;
+let pendingTalents = 0, currentTalentOpts = [];
 
-function baseStats(){
-  return { maxhp:100, dmgBoost:0, regenBoost:0 };
+/* ============================== TALENTS (florr.io style) ============================== */
+const TALENTS = {
+  maxhp:   {name:'Greater Max HP',     desc:'+10% max HP per level',        color:'#75dd34'},
+  petaldmg:{name:'Petal Damage',       desc:'+10% petal damage per level',  color:'#eb4034'},
+  petalhp: {name:'Petal Health',       desc:'+10% petal health per level',  color:'#7eef6d'},
+  reload:  {name:'Reload Speed',       desc:'Petals respawn 10% faster',    color:'#ffe763'},
+  speed:   {name:'Movement Speed',     desc:'+6% move speed per level',     color:'#6be0ff'},
+  body:    {name:'Body Damage',        desc:'+25% body damage per level',   color:'#ff6b6b'},
+  rose:    {name:'Rose Healing',       desc:'Roses heal 15% more',          color:'#ff94c9'},
+  regen:   {name:'Petal Regeneration', desc:'Petals regen 2 HP/s each',     color:'#39b54a'},
+};
+function talMult(k, base, per){ return base + per*((player && player.talents && player.talents[k])||0); }
+function petalHpMult(){ return talMult('petalhp', 1, .10); }
+function reloadMult(){ return Math.max(.4, talMult('reload', 1, -.10)); }
+function playerDmg(d){ return d * talMult('petaldmg', 1, .10); }
+function bodyDmg(){ return 8 * talMult('body', 1, .25); }
+function applyTalentStats(){
+  const newMax = 100 * talMult('maxhp', 1, .10);
+  if(newMax > player.maxhp) player.hp += newMax - player.maxhp;
+  player.maxhp = newMax;
+  player.hp = Math.min(player.hp, newMax);
 }
-function levelBoost(L){
-  const a = 1 + L;
-  return { hp: a*2, dmg: a*0.004, regen: a*0.0015 };
+function openTalentChoice(){
+  state='talent';
+  const pool=Object.keys(TALENTS);
+  currentTalentOpts=[...pool].sort(()=>Math.random()-.5).slice(0,3);
+  const tc=document.getElementById('talentcards'); tc.innerHTML='';
+  currentTalentOpts.forEach((k,i)=>{
+    const t=TALENTS[k];
+    const c=document.createElement('div'); c.className='tcard'; c.style.borderColor=t.color;
+    c.innerHTML='<div class="tname" style="color:'+t.color+'">'+(i+1)+'. '+t.name+'</div><div class="tdesc">'+t.desc+'</div><div class="tlvl">→ Lv '+(((player.talents[k]||0))+1)+'</div>';
+    c.addEventListener('click',()=>pickTalent(k));
+    tc.appendChild(c);
+  });
+  document.getElementById('talent').style.display='flex';
 }
-function totalBoosts(level){
-  const t = baseStats();
-  for(let L=2; L<=level; L++){
-    const b = levelBoost(L);
-    t.maxhp += b.hp; t.dmg += b.dmg; t.regen += b.regen;
-  }
-  return t;
+function pickTalent(k){
+  player.talents[k]=(player.talents[k]||0)+1;
+  pendingTalents--;
+  applyTalentStats(); rebuildPetals();
+  clog('Talent: '+TALENTS[k].name+' → Lv '+(player.talents[k]), TALENTS[k].color);
+  if(pendingTalents>0) openTalentChoice();
+  else { document.getElementById('talent').style.display='none'; state='play'; }
 }
 function newPlayer(){
-  const t = totalBoosts(save.lvl);
+  const t = JSON.parse(JSON.stringify(save.talents||{}));
+  const maxhp = 100*(1+.10*(t.maxhp||0));
   return { x:-WORLD*0.33, y:0, vx:0, vy:0, r:22,
-    hp:t.maxhp, maxhp:t.maxhp, dmgBoost:t.dmg, regenBoost:t.regen,
+    hp:maxhp, maxhp, talents:t,
     level:save.lvl, xp:save.xp, xpNext:save.xpN, face:0, invuln:60 };
 }
 function petalSlots(){ return Math.min(5 + Math.floor((player.level-1)/3), 12); }
@@ -324,7 +367,7 @@ function rebuildPetals(){
 function makePetal(type, rar, slot){
   const def = PETALS[type], m = RARITIES[rar].mult;
   return { type, rarity:rar, slot, def,
-    hp: def.hp*m, maxhp: def.hp*m,
+    hp: def.hp*m*petalHpMult(), maxhp: def.hp*m*petalHpMult(),
     dmg: def.dmg*m, r: def.r*(1+rar*.06),
     angle: slot/Math.max(1,petalSlots())*Math.PI*2, dist: 42+player.r,
     alive:true, respawn:0 };
@@ -333,6 +376,10 @@ function makePetal(type, rar, slot){
 /* ============================== INPUT ============================== */
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(state==='talent'){
+    if(['1','2','3'].includes(e.key) && currentTalentOpts[+e.key-1]) pickTalent(currentTalentOpts[+e.key-1]);
+    return;
+  }
   if(state==='play' && (k==='c' || k==='`')){ toggleCheat(); e.preventDefault(); return; }
   if(state==='dead' && k==='enter'){ respawn(); return; }
   if(document.activeElement===cheatInput){
@@ -378,10 +425,13 @@ const CHEATS = {
   'magnet': ()=>{ cheats.magnet=!cheats.magnet; clog('Drop magnet '+(cheats.magnet?'ON ✅':'OFF')); },
   'maxlevel': ()=>{
     player.level=60; player.xp=0; player.xpNext=1e9;
-    const t = totalBoosts(60);
-    player.maxhp=t.maxhp; player.hp=t.maxhp; player.dmgBoost=t.dmg; player.regenBoost=t.regen;
-    save.lvl=60; save.xp=0; save.xpN=1e9; if(save.bestLvl<60)save.bestLvl=60; saveAccount();
-    rebuildPetals(); clog('Level 60 — full auto-boosts! 👑','#4d52e3');
+    player.talents={};
+    const ks=Object.keys(TALENTS);
+    for(let i=0;i<59;i++){ const k=ks[Math.floor(Math.random()*ks.length)]; player.talents[k]=(player.talents[k]||0)+1; }
+    applyTalentStats(); rebuildPetals();
+    save.lvl=60; save.xp=0; save.xpN=1e9; save.talents=JSON.parse(JSON.stringify(player.talents));
+    if(save.bestLvl<60)save.bestLvl=60; saveAccount();
+    clog('Level 60 — 59 random talents applied! 👑','#4d52e3');
   },
   'heal': ()=>{ player.hp=player.maxhp; petals.forEach(p=>{p.hp=p.maxhp;p.alive=true;p.respawn=0;}); clog('Full heal 💚','#7eef6d'); },
   'killall': ()=>{ [...mobs].forEach(m=>{ if(Math.hypot(m.x-player.x,m.y-player.y)<1200) killMob(m); }); clog('Killed nearby mobs 💥','#de1f1f'); },
@@ -416,28 +466,28 @@ function runCheat(raw){
   else clog('Unknown cheat: '+cmd+' (try "help")','#ff6b6b');
 }
 
-/* ============================== PROGRESSION (auto-boosts, no talent quests) ============================== */
+/* ============================== PROGRESSION (XP → level → talent choice) ============================== */
 function gainXP(n){
   if(n<=0) return;
   player.xp += n;
+  let leveled=false;
   while(player.xp >= player.xpNext){
     player.xp -= player.xpNext;
     player.level++;
     player.xpNext = Math.round(player.xpNext*1.35+10);
-    const b = levelBoost(player.level);
-    player.maxhp += b.hp;
-    player.dmgBoost += b.dmg;
-    player.regenBoost += b.regen;
-    player.hp = Math.min(player.maxhp, player.hp + b.hp + player.maxhp*.1);
-    rebuildPetals();
-    clog('LEVEL '+player.level+'! Auto-boost: +'+b.hp+' HP, +'+(b.dmg*100).toFixed(1)+'% dmg','#ffe763');
+    pendingTalents++;
+    leveled=true;
+    clog('LEVEL '+player.level+'! Talent point earned ⭐','#ffe763');
     if(player.level>save.bestLvl) save.bestLvl=player.level;
+  }
+  if(leveled){
+    rebuildPetals();
     save.lvl=player.level; save.xp=player.xp; save.xpN=player.xpNext; saveAccount();
+    if(state==='play') openTalentChoice();
   }
 }
 
 /* ============================== COMBAT ============================== */
-function playerDmg(d){ return d * (1 + player.dmgBoost); }
 function damageMob(m, dmg, poison){
   if(cheats.oneshot) dmg = 1e9;
   m.hp -= dmg; m.hurt = 8;
@@ -475,7 +525,7 @@ function update(){
     const dx=mouse.x-W/2, dy=mouse.y-H/2, d=Math.hypot(dx,dy);
     if(d>25){ ax=dx/d; ay=dy/d; }
   }
-  const spd = 3.4*(1+cheats.speed);
+  const spd = 3.4*(1+cheats.speed)*(1+.06*((player.talents.speed)||0));
   player.vx = player.vx*.85 + ax*spd*.2;
   player.vy = player.vy*.85 + ay*spd*.2;
   player.x += player.vx*3; player.y += player.vy*3;
@@ -484,7 +534,7 @@ function update(){
   player.face = Math.atan2(mouse.y-H/2, mouse.x-W/2);
   if(player.invuln>0) player.invuln--;
   const leafRegen = petals.some(p=>p.alive&&p.def.regen) ? .06 : 0;
-  player.hp = Math.min(player.maxhp, player.hp + .02 + player.regenBoost + leafRegen*(1+player.level*.05));
+  player.hp = Math.min(player.maxhp, player.hp + .02 + leafRegen*(1+player.level*.05));
 
   const attacking = mouse.down || keys[' '];
   const defending = !!keys['shift'];
@@ -514,14 +564,14 @@ function update(){
         damageMob(m, playerDmg(p.dmg), p.def.poison ? p.def.poison*RARITIES[p.rarity].mult : 0);
         if(p.def.missile) continue;
         p.hp -= m.dmg*.35;
-        if(p.hp<=0){ p.alive=false; p.respawn=60*PETALS[p.type].cd; }
+        if(p.hp<=0){ p.alive=false; p.respawn=60*PETALS[p.type].cd*reloadMult(); }
       }
     }
     for(const b of bots){
       if(Math.hypot(b.x-p.x,b.y-p.y) < b.r+p.r){
         b.hp -= cheats.oneshot ? 1e9 : playerDmg(p.dmg); b.hurt=8;
         p.hp -= 6;
-        if(p.hp<=0){ p.alive=false; p.respawn=60*PETALS[p.type].cd; }
+        if(p.hp<=0){ p.alive=false; p.respawn=60*PETALS[p.type].cd*reloadMult(); }
         if(b.hp<=0){ killBot(b); break; }
       }
     }
@@ -537,7 +587,7 @@ function update(){
   // roses heal you
   for(const p of petals){
     if(p.alive && p.def.heal && player.hp<player.maxhp){
-      player.hp = Math.min(player.maxhp, player.hp + p.def.heal*RARITIES[p.rarity].mult*.005);
+      player.hp = Math.min(player.maxhp, player.hp + p.def.heal*RARITIES[p.rarity].mult*.005*(1+.15*((player.talents.rose)||0)));
     }
   }
 
@@ -559,7 +609,7 @@ function update(){
     if(d < player.r+m.r){
       hurtPlayer(m.dmg);
       // florr-style body damage: your flower hurts mobs on contact
-      damageMob(m, cheats.oneshot?1e9:playerDmg(8));
+      damageMob(m, cheats.oneshot?1e9:bodyDmg());
       m.vx -= dx/d*3; m.vy -= dy/d*3;
     }
     if(petals.some(p=>p.alive&&p.def.thorns) && d<player.r+m.r+30){
@@ -608,7 +658,7 @@ function update(){
       let placed=false;
       for(const p of petals){
         if(p.type===dr.type && p.rarity<dr.rarity){
-          p.rarity=dr.rarity; p.maxhp=def.hp*RARITIES[dr.rarity].mult; p.hp=p.maxhp;
+          p.rarity=dr.rarity; p.maxhp=def.hp*RARITIES[dr.rarity].mult*petalHpMult(); p.hp=p.maxhp;
           p.dmg=def.dmg*RARITIES[dr.rarity].mult; p.r=def.r*(1+dr.rarity*.06);
           placed=true; break;
         }
@@ -835,8 +885,9 @@ function drawHUD(){
   document.getElementById('petalcount').textContent=petalSlots()+'/'+petalSlots();
   document.querySelector('#hpbar > div').style.width=(player.hp/player.maxhp*100)+'%';
   document.querySelector('#xpbar > div').style.width=Math.min(100,player.xp/player.xpNext*100)+'%';
+  const t=player.talents, tc=Object.values(t).reduce((a,b)=>a+b,0);
   document.getElementById('boosts').textContent =
-    '🛡 '+Math.round(player.maxhp)+' max HP · ⚔ +'+(player.dmgBoost*100).toFixed(0)+'% dmg · ✚ +'+(player.regenBoost*60).toFixed(1)+'/s regen';
+    '🛡 '+Math.round(player.maxhp)+' HP · ⚔ +'+(10*(t.petaldmg||0))+'% dmg · 🐾 +'+(6*(t.speed||0))+'% spd · ⭐ '+tc+' talents';
   const inv=document.getElementById('inventory');
   if(inv.children.length!==petals.length){
     inv.innerHTML='';
@@ -883,7 +934,7 @@ document.getElementById('playbtn').addEventListener('click',()=>{
   initWorld(); state='play';
   document.getElementById('logout').style.display='block';
   clog('Press C and type "help" for cheats!','#fff');
-  clog('Every level gives auto-boosts — no talents needed! ⭐','#ffe763');
+  clog('Level up to choose florr.io-style talents! ⭐','#ffe763');
 });
 player=null; loop();
 </script>
