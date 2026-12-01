@@ -144,7 +144,7 @@ const PORTALS=[];
 function addPortal(realm,lx,ly,destRealm){
   const a=AREAS[realm], b=AREAS[destRealm];
   const px=a.x0+lx, py=a.y0+ly, qx=b.x0+(RW-lx), qy=b.y0+(RW-ly);
-  const nudge=(x,y,c)=>{ const d=Math.hypot(c.x-x,c.y-y)||1; return [x+(c.x-x)/d*80, y+(c.y-y)/d*80]; };
+  const nudge=(x,y,c)=>{ const d=Math.hypot(c.cx-x,c.cy-y)||1; return [x+(c.cx-x)/d*80, y+(c.cy-y)/d*80]; };
   const [ex,ey]=nudge(qx,qy,b), [fx,fy]=nudge(px,py,a);
   PORTALS.push({realm,x:px,y:py,label:b.name,dest:{realm:destRealm,x:ex,y:ey}});
   PORTALS.push({realm:destRealm,x:qx,y:qy,label:a.name,dest:{realm,x:fx,y:fy}});
@@ -789,7 +789,7 @@ function update(){
   if(player.portalCd>0) player.portalCd--;
   else {
     for(const pt of PORTALS){
-      if(pt.realm===player.realm && Math.hypot(player.x-pt.x, player.y-pt.y) < 34){
+      if(pt.realm===player.realm && Number.isFinite(pt.dest.x) && Number.isFinite(pt.dest.y) && Math.hypot(player.x-pt.x, player.y-pt.y) < 48){
         player.realm = pt.dest.realm; player.x = pt.dest.x; player.y = pt.dest.y;
         player.vx = 0; player.vy = 0; player.portalCd = 180;
         cam.x = player.x; cam.y = player.y;
@@ -1087,6 +1087,7 @@ function drawPortal(p){
   const [x,y]=w2s(p.x,p.y);
   if(x<-80||x>W+80||y<-80||y>H+80) return;
   const pul=(Math.sin(tick*.05)+1)/2;
+  ctx.globalAlpha = p.realm===player.realm ? 1 : .3;
   ctx.beginPath(); ctx.arc(x,y,28,0,7);
   ctx.fillStyle='rgba(140,60,220,'+(0.25+pul*.15)+')'; ctx.fill();
   ctx.save(); ctx.translate(x,y); ctx.rotate(tick*.02);
@@ -1095,6 +1096,7 @@ function drawPortal(p){
     ctx.strokeStyle='rgba(200,130,255,'+(0.5+i*.15)+')'; ctx.lineWidth=5-i; ctx.stroke();
   }
   ctx.restore();
+  ctx.globalAlpha = 1;
   ctx.font='bold 11px Verdana'; ctx.textAlign='center';
   ctx.fillStyle='#e0b3ff'; ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.lineWidth=2;
   const label='PORTAL → '+p.label;
