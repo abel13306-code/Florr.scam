@@ -113,7 +113,7 @@
 <div id="shopui"><div id="shopbox"><h2>🛒 PETAL SHOP</h2><p>Balance: <b id="starbal" style="color:#ffe763">0</b> ⭐ — earn stars by killing the ⭐ CHALLENGE mobs (Legendary or higher)!</p><p id="chalinfo">⭐ Challenge: <span id="challist"></span> — <span id="chaltimer" style="opacity:.7"></span></p><div id="shoplist"></div><button class="cbtn" id="shopclose" style="margin-top:14px">CLOSE (P)</button></div></div>
 <div id="startoast"></div>
 <div id="mapbtn">🗺 Map (M) — rarity zones</div>
-<div id="mapui"><div id="mapbox"><h2>🗺 WORLD MAP</h2><p>Realms are isolated — travel only through purple portals! Each realm has its own rarity range: fight mobs you can handle, then portal to harder realms for rarer petals.</p><div id="mapgrid"></div><button class="cbtn" id="mapclose" style="margin-top:14px">CLOSE (M)</button></div></div>
+<div id="mapui"><div id="mapbox"><h2>🗺 WORLD MAP</h2><p>Realms are isolated — travel only through purple portals! Each realm has its own rarity range, split into 3 rings: the outer rim spawns the weakest mobs, the middle ring is tougher, and the very centre spawns the rarest. Fight mobs you can handle, then portal to harder realms for rarer petals.</p><div id="mapgrid"></div><button class="cbtn" id="mapclose" style="margin-top:14px">CLOSE (M)</button></div></div>
 <div id="deathscreen"><h1>You died!</h1><p id="deathinfo"></p><p style="margin-top:14px">Press ENTER to respawn</p></div>
 <div id="startscreen">
   <h1>🌻 FLORR</h1>
@@ -144,14 +144,14 @@ addEventListener('resize',resize); resize();
 
 const RW=2400, GRID=50;
 const AREAS = [
-  {name:'GARDEN',   color:'#1ea761', col:0,row:0, rmin:0, rmax:1, mobs:['ladybug','bee','rock','ant','soldierant','hornet','spider','cactus','centipede','anthole']},
-  {name:'DESERT',   color:'#dbb154', col:1,row:0, rmin:1, rmax:2, mobs:['cactus','beetle','scorpion','darklady','sandstorm','centipede']},
-  {name:'OCEAN',    color:'#2f6fd0', col:2,row:0, rmin:2, rmax:3, mobs:['crab','jellyfish','starfish','squid','leech','shell','sponge','bubble']},
-  {name:'JUNGLE',   color:'#147a3d', col:0,row:1, rmin:3, rmax:4, mobs:['leafbug','mantis','centipede','beetle','spider']},
-  {name:'HEL',      color:'#6b1010', col:1,row:1, rmin:4, rmax:5, mobs:['darklady','hornet','beetle','fireant','scorpion']},
-  {name:'ANT HELL', color:'#7a2f1e', col:2,row:1, rmin:4, rmax:5, mobs:['babyant','ant','soldierant','fireant','queenant','anthole']},
-  {name:'SEWERS',   color:'#3d4f2e', col:0,row:2, rmin:5, rmax:6, mobs:['spider','beetle','centipede','leech','darklady']},
-  {name:'PYRAMID',  color:'#c9a227', col:1,row:2, rmin:6, rmax:7, mobs:['scorpion','fireant','beetle','darklady','anthole']},
+  {name:'GARDEN',   color:'#1ea761', col:0,row:0, rmin:0, rmax:2, mobs:['ladybug','bee','rock','ant','soldierant','hornet','spider','cactus','centipede','anthole']},
+  {name:'DESERT',   color:'#dbb154', col:1,row:0, rmin:1, rmax:3, mobs:['cactus','beetle','scorpion','darklady','sandstorm','centipede']},
+  {name:'OCEAN',    color:'#2f6fd0', col:2,row:0, rmin:2, rmax:4, mobs:['crab','jellyfish','starfish','squid','leech','shell','sponge','bubble']},
+  {name:'JUNGLE',   color:'#147a3d', col:0,row:1, rmin:3, rmax:5, mobs:['leafbug','mantis','centipede','beetle','spider']},
+  {name:'HEL',      color:'#6b1010', col:1,row:1, rmin:4, rmax:6, mobs:['darklady','hornet','beetle','fireant','scorpion']},
+  {name:'ANT HELL', color:'#7a2f1e', col:2,row:1, rmin:4, rmax:6, mobs:['babyant','ant','soldierant','fireant','queenant','anthole']},
+  {name:'SEWERS',   color:'#3d4f2e', col:0,row:2, rmin:5, rmax:7, mobs:['spider','beetle','centipede','leech','darklady']},
+  {name:'PYRAMID',  color:'#c9a227', col:1,row:2, rmin:5, rmax:7, mobs:['scorpion','fireant','beetle','darklady','anthole']},
   {name:'FACTORY',  color:'#5a5f6b', col:2,row:2, rmin:6, rmax:7, mobs:['mechawasp','mechaspider','mechacrab','mechaflower']},
 ];
 AREAS.forEach(a=>{ a.x0=a.col*RW; a.y0=a.row*RW; a.x1=a.x0+RW; a.y1=a.y0+RW; a.cx=a.x0+RW/2; a.cy=a.y0+RW/2; });
@@ -555,6 +555,7 @@ function renderMap(){
     d.style.background=a.color;
     d.innerHTML='<div class="mn">'+a.name+'</div>'
       +'<div class="mr">'+RARITIES[a.rmin].name+' → '+RARITIES[a.rmax].name+'</div>'
+      +'<div class="mr" style="opacity:.7">rim weak → centre rarest</div>'
       +(i===0?'<div class="myou">🏁 beginners start here</div>':'')
       +(i===player.realm?'<div class="myou">⭐ YOU ARE HERE</div>':'');
     g.appendChild(d);
@@ -575,7 +576,7 @@ function makeBot(){
     wander:Math.random()*7, atk:false, petals:[] };
   const types=Object.keys(PETALS), n=5+Math.floor(Math.random()*4);
   for(let i=0;i<n;i++) b.petals.push({ type:types[Math.floor(Math.random()*types.length)],
-    rarity:Math.min(4, A.rmin+Math.floor(Math.random()*2)), angle:i/n*Math.PI*2, dist:b.r+42, cd:0 });
+    rarity:Math.min(4, A.rmin+Math.floor(Math.random()*(A.rmax-A.rmin+1))), angle:i/n*Math.PI*2, dist:b.r+42, cd:0 });
   return b;
 }
 function hurtBot(b,dmg){
@@ -653,9 +654,13 @@ function initWorld(){
 }
 
 /* ============================== MOB SPAWNING & FLORR-STYLE DROPS ============================== */
-function pickRarity(area){
-  const u=Math.random(), v=Math.random();
-  return Math.max(0, Math.min(7, area.rmin + Math.floor((u+v)/2*(area.rmax-area.rmin+1))));
+function pickRarity(area, x, y){
+  const dn = Math.hypot(x-area.cx, y-area.cy)/(RW/2);
+  const t = dn>0.75 ? 0 : dn>0.45 ? .5 : 1;
+  const span = area.rmax-area.rmin;
+  const lo = Math.round(area.rmin + t*span/2);
+  const hi = Math.round(area.rmin + span/2 + t*span/2);
+  return Math.max(0, Math.min(7, lo+Math.floor(Math.random()*(hi-lo+1))));
 }
 function spawnMob(type, x, y, forcedR, realm){
   const ri = realm!=null ? realm : (player ? player.realm : 0);
@@ -665,7 +670,7 @@ function spawnMob(type, x, y, forcedR, realm){
     while(player && ri===player.realm && Math.hypot(x-player.x,y-player.y) < 500);
   }
   if(type==null) type = area.mobs[Math.floor(Math.random()*area.mobs.length)];
-  let rar = forcedR!=null ? forcedR : pickRarity(area);
+  let rar = forcedR!=null ? forcedR : pickRarity(area, x, y);
   if(forcedR==null && challengeList().includes(type)) rar = 4+Math.floor(Math.random()*4);
   const base = MOBS[type], m = RARITIES[rar].mult;
   const lvl = player ? player.level-1 : 0, dfn = 1+lvl*.05;
@@ -1174,6 +1179,20 @@ function draw(){
     ctx.strokeStyle='rgba(255,255,255,.3)'; ctx.lineWidth=3; ctx.setLineDash([14,10]);
     ctx.strokeRect(x0,y0,x1-x0,y1-y0); ctx.setLineDash([]);
   }
+  const PA=AREAS[player.realm];
+  const [pcx,pcy]=w2s(PA.cx,PA.cy);
+  ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=2; ctx.setLineDash([12,14]);
+  [540,900].forEach(rr=>{
+    const [ex,ey]=w2s(PA.cx+rr,PA.cy);
+    ctx.beginPath(); ctx.arc(pcx,pcy,ex-pcx,0,7); ctx.stroke();
+  });
+  ctx.setLineDash([]);
+  ctx.font='bold 12px Verdana'; ctx.textAlign='center';
+  ctx.fillStyle='rgba(255,255,255,.3)';
+  const [rix,riy]=w2s(PA.cx,PA.cy-920);
+  if(rix>-100&&rix<W+100&&riy>-30&&riy<H+30) ctx.fillText('RIM (weakest)', rix, riy);
+  const [cix,ciy]=w2s(PA.cx,PA.cy-560);
+  if(cix>-100&&cix<W+100&&ciy>-30&&ciy<H+30) ctx.fillText('MIDDLE', cix, ciy);
   const [bx,by]=w2s(0,0);
   ctx.strokeStyle='rgba(255,0,0,.5)'; ctx.lineWidth=8;
   ctx.strokeRect(bx,by,RW*3,RW*3);
@@ -1268,6 +1287,9 @@ function drawMini(){
     mmx.fillRect(ox(a.x0),oy(a.y0),RW*s,RW*s);
   }
   mmx.globalAlpha=1;
+  const PA=AREAS[player.realm];
+  mmx.strokeStyle='rgba(255,255,255,.55)'; mmx.lineWidth=1;
+  [540,900].forEach(rr=>{ mmx.beginPath(); mmx.arc(ox(PA.cx),oy(PA.cy),rr*s,0,7); mmx.stroke(); });
   mmx.fillStyle='#c77dff';
   PORTALS.forEach(p=>{ if(p.realm===player.realm) mmx.fillRect(ox(p.x)-1,oy(p.y)-1,3,3); });
   mmx.fillStyle='rgba(0,0,0,.6)';
