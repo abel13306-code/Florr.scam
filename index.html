@@ -139,6 +139,12 @@
 </div>
 <script>
 "use strict";
+addEventListener('error',e=>{
+  let el=document.getElementById('errmsg');
+  if(!el){ el=document.createElement('div'); el.id='errmsg'; document.body.appendChild(el); }
+  el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#a00;color:#fff;padding:6px 10px;font:12px Verdana;text-align:center;';
+  el.textContent='Error: '+e.message;
+});
 /* ============================== SETUP ============================== */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
 const mm = document.getElementById('minimap'), mmx = mm.getContext('2d');
@@ -250,7 +256,9 @@ const MOBS = {
 const PETAL_DMG_MULT = 0.7;
 
 /* ============================== ACCOUNT CODE (save / log back in) ============================== */
-let save = JSON.parse(localStorage.getItem('florr_save')||'null') || {loadout:['basic','basic','basic','basic','rose'],bestLvl:1,lvl:1,xp:0,xpN:15};
+let save = null;
+try{ save = JSON.parse(localStorage.getItem('florr_save')||'null'); }catch(e){ save = null; }
+if(!save || typeof save!=='object' || Array.isArray(save)) save = {loadout:['basic','basic','basic','basic','rose'],bestLvl:1,lvl:1,xp:0,xpN:15};
 if(!save.loadout) save.loadout=['basic','basic','basic','basic','rose'];
 if(!save.lvl){ save.lvl=1; save.xp=0; save.xpN=15; }
 if(!save.inv || typeof save.inv!=='object') save.inv={};
@@ -258,7 +266,7 @@ if(!save.tal || typeof save.tal!=='object') save.tal={};
 if(save.tp==null) save.tp=0;
 if(save.stars==null) save.stars=0;
 normLoadout();
-function saveAccount(){ localStorage.setItem('florr_save',JSON.stringify(save)); }
+function saveAccount(){ try{ localStorage.setItem('florr_save',JSON.stringify(save)); }catch(e){} }
 const PETAL_KEYS=Object.keys(PETALS);
 const to36=n=>Math.max(0,Math.floor(+n||0)).toString(36);
 const from36=s=>parseInt(s,36)||0;
