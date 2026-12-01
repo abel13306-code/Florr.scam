@@ -142,7 +142,8 @@ let W=0,H=0;
 function resize(){ W=cv.width=innerWidth; H=cv.height=innerHeight; }
 addEventListener('resize',resize); resize();
 
-const RW=2400, GRID=50;
+const RW=3600, GRID=50;
+const RING1=RW*.225, RING2=RW*.375;
 const AREAS = [
   {name:'GARDEN',   color:'#1ea761', col:0,row:0, rmin:0, rmax:2, mobs:['ladybug','bee','rock','ant','soldierant','hornet','spider','cactus','centipede','anthole']},
   {name:'DESERT',   color:'#dbb154', col:1,row:0, rmin:1, rmax:3, mobs:['cactus','beetle','scorpion','darklady','sandstorm','centipede']},
@@ -164,15 +165,15 @@ function addPortal(realm,lx,ly,destRealm){
   PORTALS.push({realm,x:px,y:py,label:b.name,dest:{realm:destRealm,x:ex,y:ey}});
   PORTALS.push({realm:destRealm,x:qx,y:qy,label:a.name,dest:{realm,x:fx,y:fy}});
 }
-addPortal(0, RW-220, RW/2, 1);
-addPortal(0, 220, RW/2, 3);
-addPortal(0, RW/2, 220, 2);
-addPortal(0, RW/2, RW-220, 4);
-addPortal(1, RW/2, RW-220, 7);
-addPortal(1, RW-220, 220, 5);
-addPortal(2, RW-220, RW/2, 8);
-addPortal(3, RW/2, RW-220, 6);
-addPortal(4, RW-220, RW-220, 5);
+addPortal(0, RW-260, 260, 1);
+addPortal(0, 260, RW-260, 3);
+addPortal(0, 260, 260, 2);
+addPortal(0, RW-260, RW-260, 4);
+addPortal(1, RW-260, 260, 7);
+addPortal(1, 260, 260, 5);
+addPortal(2, 260, 260, 8);
+addPortal(3, 260, RW-260, 6);
+addPortal(4, RW-260, RW-260, 5);
 
 /* ============================== RARITIES ============================== */
 const RARITIES = [
@@ -648,7 +649,7 @@ function initWorld(){
   player = newPlayer();
   petals=[]; mobs=[]; drops=[]; missiles=[]; particles=[]; minions=[]; zaps=[];
   cam={x:player.x,y:player.y}; keys={}; mouse={x:innerWidth/2,y:innerHeight/2,down:false};
-  for(let r=0;r<AREAS.length;r++) for(let i=0;i<16;i++) spawnMob(null,null,null,null,r);
+  for(let r=0;r<AREAS.length;r++) for(let i=0;i<36;i++) spawnMob(null,null,null,null,r);
   bots=[]; for(let i=0;i<12;i++) bots.push(makeBot());
   rebuildPetals();
 }
@@ -963,7 +964,7 @@ function update(){
   }
   const counts=new Array(AREAS.length).fill(0);
   for(const m of mobs) counts[m.realm]++;
-  for(let r=0;r<AREAS.length;r++) if(counts[r]<16 && tick%15===0) spawnMob(null,null,null,null,r);
+  for(let r=0;r<AREAS.length;r++) if(counts[r]<36 && tick%15===0) spawnMob(null,null,null,null,r);
   updateBots();
   if(toastT>0 && --toastT===0) document.getElementById('startoast').style.display='none';
 
@@ -1182,16 +1183,16 @@ function draw(){
   const PA=AREAS[player.realm];
   const [pcx,pcy]=w2s(PA.cx,PA.cy);
   ctx.strokeStyle='rgba(255,255,255,.16)'; ctx.lineWidth=2; ctx.setLineDash([12,14]);
-  [540,900].forEach(rr=>{
+  [RING1,RING2].forEach(rr=>{
     const [ex,ey]=w2s(PA.cx+rr,PA.cy);
     ctx.beginPath(); ctx.arc(pcx,pcy,ex-pcx,0,7); ctx.stroke();
   });
   ctx.setLineDash([]);
   ctx.font='bold 12px Verdana'; ctx.textAlign='center';
   ctx.fillStyle='rgba(255,255,255,.3)';
-  const [rix,riy]=w2s(PA.cx,PA.cy-920);
+  const [rix,riy]=w2s(PA.cx,PA.cy-RING2-20);
   if(rix>-100&&rix<W+100&&riy>-30&&riy<H+30) ctx.fillText('RIM (weakest)', rix, riy);
-  const [cix,ciy]=w2s(PA.cx,PA.cy-560);
+  const [cix,ciy]=w2s(PA.cx,PA.cy-RING1-20);
   if(cix>-100&&cix<W+100&&ciy>-30&&ciy<H+30) ctx.fillText('MIDDLE', cix, ciy);
   const [bx,by]=w2s(0,0);
   ctx.strokeStyle='rgba(255,0,0,.5)'; ctx.lineWidth=8;
@@ -1289,7 +1290,7 @@ function drawMini(){
   mmx.globalAlpha=1;
   const PA=AREAS[player.realm];
   mmx.strokeStyle='rgba(255,255,255,.55)'; mmx.lineWidth=1;
-  [540,900].forEach(rr=>{ mmx.beginPath(); mmx.arc(ox(PA.cx),oy(PA.cy),rr*s,0,7); mmx.stroke(); });
+  [RING1,RING2].forEach(rr=>{ mmx.beginPath(); mmx.arc(ox(PA.cx),oy(PA.cy),rr*s,0,7); mmx.stroke(); });
   mmx.fillStyle='#c77dff';
   PORTALS.forEach(p=>{ if(p.realm===player.realm) mmx.fillRect(ox(p.x)-1,oy(p.y)-1,3,3); });
   mmx.fillStyle='rgba(0,0,0,.6)';
