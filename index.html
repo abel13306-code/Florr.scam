@@ -68,6 +68,7 @@
   #talbox > p { font-size:12px; opacity:.75; margin-top:4px; }
   .ctalpts { font-size:12px; width:44px; text-align:center; flex:none; font-weight:bold; }
   #talhint { display:none; color:#ffe763; font-size:13px; margin-top:6px; }
+  #craftmsg { font-size:13px; min-height:18px; margin-top:8px; color:#7eef6d; }
 </style>
 </head>
 <body>
@@ -82,7 +83,7 @@
 <div id="inventory"></div>
 <div id="logout">🚪 Log out (saves your account code)</div>
 <div id="craftbtn">⚒️ Craft (C) — 5 identical petals → next rarity</div>
-<div id="craftui"><div id="craftbox"><h2>⚒️ PETAL CRAFTING</h2><p>Combine 5 identical petals into 1 petal of the next rarity. Crafted petals auto-equip if they are better!</p><div id="craftlist"></div><button class="cbtn" id="craftclose" style="margin-top:14px">CLOSE (C)</button></div></div>
+<div id="craftui"><div id="craftbox"><h2>⚒️ PETAL CRAFTING</h2><p>Combine 5 identical petals into 1 petal of the next rarity. Crafted petals auto-equip if they are better! Success chance drops every rarity: 80% → 40% → 20% → 10% → 5% → 2.5% → 1.25% — on a fail you lose 4 petals and keep 1.</p><div id="craftlist"></div><div id="craftmsg"></div><button class="cbtn" id="craftclose" style="margin-top:14px">CLOSE (C)</button></div></div>
 <div id="invbtn">🎒 Inventory (B) — choose your petals</div>
 <div id="invui"><div id="invbox"><h2>🎒 INVENTORY</h2><h3> EQUIPPED — tap a petal to unequip it</h3><div id="eqgrid"></div><div id="invhint"></div><h3>SPARE PETALS — tap EQUIP to wear one</h3><div id="invlist"></div><button class="cbtn" id="invclose" style="margin-top:14px">CLOSE (B)</button></div></div>
 <div id="talbtn">🌟 Talents (V)</div>
@@ -363,6 +364,7 @@ function renderInv(){
 }
 document.getElementById('invbtn').addEventListener('click',()=>{ if(state==='play'||state==='inv') toggleInv(); });
 document.getElementById('invclose').addEventListener('click',()=>{ if(state==='inv') toggleInv(); });
+function craftChance(r){ return 0.8 / Math.pow(2, r); }
 function toggleCraft(){
   if(state==='play'){ state='craft'; renderCraft(); document.getElementById('craftui').style.display='flex'; }
   else if(state==='craft'){ state='play'; document.getElementById('craftui').style.display='none'; }
@@ -380,11 +382,21 @@ function renderCraft(){
       +'<div class="cinfo"><b style="color:'+RARITIES[rnum].color+'">'+RARITIES[rnum].name+' '+def.name+'</b>'
       +'<span>'+cnt+' owned — 5 needed</span></div>';
     const btn=document.createElement('button'); btn.className='cbtn'; btn.disabled=!can;
-    btn.textContent = rnum>=7 ? 'MAX' : '⚒ CRAFT';
+    const pct=craftChance(rnum)*100;
+    btn.textContent = rnum>=7 ? 'MAX' : '⚒ CRAFT ('+(pct>=10 ? Math.round(pct) : pct.toFixed(1))+'%)';
     if(can) btn.onclick=()=>{
       save.inv[k]-=5; if(save.inv[k]<=0) delete save.inv[k];
-      const nr=Math.min(7,rnum+1);
-      tryEquip(t,nr);
+      const nr=Math.min(7,rnum+1), msg=document.getElementById('craftmsg');
+      if(Math.random() < craftChance(rnum)){
+        tryEquip(t,nr);
+        msg.textContent='✅ Crafted '+RARITIES[nr].name+' '+PETALS[t].name+'!';
+        msg.style.color='#7eef6d';
+      } else {
+        addInv(t,rnum);
+        msg.textContent='❌ Craft failed — you lost 4 and kept 1 '+RARITIES[rnum].name+' '+PETALS[t].name+'.';
+        msg.style.color='#ff6b6b';
+      }
+      saveAccount();
       renderCraft();
     };
     row.appendChild(btn); list.appendChild(row);
