@@ -337,7 +337,7 @@ function tryEquip(t,r){
     save.loadout.push({t,r});
     rebuildPetals(); saveAccount(); return;
   }
-  const weakest = petals.reduce((a,b)=>a.rarity<b.rarity?a:b, petals[0]);
+  const weakest = petals.reduce((a,b)=>a.rarity<=b.rarity?a:b, petals[0]);
   if(weakest && weakest.rarity<r){
     const li = petals.indexOf(weakest);
     addInv(save.loadout[li].t, save.loadout[li].r);
@@ -355,11 +355,22 @@ function unequip(i){
   rebuildPetals(); saveAccount(); renderInv();
 }
 function equipFromInv(k){
-  if(save.loadout.length>=petalSlots() || !save.inv[k]) return;
+  if(!save.inv[k]) return;
   const i=k.lastIndexOf('_'), t=k.slice(0,i), r=+k.slice(i+1);
-  save.inv[k]--; if(save.inv[k]<=0) delete save.inv[k];
-  save.loadout.push({t,r});
-  rebuildPetals(); saveAccount(); renderInv();
+  if(save.loadout.length<petalSlots()){
+    save.inv[k]--; if(save.inv[k]<=0) delete save.inv[k];
+    save.loadout.push({t,r});
+    rebuildPetals(); saveAccount(); renderInv(); return;
+  }
+  const weakest = petals.reduce((a,b)=>a.rarity<=b.rarity?a:b, petals[0]);
+  if(weakest && weakest.rarity<r){
+    const li=petals.indexOf(weakest);
+    addInv(save.loadout[li].t, save.loadout[li].r);
+    save.inv[k]--; if(save.inv[k]<=0) delete save.inv[k];
+    save.loadout[li]={t,r}; petals[li]=makePetal(t,r,li);
+    rebuildPetals(); saveAccount(); renderInv(); return;
+  }
+  document.getElementById('invhint').textContent='All '+petalSlots()+' slots full and every equipped petal is just as rare — tap an equipped petal to unequip it first.';
 }
 function toggleInv(){
   if(state==='play'){ state='inv'; renderInv(); document.getElementById('invui').style.display='flex'; }
@@ -379,7 +390,7 @@ function renderInv(){
   });
   const full = save.loadout.length>=petalSlots();
   document.getElementById('invhint').textContent = full
-    ? 'All '+petalSlots()+' slots full — tap an equipped petal to unequip it.'
+    ? 'All '+petalSlots()+' slots full — EQUIP swaps with your weakest petal, or tap an equipped petal to unequip it.'
     : 'Tap an equipped petal to unequip it.';
   const list=document.getElementById('invlist');
   const ks=Object.keys(save.inv).filter(k=>save.inv[k]>0).sort();
@@ -391,9 +402,9 @@ function renderInv(){
     row.innerHTML='<div class="cdot" style="background:'+PETALS[t].color+';border-color:'+RARITIES[r].color+'"></div>'
       +'<div class="cinfo"><b style="color:'+RARITIES[r].color+'">'+RARITIES[r].name+' '+PETALS[t].name+'</b>'
       +'<span>'+save.inv[k]+' in bag</span></div>';
-    const btn=document.createElement('button'); btn.className='cbtn'; btn.disabled=full;
+    const btn=document.createElement('button'); btn.className='cbtn';
     btn.textContent='EQUIP';
-    if(!full) btn.onclick=()=>equipFromInv(k);
+    btn.onclick=()=>equipFromInv(k);
     row.appendChild(btn); list.appendChild(row);
   });
 }
