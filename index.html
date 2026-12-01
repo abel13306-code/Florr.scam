@@ -139,11 +139,19 @@
 </div>
 <script>
 "use strict";
-addEventListener('error',e=>{
+function showErr(msg){
   let el=document.getElementById('errmsg');
   if(!el){ el=document.createElement('div'); el.id='errmsg'; document.body.appendChild(el); }
-  el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#a00;color:#fff;padding:6px 10px;font:12px Verdana;text-align:center;';
-  el.textContent='Error: '+e.message;
+  el.style.cssText='position:fixed;top:0;left:0;right:0;z-index:99;background:#a00;color:#fff;padding:6px 10px;font:12px Verdana;text-align:center;word-break:break-all;';
+  el.textContent=msg;
+  el.onclick=()=>{ el.style.display='none'; };
+}
+addEventListener('error',e=>{
+  const loc=(e.filename&&e.lineno)?' ('+e.filename.split('/').pop()+':'+e.lineno+')':'';
+  showErr('Error: '+e.message+loc);
+});
+addEventListener('unhandledrejection',e=>{
+  showErr('Error: '+(e.reason && e.reason.message ? e.reason.message : e.reason));
 });
 /* ============================== SETUP ============================== */
 const cv = document.getElementById('game'), ctx = cv.getContext('2d');
