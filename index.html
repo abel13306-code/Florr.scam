@@ -244,6 +244,7 @@ const MOBS = {
   mechacrab:{name:'Mecha Crab',color:'#6e7887', r:28, hp:50, dmg:22, speed:50, xp:22, drops:['heavy','bone','missiling']},
   mechaflower:{name:'Mecha Flower',color:'#b8c0cc',r:30,hp:80, dmg:30, speed:55, xp:35, drops:['rose','lightning','wing']},
 };
+const PETAL_DMG_MULT = 0.7;
 
 /* ============================== ACCOUNT CODE (save / log back in) ============================== */
 let save = JSON.parse(localStorage.getItem('florr_save')||'null') || {loadout:['basic','basic','basic','basic','rose'],bestLvl:1,lvl:1,xp:0,xpN:15};
@@ -537,7 +538,7 @@ function applyTalentStats(){
   const pm=1+.1*tal('php'), dm=1+.1*tal('pdmg');
   petals.forEach(p=>{ const m=RARITIES[p.rarity].mult;
     p.maxhp=PETALS[p.type].hp*m*pm; p.hp=Math.min(p.hp,p.maxhp);
-    p.dmg=PETALS[p.type].dmg*m*dm; });
+    p.dmg=PETALS[p.type].dmg*m*PETAL_DMG_MULT*dm; });
 }
 document.getElementById('talbtn').addEventListener('click',()=>{ if(state==='play'||state==='tal') toggleTal(); });
 document.getElementById('talclose').addEventListener('click',()=>{ if(state==='tal') toggleTal(); });
@@ -786,7 +787,7 @@ function makePetal(type, rar, slot){
   const def = PETALS[type], m = RARITIES[rar].mult;
   return { type, rarity:rar, slot, def,
     hp: def.hp*m*(1+.1*tal('php')), maxhp: def.hp*m*(1+.1*tal('php')),
-    dmg: def.dmg*m*(1+.1*tal('pdmg')), r: def.r*(1+rar*.06),
+    dmg: def.dmg*m*PETAL_DMG_MULT*(1+.1*tal('pdmg')), r: def.r*(1+rar*.06),
     angle: slot/Math.max(1,petalSlots())*Math.PI*2, dist: 42+player.r,
     alive:true, respawn:0 };
 }
@@ -835,13 +836,14 @@ function gainXP(n){
 }
 
 /* ============================== COMBAT ============================== */
+function realmMobCount(r){ let c=0; for(const m of mobs) if(m.realm===r) c++; return c; }
 function damageMob(m, dmg, poison){
   const cap = petals.length ? Math.max(...petals.map(p=>p.rarity)) : 0;
   const gap = m.rarity - cap;
   if(gap>0) dmg *= 1/(1+gap*gap);
   m.hp -= dmg; m.hurt = 8;
   if(poison && !m.poisoned) m.poisoned={dmg:poison,t:60};
-  if((m.type==='queenant'||m.type==='anthole') && Math.random()<.2 && mobs.length<170){
+  if((m.type==='queenant'||m.type==='anthole') && Math.random()<.2 && realmMobCount(m.realm)<60){
     spawnMob(Math.random()<.5?'ant':'soldierant', m.x+(Math.random()-.5)*100, m.y+(Math.random()-.5)*100, Math.max(0,m.rarity-1), m.realm);
   }
   if(m.hp<=0) killMob(m);
@@ -984,6 +986,9 @@ function update(){
   for(const m of mobs){
     if(m.hurt>0) m.hurt--;
     if(m.slowT>0) m.slowT--;
+    if(m.type==='anthole' && realmMobCount(m.realm)<60 && tick%120===(Math.abs(m.x|0))%120){
+      spawnMob(Math.random()<.6?'ant':'soldierant', m.x+(Math.random()-.5)*90, m.y+(Math.random()-.5)*90, Math.max(0,m.rarity-1), m.realm);
+    }
     if(m.poisoned){ m.hp-=m.poisoned.dmg/60; if(--m.poisoned.t<=0) m.poisoned=null; if(m.hp<=0){killMob(m);continue;} }
     const dx=player.x-m.x, dy=player.y-m.y, d=Math.hypot(dx,dy)||1;
     const aggro = d < 480 && MOBS[m.type].speed>0;
