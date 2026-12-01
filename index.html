@@ -23,12 +23,12 @@
   #deathscreen { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; flex-direction:column; color:#fff; z-index:20; }
   #deathscreen h1 { font-size:52px; margin-bottom:10px; }
   #deathscreen p { font-size:18px; opacity:.85; }
-  #startscreen { position:fixed; inset:0; background:rgba(0,20,8,.85); display:flex; align-items:center; justify-content:center; flex-direction:column; color:#fff; z-index:30; text-align:center; }
+  #startscreen { position:fixed; inset:0; background:rgba(0,20,8,.85); display:flex; align-items:center; justify-content:center; flex-direction:column; color:#fff; z-index:30; text-align:center; overflow-y:auto; padding:24px 16px; }
   #startscreen h1 { font-size:52px; color:#ffe763; text-shadow:2px 3px 0 #b8860b; }
   #startscreen p { margin:7px 0 0; font-size:15px; }
   #startscreen .key { background:#ffe763; color:#333; border-radius:6px; padding:1px 8px; font-weight:bold; }
   #acct { margin-top:16px; background:rgba(0,0,0,.4); border:1px solid rgba(255,255,255,.3); border-radius:10px; padding:12px 18px; max-width:500px; font-size:14px; }
-  #acct .code { font-family:monospace; font-size:14px; color:#7eef6d; word-break:break-all; margin:6px 0 10px; }
+  #acct .code { font-family:monospace; font-size:12px; color:#7eef6d; word-break:break-all; margin:6px 0 10px; background:rgba(0,0,0,.45); padding:8px 10px; border-radius:8px; max-height:72px; overflow-y:auto; text-align:left; }
   #acct input { width:250px; padding:6px 10px; border-radius:6px; border:1px solid #ffe763; background:rgba(0,0,0,.5); color:#fff; font-family:monospace; font-size:13px; outline:none; }
   #acct button { margin-left:8px; padding:7px 14px; border-radius:6px; border:none; background:#ffe763; color:#4a3800; font-weight:bold; cursor:pointer; }
   #codemsg { display:block; margin-top:6px; font-size:12px; min-height:14px; }
@@ -127,6 +127,7 @@
   <div id="acct">
     <b>🔑 Account code</b> — save this! Use it to log back into your account on any device.
     <div class="code" id="codeout"></div>
+    <button id="copybtn">COPY</button>
     <input id="codein" placeholder="Paste your code to log back in">
     <button id="restorebtn">Log in</button>
     <span id="codemsg"></span>
@@ -254,14 +255,46 @@ if(save.tp==null) save.tp=0;
 if(save.stars==null) save.stars=0;
 normLoadout();
 function saveAccount(){ localStorage.setItem('florr_save',JSON.stringify(save)); }
+const PETAL_KEYS=Object.keys(PETALS);
+const to36=n=>Math.max(0,Math.floor(+n||0)).toString(36);
+const from36=s=>parseInt(s,36)||0;
 function makeCode(){
-  const data = {v:2,lvl:save.lvl,xp:save.xp,xpN:save.xpN,lo:save.loadout,best:save.bestLvl,inv:save.inv,tp:save.tp,tal:save.tal,st:save.stars};
-  const b = btoa(unescape(encodeURIComponent(JSON.stringify(data)))).replace(/=+$/,'');
-  return 'FR-'+b.replace(/(.{5})/g,'$1-').replace(/-$/,'');
+  const tal=Object.keys(save.tal||{}).filter(k=>save.tal[k]>0).map(k=>to36(TALENTS.findIndex(t=>t.id===k))+to36(save.tal[k])).join('');
+  const lo=(save.loadout||[]).map(e=>to36(PETAL_KEYS.indexOf(e.t))+e.r).join('');
+  const inv=Object.keys(save.inv||{}).filter(k=>save.inv[k]>0).map(k=>{
+    const i=k.lastIndexOf('_');
+    return to36(PETAL_KEYS.indexOf(k.slice(0,i)))+k.slice(i+1)+to36(save.inv[k]);
+  }).join(',');
+  return 'FR3-'+[to36(save.lvl),to36(save.xp),to36(save.xpN),to36(save.bestLvl||1),to36(save.tp||0),to36(save.stars||0),tal,lo,inv].join('.');
 }
 function applyCode(str){
   try{
-    const b = str.trim().replace(/^FR-/i,'').replace(/-/g,'');
+    const raw=(str||'').trim();
+    if(/^FR3-/i.test(raw)){
+      const p=raw.replace(/^FR3-/i,'').split('.');
+      save.lvl=Math.max(1,Math.min(60,from36(p[0])||1));
+      save.xp=Math.max(0,from36(p[1]));
+      save.xpN=Math.max(15,from36(p[2])||15);
+      save.bestLvl=Math.max(save.bestLvl||1,from36(p[3])||save.lvl);
+      save.tp=Math.max(0,from36(p[4]));
+      save.stars=Math.max(0,from36(p[5]));
+      save.tal={};
+      ((p[6]||'').match(/.{2}/g)||[]).forEach(pr=>{
+        const t=TALENTS[from36(pr[0])];
+        if(t) save.tal[t.id]=Math.min(5,from36(pr[1]));
+      });
+      const lo=((p[7]||'').match(/.{2}/g)||[]).map(pr=>({t:PETAL_KEYS[from36(pr[0])],r:Math.min(7,from36(pr[1]))})).filter(e=>PETALS[e.t]);
+      if(lo.length) save.loadout=lo;
+      save.inv={};
+      (p[8]||'').split(',').filter(Boolean).forEach(tok=>{
+        const t=PETAL_KEYS[from36(tok[0])], r=Math.min(7,from36(tok[1])), c=from36(tok.slice(2));
+        if(PETALS[t]&&c>0) save.inv[t+'_'+r]=c;
+      });
+      normLoadout();
+      saveAccount();
+      return true;
+    }
+    const b = raw.replace(/^FR-/i,'').replace(/-/g,'');
     const data = JSON.parse(decodeURIComponent(escape(atob(b))));
     if(!data || (data.v!==1 && data.v!==2)) throw 0;
     save.lvl = Math.max(1, Math.min(60, data.lvl|0 || 1));
@@ -286,6 +319,19 @@ function snapshotAccount(){
   save.loadout = petals.map(p=>({t:p.type, r:p.rarity})); saveAccount();
 }
 function refreshCode(){ document.getElementById('codeout').textContent = makeCode(); }
+document.getElementById('copybtn').addEventListener('click',()=>{
+  const code=document.getElementById('codeout').textContent;
+  const msg=document.getElementById('codemsg');
+  const done=()=>{ msg.textContent='\u2705 Copied to clipboard!'; msg.style.color='#7eef6d'; };
+  const fallback=()=>{
+    const ta=document.createElement('textarea'); ta.value=code;
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); done(); }catch(e){ msg.textContent='Select the code and copy it manually.'; msg.style.color='#ff6b6b'; }
+    document.body.removeChild(ta);
+  };
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(code).then(done,fallback);
+  else fallback();
+});
 document.getElementById('restorebtn').addEventListener('click',()=>{
   const msg=document.getElementById('codemsg');
   const v=document.getElementById('codein').value;
