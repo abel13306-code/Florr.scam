@@ -23,7 +23,8 @@
   #deathscreen { position:fixed; inset:0; background:rgba(0,0,0,.55); display:none; align-items:center; justify-content:center; flex-direction:column; color:#fff; z-index:20; }
   #deathscreen h1 { font-size:52px; margin-bottom:10px; }
   #deathscreen p { font-size:18px; opacity:.85; }
-  #startscreen { position:fixed; inset:0; background:rgba(0,20,8,.85); display:flex; align-items:center; justify-content:center; flex-direction:column; color:#fff; z-index:30; text-align:center; overflow-y:auto; padding:24px 16px; }
+  #startscreen { position:fixed; inset:0; background:rgba(0,20,8,.85); display:flex; color:#fff; z-index:30; text-align:center; overflow-y:auto; padding:24px 16px; }
+  #startinner { margin:auto; display:flex; flex-direction:column; align-items:center; width:100%; }
   #startscreen h1 { font-size:52px; color:#ffe763; text-shadow:2px 3px 0 #b8860b; }
   #startscreen p { margin:7px 0 0; font-size:15px; }
   #startscreen .key { background:#ffe763; color:#333; border-radius:6px; padding:1px 8px; font-weight:bold; }
@@ -116,6 +117,7 @@
 <div id="mapui"><div id="mapbox"><h2>🗺 WORLD MAP</h2><p>Realms are isolated — travel only through purple portals! Each realm has its own rarity range, split into 3 rings: the outer rim spawns the weakest mobs, the middle ring is tougher, and the very centre spawns the rarest. Fight mobs you can handle, then portal to harder realms for rarer petals.</p><div id="mapgrid"></div><button class="cbtn" id="mapclose" style="margin-top:14px">CLOSE (M)</button></div></div>
 <div id="deathscreen"><h1>You died!</h1><p id="deathinfo"></p><p style="margin-top:14px">Press ENTER to respawn</p></div>
 <div id="startscreen">
+ <div id="startinner">
   <h1>🌻 FLORR</h1>
   <p>Move with the <span class="key">mouse pointer</span> or <span class="key">arrow keys</span>.</p>
   <p>Hold <span class="key">SPACE</span> (or click) to extend petals · hold <span class="key">SHIFT</span> for protection mode 🛡️</p>
@@ -133,6 +135,7 @@
     <span id="codemsg"></span>
   </div>
   <button id="playbtn">PLAY</button>
+ </div>
 </div>
 <script>
 "use strict";
@@ -800,6 +803,7 @@ function spawnMinion(rar){
 /* ============================== INPUT ============================== */
 addEventListener('keydown',e=>{
   const k=e.key.toLowerCase();
+  if(state==='menu' && k==='enter'){ document.getElementById('playbtn').click(); return; }
   if(state==='dead' && k==='enter'){ respawn(); return; }
   if(k==='c' && (state==='play'||state==='craft')){ toggleCraft(); return; }
   if(k==='v' && (state==='play'||state==='tal')){ toggleTal(); return; }
