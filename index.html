@@ -263,6 +263,16 @@ const MOBS = {
   mechaflower:{name:'Mecha Flower',color:'#b8c0cc',r:30,hp:80, dmg:30, speed:55, xp:35, drops:['rose','lightning','wing']},
 };
 const PETAL_DMG_MULT = 0.7;
+const TALENTS = [
+  {id:'hp',    name:'Greater Max HP',  desc:'+10% max health per point',           max:5},
+  {id:'pdmg',  name:'Petal Damage',    desc:'+10% petal damage per point',         max:5},
+  {id:'php',   name:'Petal Health',    desc:'+10% petal health per point',         max:5},
+  {id:'reload',name:'Reload Speed',    desc:'+8% faster petal respawn per point',  max:5},
+  {id:'mspd',  name:'Movement Speed',  desc:'+6% move speed per point',            max:5},
+  {id:'body',  name:'Body Damage',     desc:'+25% contact damage per point',       max:5},
+  {id:'rose',  name:'Rose Healing',    desc:'+15% rose healing per point',         max:5},
+  {id:'regen', name:'HP Regeneration', desc:'+15% health regen per point',         max:5},
+];
 
 /* ============================== ACCOUNT CODE (save / log back in) ============================== */
 let save = null;
@@ -519,16 +529,6 @@ document.getElementById('craftbtn').addEventListener('click',()=>{ if(state==='p
 document.getElementById('craftclose').addEventListener('click',()=>{ if(state==='craft') toggleCraft(); });
 
 /* ============================== TALENTS (1 point per level, press V) ============================== */
-const TALENTS = [
-  {id:'hp',    name:'Greater Max HP',  desc:'+10% max health per point',           max:5},
-  {id:'pdmg',  name:'Petal Damage',    desc:'+10% petal damage per point',         max:5},
-  {id:'php',   name:'Petal Health',    desc:'+10% petal health per point',         max:5},
-  {id:'reload',name:'Reload Speed',    desc:'+8% faster petal respawn per point',  max:5},
-  {id:'mspd',  name:'Movement Speed',  desc:'+6% move speed per point',            max:5},
-  {id:'body',  name:'Body Damage',     desc:'+25% contact damage per point',       max:5},
-  {id:'rose',  name:'Rose Healing',    desc:'+15% rose healing per point',         max:5},
-  {id:'regen', name:'HP Regeneration', desc:'+15% health regen per point',         max:5},
-];
 function tal(id){ return save.tal && save.tal[id] ? save.tal[id] : 0; }
 function reloadMult(){ return 1+.08*tal('reload'); }
 function moveMult(){ return 1+.06*tal('mspd'); }
