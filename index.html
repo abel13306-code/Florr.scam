@@ -165,13 +165,13 @@ const RING1=RW*.225, RING2=RW*.375;
 const AREAS = [
   {name:'GARDEN',   color:'#1ea761', col:0,row:0, rmin:0, rmax:2, mobs:['ladybug','bee','rock','ant','soldierant','hornet','spider','cactus','centipede','anthole']},
   {name:'DESERT',   color:'#dbb154', col:1,row:0, rmin:1, rmax:3, mobs:['cactus','beetle','scorpion','darklady','sandstorm','centipede']},
-  {name:'OCEAN',    color:'#2f6fd0', col:2,row:0, rmin:2, rmax:4, mobs:['crab','jellyfish','starfish','squid','leech','shell','sponge','bubble']},
-  {name:'JUNGLE',   color:'#147a3d', col:0,row:1, rmin:3, rmax:5, mobs:['leafbug','mantis','centipede','beetle','spider']},
+  {name:'OCEAN',    color:'#2f6fd0', col:2,row:0, rmin:2, rmax:4, mobs:['crab','jellyfish','starfish','squid','leech','shell','sponge','bubble','urchin']},
+  {name:'JUNGLE',   color:'#147a3d', col:0,row:1, rmin:3, rmax:5, mobs:['leafbug','mantis','centipede','beetle','spider','dragonfly']},
   {name:'HEL',      color:'#6b1010', col:1,row:1, rmin:4, rmax:6, mobs:['darklady','hornet','beetle','fireant','scorpion']},
   {name:'ANT HELL', color:'#7a2f1e', col:2,row:1, rmin:4, rmax:6, mobs:['babyant','ant','soldierant','fireant','queenant','anthole']},
   {name:'SEWERS',   color:'#3d4f2e', col:0,row:2, rmin:5, rmax:7, mobs:['spider','beetle','centipede','leech','darklady']},
   {name:'PYRAMID',  color:'#c9a227', col:1,row:2, rmin:5, rmax:7, mobs:['scorpion','fireant','beetle','darklady','anthole']},
-  {name:'FACTORY',  color:'#5a5f6b', col:2,row:2, rmin:6, rmax:7, mobs:['mechawasp','mechaspider','mechacrab','mechaflower']},
+  {name:'FACTORY',  color:'#5a5f6b', col:2,row:2, rmin:6, rmax:7, mobs:['mechawasp','mechaspider','mechacrab','mechaflower','mechabomb']},
 ];
 AREAS.forEach(a=>{ a.x0=a.col*RW; a.y0=a.row*RW; a.x1=a.x0+RW; a.y1=a.y0+RW; a.cx=a.x0+RW/2; a.cy=a.y0+RW/2; });
 const PORTALS=[];
@@ -257,6 +257,9 @@ const MOBS = {
   sandstorm:{name:'Sandstorm',color:'#d9b56a', r:40, hp:40, dmg:14, speed:120,xp:18, drops:['heavy','fast','stick']},
   leafbug:  {name:'Leafbug',  color:'#5e8c3a', r:22, hp:30, dmg:12, speed:40, xp:9,  drops:['leaf','yggdrasil','wing']},
   mantis:   {name:'Mantis',   color:'#7fb069', r:26, hp:24, dmg:28, speed:75, xp:15, drops:['wing','stinger','bone']},
+  dragonfly:{name:'Dragonfly',color:'#7fd4e8', r:18, hp:12, dmg:10, speed:150,xp:10, drops:['wing','fast','iris']},
+  urchin:   {name:'Sea Urchin',color:'#2f2438',r:26, hp:45, dmg:14, speed:15, xp:9,  drops:['cacti','stinger','iris']},
+  mechabomb:{name:'Mecha Bomb',color:'#4d5563', r:24, hp:35, dmg:24, speed:60, xp:24, drops:['lightning','missiling','heavy']},
   mechawasp:{name:'Mecha Wasp',color:'#9aa5b1',r:22, hp:24, dmg:26, speed:95, xp:20, drops:['missiling','lightning','stinger']},
   mechaspider:{name:'Mecha Spider',color:'#7d8794',r:24,hp:30, dmg:20, speed:100,xp:20, drops:['web','lightning','iris']},
   mechacrab:{name:'Mecha Crab',color:'#6e7887', r:28, hp:50, dmg:22, speed:50, xp:22, drops:['heavy','bone','missiling']},
@@ -1099,16 +1102,39 @@ function drawMob(m){
     ctx.fillStyle='rgba(0,0,0,.45)';
     ctx.beginPath(); ctx.arc(m.r*.4,0,m.r*.28,0,7); ctx.fill();
     ctx.beginPath(); ctx.arc(-m.r*.25,m.r*.4,m.r*.18,0,7); ctx.fill();
+    ctx.beginPath(); ctx.arc(-m.r*.35,-m.r*.35,m.r*.15,0,7); ctx.fill();
+    ctx.fillStyle=m.hurt>0?'#fff':'#222';
+    ctx.beginPath(); ctx.arc(m.r*.78,0,m.r*.3,0,7); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(m.r*.15,-m.r*.85); ctx.lineTo(m.r*.15,m.r*.85); ctx.stroke();
   }
   if(m.type==='bee'||m.type==='hornet'||m.type==='mechawasp'){
     ctx.fillStyle='rgba(0,0,0,.55)';
     for(let i=-1;i<=1;i++){ ctx.beginPath(); ctx.ellipse(i*m.r*.4,0,m.r*.15,m.r*.7,0,0,7); ctx.fill(); }
-    ctx.fillStyle='rgba(255,255,255,.5)';
+    ctx.fillStyle='rgba(255,255,255,.45)';
     ctx.beginPath(); ctx.ellipse(-m.r*.3,-m.r*.75,m.r*.4,m.r*.22,-.5,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-m.r*.3,m.r*.75,m.r*.4,m.r*.22,.5,0,7); ctx.fill();
+    ctx.fillStyle='rgba(0,0,0,.6)';
+    ctx.beginPath(); ctx.moveTo(-m.r*.9,-m.r*.2); ctx.lineTo(-m.r*1.45,0); ctx.lineTo(-m.r*.9,m.r*.2); ctx.closePath(); ctx.fill();
   }
   if(m.type==='rock'||m.type==='shell'){
     ctx.fillStyle='rgba(0,0,0,.2)';
     ctx.beginPath(); ctx.arc(-m.r*.3,-m.r*.2,m.r*.3,0,7); ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(-m.r*.6,m.r*.5); ctx.lineTo(-m.r*.1,m.r*.1); ctx.lineTo(m.r*.4,m.r*.55); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(m.r*.5,-m.r*.5); ctx.lineTo(m.r*.1,-m.r*.05); ctx.stroke();
+  }
+  if(m.type==='beetle'){
+    ctx.strokeStyle='rgba(0,0,0,.4)'; ctx.lineWidth=2.5;
+    ctx.beginPath(); ctx.moveTo(m.r*.9,0); ctx.lineTo(-m.r*.85,0); ctx.stroke();
+    ctx.fillStyle=m.hurt>0?'#fff':base.color;
+    ctx.beginPath(); ctx.moveTo(m.r*.75,-m.r*.25); ctx.lineTo(m.r*1.35,0); ctx.lineTo(m.r*.75,m.r*.25); ctx.closePath(); ctx.fill();
+  }
+  if(m.type==='leafbug'){
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(-m.r*.8,0); ctx.lineTo(m.r*.8,0); ctx.moveTo(0,-m.r*.6); ctx.lineTo(0,m.r*.6); ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.3)';
+    ctx.beginPath(); ctx.arc(0,0,m.r*.55,.6,2.5); ctx.stroke();
   }
   if(m.type==='spider'||m.type==='mechaspider'){
     ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.lineWidth=3;
@@ -1166,6 +1192,36 @@ function drawMob(m){
     ctx.strokeStyle='rgba(0,0,0,.5)'; ctx.lineWidth=4;
     ctx.beginPath(); ctx.moveTo(-m.r*.8,0);
     ctx.quadraticCurveTo(-m.r*1.6,-m.r*.6,-m.r*1.2,-m.r*1.2); ctx.stroke();
+    ctx.fillStyle='rgba(0,0,0,.5)';
+    ctx.beginPath(); ctx.arc(-m.r*1.2,-m.r*1.2,m.r*.16,0,7); ctx.fill();
+    ctx.fillStyle=m.hurt>0?'#fff':base.color;
+    ctx.beginPath(); ctx.arc(m.r*.95,m.r*.55,m.r*.24,0,7); ctx.arc(m.r*.95,-m.r*.55,m.r*.24,0,7); ctx.fill();
+  }
+  if(m.type==='dragonfly'){
+    ctx.fillStyle='rgba(255,255,255,.4)';
+    ctx.beginPath(); ctx.ellipse(-m.r*.1,-m.r*.85,m.r*.75,m.r*.3,-.35,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(-m.r*.1,m.r*.85,m.r*.75,m.r*.3,.35,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(m.r*.45,-m.r*.7,m.r*.6,m.r*.25,-.2,0,7); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(m.r*.45,m.r*.7,m.r*.6,m.r*.25,.2,0,7); ctx.fill();
+    ctx.strokeStyle='rgba(0,0,0,.35)'; ctx.lineWidth=2;
+    ctx.beginPath(); ctx.moveTo(m.r*.9,0); ctx.lineTo(-m.r*1.6,0); ctx.stroke();
+  }
+  if(m.type==='urchin'){
+    ctx.strokeStyle=m.hurt>0?'#fff':'#0d0a14'; ctx.lineWidth=3;
+    for(let i=0;i<14;i++){ const a=i/14*Math.PI*2 + tick*.002;
+      ctx.beginPath(); ctx.moveTo(Math.cos(a)*m.r*.55,Math.sin(a)*m.r*.55);
+      ctx.lineTo(Math.cos(a)*m.r*1.25,Math.sin(a)*m.r*1.25); ctx.stroke(); }
+    ctx.fillStyle='rgba(255,255,255,.25)';
+    ctx.beginPath(); ctx.arc(-m.r*.2,-m.r*.2,m.r*.3,0,7); ctx.fill();
+  }
+  if(m.type==='mechabomb'){
+    ctx.strokeStyle='rgba(30,30,30,.7)'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.arc(0,0,m.r*.55,0,7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-m.r*.55,0); ctx.lineTo(m.r*.55,0); ctx.moveTo(0,-m.r*.55); ctx.lineTo(0,m.r*.55); ctx.stroke();
+    ctx.fillStyle=(tick%40<20)?'#ff4040':'#801010';
+    ctx.beginPath(); ctx.arc(0,0,m.r*.16,0,7); ctx.fill();
+    ctx.strokeStyle='#c8a028'; ctx.lineWidth=3;
+    ctx.beginPath(); ctx.moveTo(0,-m.r*.55); ctx.quadraticCurveTo(m.r*.4,-m.r*1.1,m.r*.15,-m.r*1.5); ctx.stroke();
   }
   if(m.type==='sandstorm'){
     ctx.strokeStyle='rgba(255,255,255,.4)'; ctx.lineWidth=3;
