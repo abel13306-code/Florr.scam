@@ -584,7 +584,8 @@ function hLaunchResult(){
   sh.phase = 'wait'; sh.resT = 0;
   if (sh.made){
     sh.netT = 26;
-    pop(sh.current.name + (sh.res === 'swish' ? ' SWISHES IT!' : ' MAKES IT!'), 500, 225, '#7ddc7d');
+    pop(sh.current.human ? (sh.res === 'swish' ? 'YOU SWISH IT!' : 'YOU MAKE IT!')
+                         : sh.current.name + (sh.res === 'swish' ? ' SWISHES IT!' : ' MAKES IT!'), 500, 225, '#7ddc7d');
     beep(660, 0.09, 'sine'); setTimeout(() => beep(880, 0.12, 'sine'), 90);
   } else {
     const msg = { rimout:'RIM OUT!', short:'SHORT!', over:'TOO STRONG!', wide:'WIDE!' }[sh.res] || 'MISSES!';
@@ -627,7 +628,7 @@ function hResolve(){
       sh.matchN = 0;
       hSetupAttempt(idx);
     } else {
-      pop(p.name + ' MISSES — NEW SHOOTER', 500, 190, '#ffd24a');
+      pop((p.human ? 'YOU MISS' : p.name + ' MISSES') + ' — NEW SHOOTER', 500, 190, '#ffd24a');
       const nl = hAliveFrom(sh.leader);
       if (nl === -1){ hEnd(true); return; }
       sh.leader = nl;
@@ -637,7 +638,7 @@ function hResolve(){
     if (!made){ hAddLetter(p); if (state !== S.PLAY) return; }
     const idx = hMatcherAt(sh.matchN + 1);
     if (idx === -1){
-      pop('ROUND OVER — ' + sh.players[sh.leader].name + ' SHOOTS AGAIN', 500, 190, '#ffd24a');
+      pop('ROUND OVER — ' + (sh.players[sh.leader].human ? 'YOU SHOOT' : sh.players[sh.leader].name + ' SHOOTS') + ' AGAIN', 500, 190, '#ffd24a');
       hPickShot();
     } else {
       sh.matchN++;
@@ -649,13 +650,13 @@ function hResolve(){
 function hAddLetter(p){
   const L = 'HORSE'[p.letters.length];
   p.letters += L;
-  pop(p.name + ' GETS A "' + L + '"!', 500, 190, '#ff8d7d');
+  pop((p.human ? 'YOU GET' : p.name + ' GETS') + ' A "' + L + '"!', 500, 190, '#ff8d7d');
   beep(200, 0.2, 'square');
   if (p.human){
     if (p.letters.length >= 5){ hEnd(false); return; }
     announce('YOU HAVE ' + p.letters + '!');
   } else if (p.letters.length >= 5){
-    announce(p.name + ' IS OUT!');
+    announce(p.name + (p.human ? ' ARE' : ' IS') + ' OUT!');
     if (sh.players.every(x => x.human || x.letters.length >= 5)) hEnd(true);
   }
 }
