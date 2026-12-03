@@ -76,7 +76,7 @@ const G_BALL = 0.5, G_PLAYER = 0.85, JUMP_V = 15.5, SHOT_V = 16.5;
 const rimL = { x: 78, y: 235 }, rimR = { x: 922, y: 235 };
 const RIM_RX = 17, RIM_RY = 5.5, BALL_R = 13, THREE_D = 330;
 const HEAD_R = 24, MATCH_TIME = 90, SHOOT_TIME = 60, SHOT_CLOCK = 24;
-const G_MIN = -2.1, G_MAX = 2.1, G_SPD = 0.085, G_LO = 0.64, G_HI = 0.76;
+const G_MIN = -2.1, G_MAX = 2.1, G_SPD = 0.085, G_LO = 0.72, G_HI = 0.88;
 const APEX_Z = SHOT_V * SHOT_V / (2 * G_PLAYER) * 0.72;
 
 const DIFFS = {
@@ -747,6 +747,133 @@ function drawBallAt(x, y, r, rot){
   ctx.restore();
 }
 
+function drawShoot(){
+  const g = ctx.createLinearGradient(0, 0, 0, 430);
+  g.addColorStop(0, '#10182b'); g.addColorStop(0.6, '#1a2440'); g.addColorStop(1, '#243154');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, 430);
+  ctx.fillStyle = '#0a0f1c'; ctx.fillRect(0, 0, W, 78);
+  ctx.font = 'bold 34px Trebuchet MS'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(245,167,66,.16)';
+  ctx.fillText('★ BASKETBALL ★ BASKETBALL ★', W/2, 52);
+  for (const c of crowd){
+    ctx.fillStyle = c.c;
+    const y = c.up ? c.y - 4 : c.y;
+    ctx.beginPath(); ctx.arc(c.x, y, 7, 0, Math.PI*2); ctx.fill();
+    ctx.fillRect(c.x - 8, y + 6, 16, 14);
+  }
+  const fg = ctx.createLinearGradient(0, 430, 0, H);
+  fg.addColorStop(0, '#d29a55'); fg.addColorStop(1, '#9d6d34');
+  ctx.fillStyle = fg; ctx.fillRect(0, 430, W, H - 430);
+  ctx.strokeStyle = 'rgba(90,55,20,.3)'; ctx.lineWidth = 2;
+  for (let i = -5; i <= 5; i++){
+    ctx.beginPath(); ctx.moveTo(500 + i * 130, 430); ctx.lineTo(500 + i * 240, H); ctx.stroke();
+  }
+  for (let y = 452; y < H; y += 30){
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke();
+  }
+  ctx.strokeStyle = '#8b98a8'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(430, 80); ctx.lineTo(455, 120); ctx.moveTo(570, 80); ctx.lineTo(545, 120); ctx.stroke();
+  const bg = ctx.createLinearGradient(360, 0, 640, 0);
+  bg.addColorStop(0, '#e8eef4'); bg.addColorStop(0.5, '#ffffff'); bg.addColorStop(1, '#cdd6e0');
+  ctx.fillStyle = bg;
+  roundRect(365, 120, 270, 185, 8); ctx.fill();
+  ctx.strokeStyle = '#8b98a8'; ctx.lineWidth = 3; ctx.stroke();
+  ctx.strokeStyle = '#e04040'; ctx.lineWidth = 4;
+  ctx.strokeRect(455, 236, 90, 64);
+  const wobble = sh && sh.netT > 0 ? Math.sin(sh.netT * 0.7) * 6 : 0;
+  ctx.strokeStyle = '#f08030'; ctx.lineWidth = 8;
+  ctx.beginPath(); ctx.ellipse(500, 308, 95, 20, 0, 0, Math.PI*2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 2;
+  for (let i = 0; i <= 8; i++){
+    const k = i / 8;
+    const ax = 500 - 95 + k * 190;
+    const bx2 = 500 - 45 + k * 90 + wobble;
+    ctx.beginPath(); ctx.moveTo(ax, 312);
+    ctx.quadraticCurveTo((ax + bx2)/2, 336, bx2, 366); ctx.stroke();
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,.5)';
+  ctx.beginPath(); ctx.moveTo(455 + wobble, 366); ctx.lineTo(545 + wobble, 366); ctx.stroke();
+
+  if (!sh) return;
+  if (sh.phase === 'aim'){
+    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(405, 348); ctx.lineTo(595, 348); ctx.stroke();
+    const mx = 500 + sh.aim * 88;
+    ctx.fillStyle = '#f5a742';
+    ctx.beginPath(); ctx.moveTo(mx - 9, 356); ctx.lineTo(mx + 9, 356); ctx.lineTo(mx, 341); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = 'bold 16px Trebuchet MS';
+    ctx.fillText('CLICK or SPACE to lock AIM', 500, 390);
+    drawPlayerShoot(500, 520, 1.6);
+    drawBallAt(500, 462, 15);
+  } else if (sh.phase === 'power'){
+    drawGauge(170, 375, 80, (sh.ang - G_MIN)/(G_MAX-G_MIN), true);
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = 'bold 16px Trebuchet MS'; ctx.textAlign = 'center';
+    ctx.fillText('CLICK or SPACE to lock POWER', 170, 495);
+    drawPlayerShoot(500, 520, 1.6);
+    drawBallAt(500, 462, 15);
+  } else {
+    drawGauge(170, 375, 80, sh.power, false);
+    drawBallAt(sh.bx, sh.by, BALL_R * sh.sc, (sh.resT || sh.t || 0) * 0.22);
+    if (sh.phase === 'wait' && sh.done){
+      drawPlayerShoot(500, 520, 1.6);
+    }
+  }
+}
+
+function drawGauge(cx, cy, r, val, active){
+  const aL = -Math.PI/2 - (G_MAX - G_MIN)/2, aR = -Math.PI/2 + (G_MAX - G_MIN)/2;
+  ctx.save();
+  ctx.fillStyle = 'rgba(8,13,24,.85)';
+  ctx.beginPath(); ctx.arc(cx, cy, r + 10, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#2c3a4c'; ctx.lineWidth = r * 0.28;
+  ctx.beginPath(); ctx.arc(cx, cy, r, aL, aR); ctx.stroke();
+  const zL = aL + (G_LO) * (aR - aL), zR = aL + (G_HI) * (aR - aL);
+  ctx.strokeStyle = '#4ce05a';
+  ctx.beginPath(); ctx.arc(cx, cy, r, zL, zR); ctx.stroke();
+  ctx.strokeStyle = '#8fa0b5'; ctx.lineWidth = 2;
+  for (let i = 0; i <= 8; i++){
+    const a = aL + (i / 8) * (aR - aL);
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * (r - r*0.16), cy + Math.sin(a) * (r - r*0.16));
+    ctx.lineTo(cx + Math.cos(a) * (r + r*0.16), cy + Math.sin(a) * (r + r*0.16));
+    ctx.stroke();
+  }
+  const na = aL + clamp(val, 0, 1) * (aR - aL);
+  ctx.strokeStyle = active ? '#f5a742' : '#e8e8e8';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.moveTo(cx, cy);
+  ctx.lineTo(cx + Math.cos(na) * r * 0.92, cy + Math.sin(na) * r * 0.92); ctx.stroke();
+  ctx.fillStyle = active ? '#f5a742' : '#e8e8e8';
+  ctx.beginPath(); ctx.arc(cx, cy, 6, 0, Math.PI*2); ctx.fill();
+  ctx.restore();
+}
+
+function drawPlayerShoot(x, y, s){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(s, s);
+  ctx.fillStyle = '#232b36';
+  ctx.beginPath(); ctx.ellipse(-13, 8, 13, 6, 0, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(13, 8, 13, 6, 0, 0, Math.PI*2); ctx.fill();
+  const g = ctx.createRadialGradient(-10, -14, 6, 0, 0, 40);
+  g.addColorStop(0, '#fff0dd'); g.addColorStop(1, you.skin);
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2.5; ctx.stroke();
+  ctx.fillStyle = you.c1;
+  ctx.beginPath(); ctx.arc(0, -14, 34, Math.PI*1.12, Math.PI*1.88); ctx.lineTo(0, -7);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(-10, 4, 7.5, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(10, 4, 7.5, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#1c242e';
+  ctx.beginPath(); ctx.arc(-10, 4, 3.4, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(10, 4, 3.4, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#1c242e'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, 18, 9, 0.3, Math.PI - 0.3); ctx.stroke();
+  ctx.restore();
+}
+
 function drawPops(){
   ctx.font = 'bold 22px Trebuchet MS'; ctx.textAlign = 'center';
   for (const p of pops){
@@ -828,7 +955,10 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (k === ' ' || k.startsWith('arrow') || k === 'backspace') e.preventDefault();
   if (k === 'backspace'){ toMenu(); return; }
-  if (k === ' ' && !keys[' '] && state === S.PLAY && mode === 'match') youShootStart();
+  if (k === ' ' && !keys[' '] && state === S.PLAY){
+    if (mode === 'match') youShootStart();
+    else shAction();
+  }
   if ((k === 'arrowdown' || k === 's') && !keys[k] && state === S.PLAY && mode === 'match') attemptSteal();
   keys[k] = true;
 });
