@@ -18,14 +18,13 @@
   h1{font-size:1.9rem; letter-spacing:.5px; margin-bottom:2px;}
   h1 span{color:var(--accent);}
   .sub{color:var(--muted); font-size:.95rem; margin-bottom:16px;}
-  #app{width:100%; max-width:980px;}
+  #app{width:100%; max-width:1020px;}
   .card{
     background:var(--panel); border:1px solid #2d3350; border-radius:var(--radius);
     padding:20px; margin-bottom:16px; box-shadow:0 8px 24px rgba(0,0,0,.35);
   }
   .hidden{display:none !important;}
 
-  /* start screen */
   .props{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:14px;}
   .prop{
     background:var(--panel2); border:2px solid #343b5c; border-radius:var(--radius);
@@ -37,14 +36,12 @@
   .prop p{color:var(--muted); font-size:.85rem;}
   .prop .price{color:var(--gold); font-weight:700; margin-top:8px; display:block;}
 
-  /* hud */
   .hud{display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;}
   .pill{background:var(--panel2); border:1px solid #343b5c; padding:7px 14px; border-radius:999px; font-size:.9rem;}
   .pill b{color:var(--gold);}
   .client{font-size:.9rem; color:var(--muted); margin-top:10px;}
   .client b{color:var(--accent2);}
 
-  /* rooms grid */
   .rooms{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:14px;}
   .room-btn{
     background:var(--panel2); border:2px solid #343b5c; border-radius:var(--radius);
@@ -58,7 +55,6 @@
     font-size:.7rem; font-weight:800; padding:2px 7px; border-radius:999px;
   }
 
-  /* designer */
   .designer{display:grid; grid-template-columns:1.1fr .9fr; gap:16px;}
   @media(max-width:760px){ .designer{grid-template-columns:1fr;} }
   .preview{background:var(--panel2); border-radius:var(--radius); padding:10px; display:flex; align-items:center; justify-content:center;}
@@ -81,7 +77,6 @@
   .btn:disabled{opacity:.45; cursor:not-allowed;}
   .swatch{display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:5px; border:1px solid #0006;}
 
-  /* results */
   .score-ring{
     width:150px; height:150px; border-radius:50%; display:flex; align-items:center; justify-content:center;
     flex-direction:column; margin:14px auto; font-size:2.4rem; font-weight:800;
@@ -107,58 +102,107 @@
 
 /* ---------- data ---------- */
 const STYLES = {
-  modern:     { name:"Modern",     wall:"#e9edf5", accent:"#2563eb", floor:"#b98a5a", furn:"#3b4252", soft:"#c7d2fe" },
-  cozy:       { name:"Cozy",       wall:"#f3e6d0", accent:"#c2703d", floor:"#8a5a33", furn:"#6b4a2f", soft:"#e8c39e" },
-  industrial: { name:"Industrial", wall:"#c9c4bd", accent:"#4b5563", floor:"#7d7a74", furn:"#2f343b", soft:"#9ca3af" },
-  boho:       { name:"Boho",       wall:"#f5e0d3", accent:"#c2574b", floor:"#a9764a", furn:"#8c5a3c", soft:"#e0a180" }
+  modern:     { name:"Modern",       wall:"#e9edf5", accent:"#2563eb", floor:"#b98a5a", furn:"#3b4252", soft:"#c7d2fe" },
+  cozy:       { name:"Cozy",         wall:"#f3e6d0", accent:"#c2703d", floor:"#8a5a33", furn:"#6b4a2f", soft:"#e8c39e" },
+  industrial: { name:"Industrial",   wall:"#c9c4bd", accent:"#4b5563", floor:"#7d7a74", furn:"#2f343b", soft:"#9ca3af" },
+  boho:       { name:"Boho",         wall:"#f5e0d3", accent:"#c2574b", floor:"#a9764a", furn:"#8c5a3c", soft:"#e0a180" },
+  scandi:     { name:"Scandinavian", wall:"#f4f6f2", accent:"#7fa88b", floor:"#d9c39a", furn:"#c9b18c", soft:"#dbe5dd" },
+  luxe:       { name:"Luxe",         wall:"#ece6f2", accent:"#d4af37", floor:"#4e3b2a", furn:"#2c2c3e", soft:"#f1e2bd" },
+  retro:      { name:"Retro Pop",    wall:"#fdf1dc", accent:"#ff7f6b", floor:"#cbb26a", furn:"#5f9ea0", soft:"#ffd97d" }
 };
 
 const WALLS = [
-  { id:"w1", name:"Cloud White",  hex:"#eef1f4", cost:800  },
-  { id:"w2", name:"Sage Mist",    hex:"#cfdcc8", cost:1000 },
-  { id:"w3", name:"Terracotta",   hex:"#d99a7c", cost:1200 },
-  { id:"w4", name:"Midnight Navy",hex:"#33415f", cost:1500 }
+  { id:"w1", name:"Cloud White",   hex:"#eef1f4", cost:800  },
+  { id:"w2", name:"Sage Mist",     hex:"#cfdcc8", cost:1000 },
+  { id:"w3", name:"Terracotta",    hex:"#d99a7c", cost:1200 },
+  { id:"w4", name:"Midnight Navy", hex:"#33415f", cost:1500 },
+  { id:"w5", name:"Blush Pink",    hex:"#e8c4c4", cost:1100 },
+  { id:"w6", name:"Charcoal",      hex:"#3a3f4a", cost:1600 },
+  { id:"w7", name:"Mint Cream",    hex:"#d7efe3", cost:1150 }
 ];
 const FLOORS = [
-  { id:"f1", name:"Oak Planks", hex:"#b98a5a", cost:1600 },
-  { id:"f2", name:"Polished Tile", hex:"#d8d8d4", cost:1400 },
-  { id:"f3", name:"Polished Concrete", hex:"#8d8d8d", cost:1800 },
-  { id:"f4", name:"Cork", hex:"#c8a06a", cost:1200 }
+  { id:"f1", name:"Oak Planks",      hex:"#b98a5a", cost:1600 },
+  { id:"f2", name:"Polished Tile",   hex:"#d8d8d4", cost:1400 },
+  { id:"f3", name:"Concrete",        hex:"#8d8d8d", cost:1800 },
+  { id:"f4", name:"Cork",            hex:"#c8a06a", cost:1200 },
+  { id:"f5", name:"Dark Walnut",     hex:"#6b4226", cost:2200 },
+  { id:"f6", name:"Marble Checker",  hex:"#e2e2e2", cost:2600 },
+  { id:"f7", name:"Bamboo",          hex:"#cbb26a", cost:1700 }
 ];
 const LIGHTS = [
-  { id:"l1", name:"Pendant Lamp", cost:900,  kind:"pendant" },
-  { id:"l2", name:"Floor Lamp",   cost:600,  kind:"floor"   },
-  { id:"l3", name:"Fairy Lights", cost:300,  kind:"fairy"   },
-  { id:"l4", name:"LED Strips",   cost:750,  kind:"led"     }
+  { id:"l1", name:"Pendant Lamp",  cost:900,  kind:"pendant" },
+  { id:"l2", name:"Floor Lamp",    cost:600,  kind:"floor"   },
+  { id:"l3", name:"Fairy Lights",  cost:300,  kind:"fairy"   },
+  { id:"l4", name:"LED Strips",    cost:750,  kind:"led"     },
+  { id:"l5", name:"Chandelier",    cost:2200, kind:"chand"   },
+  { id:"l6", name:"Neon Sign",     cost:1400, kind:"neon"    },
+  { id:"l7", name:"Roof Window",   cost:1800, kind:"skylight"}
 ];
 const DECOR = [
-  { id:"d1", name:"Monstera Plant", cost:250, icon:"plant" },
-  { id:"d2", name:"Gallery Wall",   cost:700, icon:"art"   },
-  { id:"d3", name:"Vintage Rug",    cost:850, icon:"rug"   },
-  { id:"d4", name:"Bookshelf",      cost:950, icon:"shelf" }
+  { id:"d1", name:"Monstera Plant",  cost:250,  icon:"plant"  },
+  { id:"d2", name:"Gallery Wall",    cost:700,  icon:"art"    },
+  { id:"d3", name:"Vintage Rug",     cost:850,  icon:"rug"    },
+  { id:"d4", name:"Bookshelf",       cost:950,  icon:"shelf"  },
+  { id:"d5", name:"Aquarium",        cost:1500, icon:"tank"   },
+  { id:"d6", name:"Floor Mirror",    cost:600,  icon:"mirror" },
+  { id:"d7", name:"Record Player",   cost:1100, icon:"vinyl"  }
 ];
 const FURNITURE = [
-  { id:"m1", style:"modern",     name:"Sleek Minimal Set",  cost:3200 },
-  { id:"m2", style:"cozy",       name:"Warm Comfort Set",   cost:2800 },
-  { id:"m3", style:"industrial", name:"Loft Steel Set",     cost:3600 },
-  { id:"m4", style:"boho",       name:"Rattan Boho Set",    cost:2600 }
+  { id:"m1", style:"modern",     name:"Sleek Minimal Set",   cost:3200 },
+  { id:"m2", style:"cozy",       name:"Warm Comfort Set",    cost:2800 },
+  { id:"m3", style:"industrial", name:"Loft Steel Set",      cost:3600 },
+  { id:"m4", style:"boho",       name:"Rattan Boho Set",     cost:2600 },
+  { id:"m5", style:"scandi",     name:"Nordic Light Set",    cost:3000 },
+  { id:"m6", style:"luxe",       name:"Gold-Trim Deluxe",    cost:5200 },
+  { id:"m7", style:"retro",      name:"70s Pop Set",         cost:2400 }
 ];
 
 const PROPERTIES = {
   studio: {
-    name:"City Studio", emoji:"🏢", budget:22000,
+    name:"City Studio", emoji:"🏢", budget:42000,
     desc:"A compact city pad. Every choice counts.",
-    rooms:[ {id:"living", name:"Living Space", emoji:"🛋️"}, {id:"bedroom", name:"Bedroom Nook", emoji:"🛏️"}, {id:"kitchen", name:"Kitchenette", emoji:"🍳"} ]
+    rooms:[
+      {id:"living",   name:"Living Space",  emoji:"🛋️"},
+      {id:"bedroom",  name:"Bedroom Nook",  emoji:"🛏️"},
+      {id:"kitchen",  name:"Kitchenette",   emoji:"🍳"},
+      {id:"bathroom", name:"Bathroom",      emoji:"🛁"},
+      {id:"entry",    name:"Entryway",      emoji:"🚪"},
+      {id:"balcony",  name:"Balcony",       emoji:"🌿"}
+    ]
   },
   house: {
-    name:"Family House", emoji:"🏡", budget:45000,
+    name:"Family House", emoji:"🏡", budget:82000,
     desc:"A suburban home with room for personality.",
-    rooms:[ {id:"living", name:"Living Room", emoji:"🛋️"}, {id:"kitchen", name:"Kitchen", emoji:"🍳"}, {id:"bedroom", name:"Master Bedroom", emoji:"🛏️"}, {id:"bathroom", name:"Bathroom", emoji:"🛁"}, {id:"office", name:"Home Office", emoji:"💻"} ]
+    rooms:[
+      {id:"living",   name:"Living Room",   emoji:"🛋️"},
+      {id:"kitchen",  name:"Kitchen",       emoji:"🍳"},
+      {id:"bedroom",  name:"Master Bedroom",emoji:"🛏️"},
+      {id:"kids",     name:"Kids Room",     emoji:"🧸"},
+      {id:"bathroom", name:"Bathroom",      emoji:"🛁"},
+      {id:"dining",   name:"Dining Room",   emoji:"🍽️"},
+      {id:"office",   name:"Home Office",   emoji:"💻"},
+      {id:"laundry",  name:"Laundry Room",  emoji:"🧺"},
+      {id:"garage",   name:"Garage",        emoji:"🚗"},
+      {id:"garden",   name:"Backyard",      emoji:"🌳"}
+    ]
   },
   penthouse: {
-    name:"Sky Penthouse", emoji:"🌆", budget:65000,
+    name:"Sky Penthouse", emoji:"🌆", budget:115000,
     desc:"High-end space, high-end expectations.",
-    rooms:[ {id:"living", name:"Grand Lounge", emoji:"🛋️"}, {id:"kitchen", name:"Chef's Kitchen", emoji:"🍳"}, {id:"bedroom", name:"Sky Bedroom", emoji:"🛏️"}, {id:"bathroom", name:"Spa Bathroom", emoji:"🛁"}, {id:"office", name:"Studio Office", emoji:"💻"}, {id:"balcony", name:"Terrace", emoji:"🌿"} ]
+    rooms:[
+      {id:"living",   name:"Grand Lounge",  emoji:"🛋️"},
+      {id:"kitchen",  name:"Chef's Kitchen",emoji:"🍳"},
+      {id:"bedroom",  name:"Sky Bedroom",   emoji:"🛏️"},
+      {id:"bathroom", name:"Spa Bathroom",  emoji:"🛁"},
+      {id:"office",   name:"Studio Office", emoji:"💻"},
+      {id:"balcony",  name:"Terrace",       emoji:"🌇"},
+      {id:"dining",   name:"Dining Salon",  emoji:"🍽️"},
+      {id:"closet",   name:"Walk-in Closet",emoji:"👗"},
+      {id:"gym",      name:"Private Gym",   emoji:"🏋️"},
+      {id:"cinema",   name:"Home Cinema",   emoji:"🎬"},
+      {id:"library",  name:"Library",       emoji:"📚"},
+      {id:"guest",    name:"Guest Suite",   emoji:"🛌"}
+    ]
   }
 };
 
@@ -166,7 +210,10 @@ const CLIENTS = [
   { name:"Maya",  fav:"cozy",       quirk:"loves warm, snuggly spaces" },
   { name:"Leo",   fav:"modern",     quirk:"wants clean, sharp lines" },
   { name:"Ivy",   fav:"boho",       quirk:"dreams of plants and rattan" },
-  { name:"Rex",   fav:"industrial", quirk:"thinks brick is a personality" }
+  { name:"Rex",   fav:"industrial", quirk:"thinks brick is a personality" },
+  { name:"Astrid",fav:"scandi",     quirk:"believes less is more" },
+  { name:"Victor",fav:"luxe",       quirk:"demands gold on everything" },
+  { name:"Dot",   fav:"retro",      quirk:"wants it funky like 1974" }
 ];
 
 /* ---------- state ---------- */
@@ -176,13 +223,7 @@ const app = document.getElementById("app");
 function newGame(propKey){
   const prop = PROPERTIES[propKey];
   const client = CLIENTS[Math.floor(Math.random()*CLIENTS.length)];
-  S = {
-    prop, client,
-    budget: prop.budget,
-    spent: 0,
-    rooms: {},
-    done: false
-  };
+  S = { prop, client, budget: prop.budget, rooms:{}, done:false };
   prop.rooms.forEach(r=>{
     S.rooms[r.id] = { meta:r, wall:null, floor:null, light:null, decor:null, furn:null };
   });
@@ -201,7 +242,7 @@ function renderStart(){
   app.innerHTML = `
     <div class="card">
       <h2 style="margin-bottom:4px;">Choose your property</h2>
-      <p class="sub">Each property comes with its own budget and rooms to design.</p>
+      <p class="sub">Each property comes with its own rooms and budget.</p>
       <div class="props">
         ${Object.entries(PROPERTIES).map(([k,p])=>`
           <div class="prop" data-p="${k}">
@@ -227,6 +268,7 @@ function renderHome(){
         <span class="pill">${S.prop.emoji} ${S.prop.name}</span>
         <span class="pill">Budget left: <b class="${over?"bad":""}">$${left.toLocaleString()}</b></span>
         <span class="pill">Spent: <b>$${spentTotal().toLocaleString()}</b></span>
+        <span class="pill">Rooms designed: <b>${Object.values(S.rooms).filter(r=>r.furn).length}/${S.prop.rooms.length}</b></span>
       </div>
       <div class="client">👤 Client <b>${S.client.name}</b> ${S.client.quirk} — match their style (<b>${STYLES[S.client.fav].name}</b>) for bonus points!</div>
       <div class="rooms">
@@ -252,7 +294,6 @@ function renderHome(){
 
 function renderDesigner(roomId){
   const r = S.rooms[roomId];
-  const preview = ()=> roomSVG(r);
   const optRow = (list, key, withColor)=>{
     return `<div class="opts">` + list.map(o=>`
       <div class="opt ${r[key] && r[key].id===o.id ? "sel":""}" data-key="${key}" data-id="${o.id}">
@@ -269,7 +310,7 @@ function renderDesigner(roomId){
       </div>
       <div class="designer" style="margin-top:14px;">
         <div>
-          <div class="preview" id="pv">${preview()}</div>
+          <div class="preview" id="pv">${roomSVG(r)}</div>
         </div>
         <div class="choices">
           <label>Wall color</label>${optRow(WALLS,"wall",true)}
@@ -296,19 +337,22 @@ function renderDesigner(roomId){
       const key = el.dataset.key;
       if(r[key] && r[key].id===item.id){ r[key]=null; }
       else { r[key]=item; }
-      renderDesigner(roomId);
+      document.getElementById("saveBtn").disabled = !r.furn;
+      document.getElementById("pv").innerHTML = roomSVG(r);
+      el.closest(".opts").querySelectorAll(".opt").forEach(x=>x.classList.toggle("sel", x.dataset.id===item.id && r[key] && r[key].id===item.id));
     });
   });
   document.getElementById("backBtn").onclick = renderHome;
   document.getElementById("saveBtn").onclick = renderHome;
-
-  const pv = document.getElementById("pv");
-  const obs = new MutationObserver(()=>{});
-  pv.innerHTML = preview();
 }
 
 /* ---------- SVG room rendering ---------- */
-function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+function shade(hex, amt){
+  const n = parseInt(hex.slice(1),16);
+  const cl = v=> Math.max(0, Math.min(255, v));
+  const r = cl((n>>16)+amt), g = cl(((n>>8)&255)+amt), b = cl((n&255)+amt);
+  return "#" + ((r<<16)|(g<<8)|b).toString(16).padStart(6,"0");
+}
 
 function roomSVG(r){
   if(!r.furn) {
@@ -320,31 +364,52 @@ function roomSVG(r){
   const st = STYLES[r.furn.style];
   const wall = r.wall ? r.wall.hex : st.wall;
   const floor = r.floor ? r.floor.hex : st.floor;
-  const dark = shade(floor,-25), darker = shade(wall,-18);
-  let s = `<svg viewBox="0 0 420 280" xmlns="http://www.w3.org/2000/svg">`;
-  s += `<rect width="420" height="280" fill="${wall}"/>`;
-  s += `<rect y="200" width="420" height="80" fill="${floor}"/>`;
-  for(let x=0;x<420;x+=42) s += `<line x1="${x}" y1="200" x2="${x-14}" y2="280" stroke="${dark}" stroke-width="2" opacity=".5"/>`;
-  s += `<rect y="196" width="420" height="6" fill="${darker}"/>`;
+  const dark = shade(floor,-25), darker = shade(wall,-20);
+  const F = st.furn, SOFT = st.soft, A = st.accent;
+  const outdoor = (r.meta.id === "balcony" || r.meta.id === "garden");
 
-  /* window */
-  s += `<rect x="290" y="45" width="100" height="75" rx="6" fill="#bcd9e8" stroke="${darker}" stroke-width="5"/>
-        <line x1="340" y1="45" x2="340" y2="120" stroke="${darker}" stroke-width="4"/>`;
-  s += `<circle cx="316" cy="70" r="12" fill="#fff3b0" opacity=".9"/>`;
+  let s = `<svg viewBox="0 0 420 280" xmlns="http://www.w3.org/2000/svg">`;
+  if(outdoor){
+    s += `<rect width="420" height="280" fill="#a7c7e7"/>
+          <rect y="200" width="420" height="80" fill="${floor}"/>`;
+    if(r.meta.id==="garden"){
+      s += `<rect y="196" width="420" height="8" fill="${darker}"/>
+            <circle cx="70" cy="90" r="38" fill="#57b97a"/><rect x="62" y="115" width="16" height="85" fill="#7a5230"/>
+            <circle cx="330" cy="70" r="30" fill="#3f9d63"/><rect x="324" y="92" width="12" height="108" fill="#7a5230"/>`;
+    } else {
+      s += `<rect y="180" width="420" height="20" fill="${darker}"/>
+            <rect x="250" y="40" width="90" height="120" fill="#8fb4d6" opacity=".7"/>`;
+      for(let x=0;x<420;x+=30) s += `<line x1="${x}" y1="180" x2="${x}" y2="200" stroke="${darker}" stroke-width="3"/>`;
+    }
+  } else {
+    s += `<rect width="420" height="280" fill="${wall}"/>
+          <rect y="200" width="420" height="80" fill="${floor}"/>`;
+    for(let x=0;x<420;x+=42) s += `<line x1="${x}" y1="200" x2="${x-14}" y2="280" stroke="${dark}" stroke-width="2" opacity=".5"/>`;
+    s += `<rect y="196" width="420" height="6" fill="${darker}"/>
+          <rect x="290" y="45" width="100" height="75" rx="6" fill="#bcd9e8" stroke="${darker}" stroke-width="5"/>
+          <line x1="340" y1="45" x2="340" y2="120" stroke="${darker}" stroke-width="4"/>
+          <circle cx="316" cy="70" r="12" fill="#fff3b0" opacity=".9"/>`;
+  }
 
   /* lighting */
   const L = r.light ? r.light.kind : "pendant";
   if(L==="pendant") s += `<line x1="120" y1="0" x2="120" y2="38" stroke="#333" stroke-width="3"/>
-    <path d="M100 38 L140 38 L128 60 L112 60 Z" fill="${st.accent}"/>
-    <circle cx="120" cy="66" r="7" fill="#ffe9a8"/>`;
+    <path d="M100 38 L140 38 L128 60 L112 60 Z" fill="${A}"/><circle cx="120" cy="66" r="7" fill="#ffe9a8"/>`;
   if(L==="floor") s += `<line x1="368" y1="200" x2="368" y2="110" stroke="#333" stroke-width="4"/>
-    <path d="M352 110 L384 110 L376 92 L360 92 Z" fill="${st.accent}"/>`;
+    <path d="M352 110 L384 110 L376 92 L360 92 Z" fill="${A}"/>`;
   if(L==="fairy") { for(let i=0;i<7;i++) s += `<circle cx="${60+i*44}" cy="${18+(i%2)*12}" r="5" fill="#ffe9a8"/>`;
     s += `<path d="M40 20 Q210 55 380 20" stroke="#5a4a3a" fill="none" stroke-width="1.5"/>`; }
   if(L==="led") s += `<rect x="0" y="193" width="420" height="5" fill="#8fd8ff" opacity=".85"/>`;
+  if(L==="chand") s += `<line x1="210" y1="0" x2="210" y2="26" stroke="#333" stroke-width="3"/>
+    <path d="M160 26 Q210 54 260 26" stroke="${A}" fill="none" stroke-width="4"/>
+    <circle cx="180" cy="40" r="6" fill="#ffe9a8"/><circle cx="210" cy="46" r="6" fill="#ffe9a8"/><circle cx="240" cy="40" r="6" fill="#ffe9a8"/>
+    <circle cx="210" cy="30" r="8" fill="${A}"/>`;
+  if(L==="neon") s += `<text x="105" y="80" font-size="30" font-family="Segoe UI" fill="#ff5ec4" font-weight="bold" style="filter:drop-shadow(0 0 6px #ff5ec4)">★</text>
+    <rect x="96" y="46" width="90" height="46" rx="10" fill="none" stroke="#ff5ec4" stroke-width="3" opacity=".8"/>`;
+  if(L==="skylight") s += `<polygon points="180,0 240,0 280,26 220,26" fill="#d6ecf7" stroke="${darker}" stroke-width="3"/>
+    <polygon points="120,26 180,0 220,26 160,52" fill="#eaf6fc" opacity=".85" stroke="${darker}" stroke-width="2"/>`;
 
   /* furniture per room type */
-  const F = st.furn, SOFT = st.soft, A = st.accent;
   const t = r.meta.id;
   if(t==="living"){
     s += `<rect x="40" y="150" width="150" height="50" rx="10" fill="${F}"/>
@@ -353,17 +418,19 @@ function roomSVG(r){
           <rect x="115" y="138" width="55" height="20" rx="6" fill="${SOFT}"/>
           <rect x="200" y="165" width="70" height="35" rx="6" fill="${A}"/>
           <rect x="228" y="120" width="44" height="48" rx="4" fill="${F}"/>`;
-  } else if(t==="bedroom"){
+  } else if(t==="bedroom" || t==="guest"){
     s += `<rect x="60" y="130" width="160" height="70" rx="8" fill="${F}"/>
           <rect x="60" y="112" width="30" height="88" rx="8" fill="${F}"/>
           <rect x="92" y="138" width="120" height="28" rx="8" fill="${SOFT}"/>
-          <rect x="250" y="150" width="45" height="50" rx="5" fill="${A}"/>`;
+          <rect x="250" y="150" width="45" height="50" rx="5" fill="${A}"/>
+          ${t==="guest" ? `<rect x="150" y="146" width="24" height="18" rx="6" fill="${shade(A,20)}"/><rect x="178" y="146" width="24" height="18" rx="6" fill="${SOFT}"/>` : ""}`;
   } else if(t==="kitchen"){
     s += `<rect x="30" y="120" width="180" height="80" rx="6" fill="${F}"/>
           <rect x="30" y="120" width="180" height="14" fill="${shade(F,30)}"/>
-          <rect x="230" y="60" width="70" height="90" rx="6" fill="${A}" opacity=".9"/>
-          <line x1="265" y1="60" x2="265" y2="150" stroke="${shade(A,-30)}" stroke-width="3"/>
-          <rect x="45" y="95" width="40" height="10" rx="4" fill="${SOFT}"/>`;
+          <rect x="230" y="60" width="70" height="140" rx="6" fill="${A}" opacity=".92"/>
+          <line x1="265" y1="60" x2="265" y2="200" stroke="${shade(A,-30)}" stroke-width="3"/>
+          <rect x="45" y="95" width="40" height="10" rx="4" fill="${SOFT}"/>
+          <rect x="120" y="95" width="30" height="25" rx="4" fill="${shade(F,-15)}"/>`;
   } else if(t==="bathroom"){
     s += `<ellipse cx="130" cy="200" rx="70" ry="24" fill="#ffffff"/>
           <path d="M60 200 A70 24 0 0 1 200 200 L200 180 A70 20 0 0 0 60 180 Z" fill="#e8f2f6" stroke="${shade(wall,-30)}"/>
@@ -373,13 +440,73 @@ function roomSVG(r){
     s += `<rect x="50" y="140" width="150" height="14" rx="4" fill="${F}"/>
           <rect x="60" y="154" width="12" height="46" fill="${F}"/><rect x="178" y="154" width="12" height="46" fill="${F}"/>
           <rect x="80" y="112" width="70" height="28" rx="4" fill="${A}"/>
-          <rect x="240" y="140" width="60" height="60" rx="8" fill="${SOFT}"/>`;
-  } else if(t==="balcony"){
-    s += `<rect x="0" y="0" width="420" height="200" fill="#a7c7e7"/>
-          <rect x="0" y="180" width="420" height="20" fill="${darker}"/>
-          <rect x="250" y="40" width="90" height="120" fill="#8fb4d6" opacity=".7"/>
-          <rect x="40" y="150" width="120" height="26" rx="8" fill="${F}"/>
-          <rect x="55" y="132" width="90" height="22" rx="8" fill="${SOFT}"/>`;
+          <rect x="240" y="140" width="60" height="60" rx="8" fill="${SOFT}"/>
+          <circle cx="330" cy="180" r="22" fill="none" stroke="${F}" stroke-width="6"/>`;
+  } else if(t==="dining"){
+    s += `<ellipse cx="210" cy="190" rx="110" ry="30" fill="${F}"/>
+          <rect x="200" y="190" width="20" height="50" fill="${shade(F,-20)}"/>
+          <rect x="90" y="150" width="26" height="34" rx="8" fill="${A}"/><rect x="304" y="150" width="26" height="34" rx="8" fill="${A}"/>
+          <circle cx="190" cy="180" r="10" fill="${SOFT}"/><circle cx="235" cy="184" r="10" fill="${SOFT}"/>`;
+  } else if(t==="kids"){
+    s += `<rect x="45" y="140" width="120" height="60" rx="10" fill="${A}"/>
+          <rect x="45" y="122" width="26" height="78" rx="10" fill="${F}"/>
+          <rect x="72" y="148" width="86" height="22" rx="8" fill="${SOFT}"/>
+          ${[0,1,2,3,4].map(i=>`<path d="M${200+i*30} 40 l14 18 h-28 z" fill="${[A,SOFT,F][i%3]}"/>`).join("")}
+          <path d="M195 40 Q280 52 350 40" stroke="#5a4a3a" fill="none" stroke-width="1.5"/>
+          <rect x="230" y="160" width="20" height="20" fill="${A}"/><rect x="254" y="174" width="20" height="26" fill="${SOFT}"/>
+          <circle cx="330" cy="180" r="16" fill="${F}"/>`;
+  } else if(t==="laundry"){
+    s += `<rect x="60" y="110" width="80" height="90" rx="8" fill="#e6e9ef" stroke="${shade(wall,-30)}" stroke-width="3"/>
+          <circle cx="100" cy="155" r="26" fill="#9fb2c8"/><circle cx="100" cy="155" r="17" fill="#d9e6f2"/>
+          <rect x="160" y="110" width="80" height="90" rx="8" fill="#dfe3ea" stroke="${shade(wall,-30)}" stroke-width="3"/>
+          <rect x="175" y="125" width="50" height="26" rx="4" fill="${A}"/>
+          <rect x="265" y="70" width="60" height="60" rx="6" fill="${F}"/><rect x="270" y="42" width="50" height="30" rx="6" fill="${SOFT}"/>`;
+  } else if(t==="garage"){
+    s += `<path d="M40 190 L40 150 L110 118 L180 150 L180 190 Z" fill="${A}" opacity=".95"/>
+          <circle cx="80" cy="192" r="18" fill="#22262e"/><circle cx="150" cy="192" r="18" fill="#22262e"/>
+          <rect x="70" y="150" width="46" height="26" rx="5" fill="#bcd9e8"/>
+          <rect x="230" y="120" width="16" height="80" fill="${F}"/><rect x="230" y="120" width="70" height="10" fill="${F}"/>
+          <rect x="255" y="135" width="30" height="14" fill="${SOFT}"/>`;
+  } else if(t==="gym"){
+    s += `<rect x="50" y="140" width="150" height="40" rx="8" fill="${F}"/>
+          <circle cx="75" cy="190" r="14" fill="#22262e"/><circle cx="180" cy="190" r="14" fill="#22262e"/>
+          <line x1="270" y1="110" x2="270" y2="200" stroke="#22262e" stroke-width="6"/>
+          <rect x="248" y="105" width="44" height="14" rx="4" fill="${A}"/><rect x="248" y="185" width="44" height="14" rx="4" fill="${A}"/>
+          <circle cx="340" cy="170" r="20" fill="none" stroke="${F}" stroke-width="8"/>`;
+  } else if(t==="cinema"){
+    s += `<rect x="130" y="45" width="160" height="80" rx="6" fill="#0e1220" stroke="${A}" stroke-width="4"/>
+          <text x="210" y="95" text-anchor="middle" font-size="20" fill="${A}" font-family="Segoe UI">▶ PLAY</text>
+          <rect x="60" y="170" width="130" height="36" rx="10" fill="${F}"/><rect x="230" y="170" width="130" height="36" rx="10" fill="${F}"/>
+          <rect x="70" y="156" width="110" height="22" rx="10" fill="${SOFT}"/><rect x="240" y="156" width="110" height="22" rx="10" fill="${SOFT}"/>`;
+  } else if(t==="library"){
+    s += `<rect x="30" y="40" width="150" height="160" fill="${F}"/>
+          ${[70,100,130,160].map((y,i)=>`<rect x="38" y="${y}" width="134" height="18" fill="${shade(F,18)}"/>` +
+             [0,1,2,3,4,5].map(j=>`<rect x="${44+j*22}" y="${y-26}" width="14" height="26" fill="${[A,SOFT,shade(F,40)][(i+j)%3]}"/>`).join("")).join("")}
+          <rect x="230" y="150" width="100" height="50" rx="10" fill="${A}"/>
+          <rect x="230" y="134" width="100" height="24" rx="10" fill="${A}"/>
+          <rect x="242" y="144" width="34" height="16" rx="5" fill="${SOFT}"/>`;
+  } else if(t==="closet"){
+    s += `<rect x="30" y="50" width="170" height="150" fill="${F}" stroke="${shade(F,-25)}" stroke-width="3"/>
+          <line x1="115" y1="50" x2="115" y2="200" stroke="${shade(F,-25)}" stroke-width="3"/>
+          ${[0,1,2,3].map(i=>`<path d="M${45+i*17} 70 h14 v40 h-14 z" fill="${[A,SOFT,shade(A,-25)][i%3]}"/>`).join("")}
+          <line x1="125" y1="70" x2="192" y2="70" stroke="${shade(F,-25)}" stroke-width="4"/>
+          ${[0,1,2,3].map(i=>`<path d="M${130+i*16} 70 h12 v34 h-12 z" fill="${[SOFT,A,shade(SOFT,-30)][i%3]}"/>`).join("")}
+          <rect x="230" y="140" width="110" height="14" fill="${shade(F,25)}"/>
+          ${[0,1,2,3].map(i=>`<path d="M${240+i*24} 154 l10 26 l10 -26 z" fill="${[A,SOFT][i%2]}"/>`).join("")}`;
+  } else if(t==="entry"){
+    s += `<rect x="50" y="45" width="80" height="155" rx="4" fill="${F}" stroke="${shade(F,-25)}" stroke-width="3"/>
+          <circle cx="118" cy="125" r="5" fill="${A}"/>
+          <line x1="200" y1="70" x2="200" y2="200" stroke="${F}" stroke-width="8"/>
+          <line x1="185" y1="70" x2="215" y2="70" stroke="${F}" stroke-width="6"/>
+          ${[0,1,2].map(i=>`<path d="M${186+i*14} 76 q7 22 0 40" stroke="${[A,SOFT,shade(A,-20)][i]}" fill="none" stroke-width="6"/>`).join("")}
+          <rect x="250" y="170" width="90" height="20" rx="6" fill="${SOFT}"/>
+          ${[0,1,2].map(i=>`<ellipse cx="${262+i*30}" cy="215" rx="14" ry="8" fill="${[A,shade(A,-25),SOFT][i]}"/>`).join("")}`;
+  } else if(t==="balcony" || t==="garden"){
+    s += `<rect x="40" y="150" width="120" height="26" rx="8" fill="${F}"/>
+          <rect x="55" y="132" width="90" height="22" rx="8" fill="${SOFT}"/>
+          <rect x="200" y="150" width="16" height="50" fill="${F}"/>
+          <path d="M208 150 C200 120 200 108 208 90 C216 108 216 120 208 150" fill="#3f9d63"/>
+          <circle cx="320" cy="150" r="24" fill="${A}"/><rect x="296" y="150" width="48" height="8" fill="${shade(A,-25)}"/>`;
   }
 
   /* decor */
@@ -394,18 +521,20 @@ function roomSVG(r){
     <ellipse cx="210" cy="238" rx="88" ry="18" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>`;
   if(D==="shelf") s += `<rect x="160" y="60" width="110" height="8" rx="2" fill="${F}"/>
     <rect x="170" y="40" width="10" height="20" fill="${A}"/><rect x="186" y="44" width="10" height="16" fill="${SOFT}"/>
-    <rect x="230" y="36" width="16" height="24" rx="3" fill="${shade(F,-20)}"/>
-    <rect x="200" y="120" width="8" height="60" fill="${F}"/><rect x="222" y="120" width="8" height="60" fill="${F}"/>`;
+    <rect x="230" y="36" width="16" height="24" rx="3" fill="${shade(F,-20)}"/>`;
+  if(D==="tank") s += `<rect x="200" y="120" width="130" height="70" rx="6" fill="#bfe6f2" stroke="${darker}" stroke-width="4"/>
+    <rect x="200" y="182" width="130" height="18" fill="${F}"/>
+    <path d="M240 150 q10 -8 20 0 q-10 8 -20 0" fill="${A}"/>
+    <path d="M290 165 q8 -6 16 0 q-8 6 -16 0" fill="${shade(A,30)}"/>
+    <circle cx="215" cy="175" r="4" fill="#57b97a"/><circle cx="315" cy="140" r="4" fill="#57b97a"/>`;
+  if(D==="mirror") s += `<ellipse cx="385" cy="150" rx="18" ry="52" fill="#d6ecf7" stroke="${A}" stroke-width="5"/>
+    <line x1="375" y1="140" x2="395" y2="140" stroke="#fff" stroke-width="2" opacity=".8"/>`;
+  if(D==="vinyl") s += `<rect x="230" y="168" width="70" height="26" rx="5" fill="${F}"/>
+    <circle cx="265" cy="181" r="14" fill="#16181f"/><circle cx="265" cy="181" r="4" fill="${A}"/>
+    <rect x="240" y="160" width="26" height="8" rx="3" fill="${SOFT}"/>`;
 
   s += `</svg>`;
   return s;
-}
-
-function shade(hex, amt){
-  const n = parseInt(hex.slice(1),16);
-  const cl = v=> Math.max(0, Math.min(255, v));
-  const r = cl((n>>16)+amt), g = cl(((n>>8)&255)+amt), b = cl((n&255)+amt);
-  return "#" + ((r<<16)|(g<<8)|b).toString(16).padStart(6,"0");
 }
 
 /* ---------- scoring ---------- */
@@ -421,9 +550,9 @@ function renderResults(){
 
   const clientMatch = rooms.filter(r=>r.furn && r.furn.style===S.client.fav).length;
 
-  let base = designed * 8;
-  let coherePts = dominant ? coherent * 5 : 0;
-  let clientPts = clientMatch * 6;
+  let base = designed * 5;
+  let coherePts = dominant ? coherent * 4 : 0;
+  let clientPts = clientMatch * 5;
   let decorPts = rooms.filter(r=>r.decor).length * 3;
   let budgetPts = 0;
   if(!over){
@@ -450,7 +579,7 @@ function renderResults(){
       <div class="score-ring">${total}<span style="font-size:.8rem;color:var(--muted);">/100</span></div>
       <div class="rank">${rank}</div>
       <div class="summary">
-        ${rows.map(r=>`<div class="sum-row"><span>${r[0]}: ${r[1]}</span><span class="${r[2].startsWith("-")?"bad":"good"}">${r[2]}</span></div>`).join("")}
+        ${rows.map(r=>`<div class="sum-row"><span>${r[0]}: ${r[1]}</span><span class="${String(r[2]).startsWith("-")?"bad":"good"}">${r[2]}</span></div>`).join("")}
       </div>
       <div class="final-rooms">
         ${rooms.map(r=>`<div><div class="room-title">${r.meta.emoji} ${r.meta.name}</div><div class="preview">${roomSVG(r)}</div></div>`).join("")}
