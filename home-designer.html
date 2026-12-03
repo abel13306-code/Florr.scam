@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dream Home Designer</title>
+<style>
+  :root{
+    --bg:#12141d; --panel:#1c1f2e; --panel2:#252a3d; --ink:#eef1fa;
+    --muted:#9aa3bd; --accent:#7c6cf0; --accent2:#3ecfb2; --danger:#ff6b81;
+    --gold:#ffc857; --radius:14px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    font-family:'Segoe UI', system-ui, sans-serif; background:var(--bg); color:var(--ink);
+    min-height:100vh; display:flex; flex-direction:column; align-items:center; padding:18px;
+  }
+  h1{font-size:1.9rem; letter-spacing:.5px; margin-bottom:2px;}
+  h1 span{color:var(--accent);}
+  .sub{color:var(--muted); font-size:.95rem; margin-bottom:16px;}
+  #app{width:100%; max-width:980px;}
+  .card{
+    background:var(--panel); border:1px solid #2d3350; border-radius:var(--radius);
+    padding:20px; margin-bottom:16px; box-shadow:0 8px 24px rgba(0,0,0,.35);
+  }
+  .hidden{display:none !important;}
+
+  /* start screen */
+  .props{display:grid; grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); gap:14px; margin-top:14px;}
+  .prop{
+    background:var(--panel2); border:2px solid #343b5c; border-radius:var(--radius);
+    padding:16px; cursor:pointer; transition:.15s; text-align:center;
+  }
+  .prop:hover{transform:translateY(-3px); border-color:var(--accent);}
+  .prop .emoji{font-size:2.4rem;}
+  .prop h3{margin:8px 0 4px;}
+  .prop p{color:var(--muted); font-size:.85rem;}
+  .prop .price{color:var(--gold); font-weight:700; margin-top:8px; display:block;}
+
+  /* hud */
+  .hud{display:flex; flex-wrap:wrap; gap:10px; justify-content:space-between; align-items:center;}
+  .pill{background:var(--panel2); border:1px solid #343b5c; padding:7px 14px; border-radius:999px; font-size:.9rem;}
+  .pill b{color:var(--gold);}
+  .client{font-size:.9rem; color:var(--muted); margin-top:10px;}
+  .client b{color:var(--accent2);}
+
+  /* rooms grid */
+  .rooms{display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; margin-top:14px;}
+  .room-btn{
+    background:var(--panel2); border:2px solid #343b5c; border-radius:var(--radius);
+    padding:14px; cursor:pointer; transition:.15s; text-align:center; position:relative;
+  }
+  .room-btn:hover{border-color:var(--accent);}
+  .room-btn .emoji{font-size:1.8rem;}
+  .room-btn small{display:block; color:var(--muted); margin-top:4px;}
+  .room-btn .badge{
+    position:absolute; top:8px; right:8px; background:var(--accent2); color:#08281f;
+    font-size:.7rem; font-weight:800; padding:2px 7px; border-radius:999px;
+  }
+
+  /* designer */
+  .designer{display:grid; grid-template-columns:1.1fr .9fr; gap:16px;}
+  @media(max-width:760px){ .designer{grid-template-columns:1fr;} }
+  .preview{background:var(--panel2); border-radius:var(--radius); padding:10px; display:flex; align-items:center; justify-content:center;}
+  .preview svg{width:100%; height:auto; border-radius:10px;}
+  .choices label{display:block; font-size:.8rem; text-transform:uppercase; letter-spacing:1px; color:var(--muted); margin:14px 0 6px;}
+  .opts{display:flex; flex-wrap:wrap; gap:8px;}
+  .opt{
+    background:var(--panel2); border:2px solid #343b5c; border-radius:10px; padding:7px 12px;
+    cursor:pointer; font-size:.85rem; transition:.12s;
+  }
+  .opt:hover{border-color:var(--accent);}
+  .opt.sel{border-color:var(--accent2); background:#123a31;}
+  .opt .c{color:var(--gold); font-size:.75rem; margin-left:5px;}
+  .btn{
+    background:var(--accent); border:none; color:#fff; font-weight:700; font-size:1rem;
+    padding:11px 22px; border-radius:10px; cursor:pointer; margin-top:16px; transition:.15s;
+  }
+  .btn:hover{filter:brightness(1.15);}
+  .btn.ghost{background:var(--panel2); border:1px solid #343b5c; color:var(--ink);}
+  .btn:disabled{opacity:.45; cursor:not-allowed;}
+  .swatch{display:inline-block; width:14px; height:14px; border-radius:4px; vertical-align:-2px; margin-right:5px; border:1px solid #0006;}
+
+  /* results */
+  .score-ring{
+    width:150px; height:150px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    flex-direction:column; margin:14px auto; font-size:2.4rem; font-weight:800;
+    border:8px solid var(--accent2); background:var(--panel2);
+  }
+  .rank{font-size:1.3rem; color:var(--gold); text-align:center; font-weight:700;}
+  .summary{margin-top:14px; display:grid; gap:8px;}
+  .sum-row{display:flex; justify-content:space-between; background:var(--panel2); padding:9px 14px; border-radius:10px; font-size:.9rem;}
+  .sum-row span:last-child{font-weight:700;}
+  .good{color:var(--accent2);} .bad{color:var(--danger);}
+  .final-rooms{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:12px; margin-top:14px;}
+  .final-rooms .preview{padding:6px;}
+  .room-title{font-size:.8rem; color:var(--muted); text-align:center; margin-bottom:4px;}
+</style>
+</head>
+<body>
+<h1>🏠 Dream Home <span>Designer</span></h1>
+<div class="sub">Pick a property, meet your client, and design every room — without blowing the budget.</div>
+<div id="app"></div>
+
+<script>
+"use strict";
+
+/* ---------- data ---------- */
+const STYLES = {
+  modern:     { name:"Modern",     wall:"#e9edf5", accent:"#2563eb", floor:"#b98a5a", furn:"#3b4252", soft:"#c7d2fe" },
+  cozy:       { name:"Cozy",       wall:"#f3e6d0", accent:"#c2703d", floor:"#8a5a33", furn:"#6b4a2f", soft:"#e8c39e" },
+  industrial: { name:"Industrial", wall:"#c9c4bd", accent:"#4b5563", floor:"#7d7a74", furn:"#2f343b", soft:"#9ca3af" },
+  boho:       { name:"Boho",       wall:"#f5e0d3", accent:"#c2574b", floor:"#a9764a", furn:"#8c5a3c", soft:"#e0a180" }
+};
+
+const WALLS = [
+  { id:"w1", name:"Cloud White",  hex:"#eef1f4", cost:800  },
+  { id:"w2", name:"Sage Mist",    hex:"#cfdcc8", cost:1000 },
+  { id:"w3", name:"Terracotta",   hex:"#d99a7c", cost:1200 },
+  { id:"w4", name:"Midnight Navy",hex:"#33415f", cost:1500 }
+];
+const FLOORS = [
+  { id:"f1", name:"Oak Planks", hex:"#b98a5a", cost:1600 },
+  { id:"f2", name:"Polished Tile", hex:"#d8d8d4", cost:1400 },
+  { id:"f3", name:"Polished Concrete", hex:"#8d8d8d", cost:1800 },
+  { id:"f4", name:"Cork", hex:"#c8a06a", cost:1200 }
+];
+const LIGHTS = [
+  { id:"l1", name:"Pendant Lamp", cost:900,  kind:"pendant" },
+  { id:"l2", name:"Floor Lamp",   cost:600,  kind:"floor"   },
+  { id:"l3", name:"Fairy Lights", cost:300,  kind:"fairy"   },
+  { id:"l4", name:"LED Strips",   cost:750,  kind:"led"     }
+];
+const DECOR = [
+  { id:"d1", name:"Monstera Plant", cost:250, icon:"plant" },
+  { id:"d2", name:"Gallery Wall",   cost:700, icon:"art"   },
+  { id:"d3", name:"Vintage Rug",    cost:850, icon:"rug"   },
+  { id:"d4", name:"Bookshelf",      cost:950, icon:"shelf" }
+];
+const FURNITURE = [
+  { id:"m1", style:"modern",     name:"Sleek Minimal Set",  cost:3200 },
+  { id:"m2", style:"cozy",       name:"Warm Comfort Set",   cost:2800 },
+  { id:"m3", style:"industrial", name:"Loft Steel Set",     cost:3600 },
+  { id:"m4", style:"boho",       name:"Rattan Boho Set",    cost:2600 }
+];
+
+const PROPERTIES = {
+  studio: {
+    name:"City Studio", emoji:"🏢", budget:22000,
+    desc:"A compact city pad. Every choice counts.",
+    rooms:[ {id:"living", name:"Living Space", emoji:"🛋️"}, {id:"bedroom", name:"Bedroom Nook", emoji:"🛏️"}, {id:"kitchen", name:"Kitchenette", emoji:"🍳"} ]
+  },
+  house: {
+    name:"Family House", emoji:"🏡", budget:45000,
+    desc:"A suburban home with room for personality.",
+    rooms:[ {id:"living", name:"Living Room", emoji:"🛋️"}, {id:"kitchen", name:"Kitchen", emoji:"🍳"}, {id:"bedroom", name:"Master Bedroom", emoji:"🛏️"}, {id:"bathroom", name:"Bathroom", emoji:"🛁"}, {id:"office", name:"Home Office", emoji:"💻"} ]
+  },
+  penthouse: {
+    name:"Sky Penthouse", emoji:"🌆", budget:65000,
+    desc:"High-end space, high-end expectations.",
+    rooms:[ {id:"living", name:"Grand Lounge", emoji:"🛋️"}, {id:"kitchen", name:"Chef's Kitchen", emoji:"🍳"}, {id:"bedroom", name:"Sky Bedroom", emoji:"🛏️"}, {id:"bathroom", name:"Spa Bathroom", emoji:"🛁"}, {id:"office", name:"Studio Office", emoji:"💻"}, {id:"balcony", name:"Terrace", emoji:"🌿"} ]
+  }
+};
+
+const CLIENTS = [
+  { name:"Maya",  fav:"cozy",       quirk:"loves warm, snuggly spaces" },
+  { name:"Leo",   fav:"modern",     quirk:"wants clean, sharp lines" },
+  { name:"Ivy",   fav:"boho",       quirk:"dreams of plants and rattan" },
+  { name:"Rex",   fav:"industrial", quirk:"thinks brick is a personality" }
+];
+
+/* ---------- state ---------- */
+let S = null;
+const app = document.getElementById("app");
+
+function newGame(propKey){
+  const prop = PROPERTIES[propKey];
+  const client = CLIENTS[Math.floor(Math.random()*CLIENTS.length)];
+  S = {
+    prop, client,
+    budget: prop.budget,
+    spent: 0,
+    rooms: {},
+    done: false
+  };
+  prop.rooms.forEach(r=>{
+    S.rooms[r.id] = { meta:r, wall:null, floor:null, light:null, decor:null, furn:null };
+  });
+  renderHome();
+}
+
+function roomCost(r){
+  return ["wall","floor","light","decor","furn"].reduce((s,k)=> s + (r[k] ? r[k].cost : 0), 0);
+}
+function spentTotal(){
+  return Object.values(S.rooms).reduce((s,r)=> s + roomCost(r), 0);
+}
+
+/* ---------- screens ---------- */
+function renderStart(){
+  app.innerHTML = `
+    <div class="card">
+      <h2 style="margin-bottom:4px;">Choose your property</h2>
+      <p class="sub">Each property comes with its own budget and rooms to design.</p>
+      <div class="props">
+        ${Object.entries(PROPERTIES).map(([k,p])=>`
+          <div class="prop" data-p="${k}">
+            <div class="emoji">${p.emoji}</div>
+            <h3>${p.name}</h3>
+            <p>${p.desc}</p>
+            <p style="margin-top:6px;">${p.rooms.length} rooms</p>
+            <span class="price">$${p.budget.toLocaleString()} budget</span>
+          </div>`).join("")}
+      </div>
+    </div>`;
+  app.querySelectorAll(".prop").forEach(el=>
+    el.addEventListener("click", ()=> newGame(el.dataset.p)));
+}
+
+function renderHome(){
+  const left = S.budget - spentTotal();
+  const over = left < 0;
+  const finished = Object.values(S.rooms).every(r=> r.furn);
+  app.innerHTML = `
+    <div class="card">
+      <div class="hud">
+        <span class="pill">${S.prop.emoji} ${S.prop.name}</span>
+        <span class="pill">Budget left: <b class="${over?"bad":""}">$${left.toLocaleString()}</b></span>
+        <span class="pill">Spent: <b>$${spentTotal().toLocaleString()}</b></span>
+      </div>
+      <div class="client">👤 Client <b>${S.client.name}</b> ${S.client.quirk} — match their style (<b>${STYLES[S.client.fav].name}</b>) for bonus points!</div>
+      <div class="rooms">
+        ${Object.values(S.rooms).map(r=>`
+          <div class="room-btn" data-room="${r.meta.id}">
+            ${r.furn ? '<span class="badge">✔</span>' : ""}
+            <div class="emoji">${r.meta.emoji}</div>
+            <strong>${r.meta.name}</strong>
+            <small>${r.furn ? "designed · $" + roomCost(r).toLocaleString() : "not designed yet"}</small>
+          </div>`).join("")}
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn" id="finishBtn" ${finished ? "" : "disabled"}>${over ? "Finish (over budget!)" : "Finish & get scored 🏆"}</button>
+        <button class="btn ghost" id="restartBtn">Start over</button>
+      </div>
+      ${over ? '<p class="client" style="color:var(--danger);">⚠️ You are over budget — undo some choices or accept the penalty.</p>' : ""}
+    </div>`;
+  app.querySelectorAll(".room-btn").forEach(el=>
+    el.addEventListener("click", ()=> renderDesigner(el.dataset.room)));
+  document.getElementById("restartBtn").onclick = renderStart;
+  document.getElementById("finishBtn").onclick = renderResults;
+}
+
+function renderDesigner(roomId){
+  const r = S.rooms[roomId];
+  const preview = ()=> roomSVG(r);
+  const optRow = (list, key, withColor)=>{
+    return `<div class="opts">` + list.map(o=>`
+      <div class="opt ${r[key] && r[key].id===o.id ? "sel":""}" data-key="${key}" data-id="${o.id}">
+        ${withColor && o.hex ? `<span class="swatch" style="background:${o.hex}"></span>`:""}${o.name}
+        <span class="c">+$${o.cost.toLocaleString()}</span>
+      </div>`).join("") + `</div>`;
+  };
+  app.innerHTML = `
+    <div class="card">
+      <div class="hud">
+        <span class="pill">${r.meta.emoji} Designing: <b>${r.meta.name}</b></span>
+        <span class="pill">Budget left: <b>$${(S.budget - spentTotal()).toLocaleString()}</b></span>
+        <span class="pill">This room: <b>$${roomCost(r).toLocaleString()}</b></span>
+      </div>
+      <div class="designer" style="margin-top:14px;">
+        <div>
+          <div class="preview" id="pv">${preview()}</div>
+        </div>
+        <div class="choices">
+          <label>Wall color</label>${optRow(WALLS,"wall",true)}
+          <label>Flooring</label>${optRow(FLOORS,"floor",true)}
+          <label>Furniture set</label>
+          <div class="opts">${FURNITURE.map(o=>`
+            <div class="opt ${r.furn && r.furn.id===o.id ? "sel":""}" data-key="furn" data-id="${o.id}">
+              ${STYLES[o.style].name} — ${o.name}<span class="c">+$${o.cost.toLocaleString()}</span>
+            </div>`).join("")}</div>
+          <label>Lighting</label>${optRow(LIGHTS,"light",false)}
+          <label>Finishing touch</label>${optRow(DECOR,"decor",false)}
+          <div style="display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn" id="saveBtn" ${r.furn ? "" : "disabled"}>Save room ✔</button>
+            <button class="btn ghost" id="backBtn">← Back to home</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+
+  app.querySelectorAll(".opt").forEach(el=>{
+    el.addEventListener("click", ()=>{
+      const pool = { wall:WALLS, floor:FLOORS, furn:FURNITURE, light:LIGHTS, decor:DECOR }[el.dataset.key];
+      const item = pool.find(o=>o.id===el.dataset.id);
+      const key = el.dataset.key;
+      if(r[key] && r[key].id===item.id){ r[key]=null; }
+      else { r[key]=item; }
+      renderDesigner(roomId);
+    });
+  });
+  document.getElementById("backBtn").onclick = renderHome;
+  document.getElementById("saveBtn").onclick = renderHome;
+
+  const pv = document.getElementById("pv");
+  const obs = new MutationObserver(()=>{});
+  pv.innerHTML = preview();
+}
+
+/* ---------- SVG room rendering ---------- */
+function esc(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;"); }
+
+function roomSVG(r){
+  if(!r.furn) {
+    return `<svg viewBox="0 0 420 280" xmlns="http://www.w3.org/2000/svg">
+      <rect width="420" height="280" fill="#2a2f45"/>
+      <text x="210" y="140" text-anchor="middle" fill="#7c86a8" font-size="16" font-family="Segoe UI">Make choices to preview ✏️</text>
+    </svg>`;
+  }
+  const st = STYLES[r.furn.style];
+  const wall = r.wall ? r.wall.hex : st.wall;
+  const floor = r.floor ? r.floor.hex : st.floor;
+  const dark = shade(floor,-25), darker = shade(wall,-18);
+  let s = `<svg viewBox="0 0 420 280" xmlns="http://www.w3.org/2000/svg">`;
+  s += `<rect width="420" height="280" fill="${wall}"/>`;
+  s += `<rect y="200" width="420" height="80" fill="${floor}"/>`;
+  for(let x=0;x<420;x+=42) s += `<line x1="${x}" y1="200" x2="${x-14}" y2="280" stroke="${dark}" stroke-width="2" opacity=".5"/>`;
+  s += `<rect y="196" width="420" height="6" fill="${darker}"/>`;
+
+  /* window */
+  s += `<rect x="290" y="45" width="100" height="75" rx="6" fill="#bcd9e8" stroke="${darker}" stroke-width="5"/>
+        <line x1="340" y1="45" x2="340" y2="120" stroke="${darker}" stroke-width="4"/>`;
+  s += `<circle cx="316" cy="70" r="12" fill="#fff3b0" opacity=".9"/>`;
+
+  /* lighting */
+  const L = r.light ? r.light.kind : "pendant";
+  if(L==="pendant") s += `<line x1="120" y1="0" x2="120" y2="38" stroke="#333" stroke-width="3"/>
+    <path d="M100 38 L140 38 L128 60 L112 60 Z" fill="${st.accent}"/>
+    <circle cx="120" cy="66" r="7" fill="#ffe9a8"/>`;
+  if(L==="floor") s += `<line x1="368" y1="200" x2="368" y2="110" stroke="#333" stroke-width="4"/>
+    <path d="M352 110 L384 110 L376 92 L360 92 Z" fill="${st.accent}"/>`;
+  if(L==="fairy") { for(let i=0;i<7;i++) s += `<circle cx="${60+i*44}" cy="${18+(i%2)*12}" r="5" fill="#ffe9a8"/>`;
+    s += `<path d="M40 20 Q210 55 380 20" stroke="#5a4a3a" fill="none" stroke-width="1.5"/>`; }
+  if(L==="led") s += `<rect x="0" y="193" width="420" height="5" fill="#8fd8ff" opacity=".85"/>`;
+
+  /* furniture per room type */
+  const F = st.furn, SOFT = st.soft, A = st.accent;
+  const t = r.meta.id;
+  if(t==="living"){
+    s += `<rect x="40" y="150" width="150" height="50" rx="10" fill="${F}"/>
+          <rect x="40" y="128" width="150" height="30" rx="10" fill="${F}"/>
+          <rect x="52" y="138" width="55" height="20" rx="6" fill="${SOFT}"/>
+          <rect x="115" y="138" width="55" height="20" rx="6" fill="${SOFT}"/>
+          <rect x="200" y="165" width="70" height="35" rx="6" fill="${A}"/>
+          <rect x="228" y="120" width="44" height="48" rx="4" fill="${F}"/>`;
+  } else if(t==="bedroom"){
+    s += `<rect x="60" y="130" width="160" height="70" rx="8" fill="${F}"/>
+          <rect x="60" y="112" width="30" height="88" rx="8" fill="${F}"/>
+          <rect x="92" y="138" width="120" height="28" rx="8" fill="${SOFT}"/>
+          <rect x="250" y="150" width="45" height="50" rx="5" fill="${A}"/>`;
+  } else if(t==="kitchen"){
+    s += `<rect x="30" y="120" width="180" height="80" rx="6" fill="${F}"/>
+          <rect x="30" y="120" width="180" height="14" fill="${shade(F,30)}"/>
+          <rect x="230" y="60" width="70" height="90" rx="6" fill="${A}" opacity=".9"/>
+          <line x1="265" y1="60" x2="265" y2="150" stroke="${shade(A,-30)}" stroke-width="3"/>
+          <rect x="45" y="95" width="40" height="10" rx="4" fill="${SOFT}"/>`;
+  } else if(t==="bathroom"){
+    s += `<ellipse cx="130" cy="200" rx="70" ry="24" fill="#ffffff"/>
+          <path d="M60 200 A70 24 0 0 1 200 200 L200 180 A70 20 0 0 0 60 180 Z" fill="#e8f2f6" stroke="${shade(wall,-30)}"/>
+          <rect x="250" y="110" width="90" height="90" rx="8" fill="#dcecf2" stroke="${shade(wall,-30)}" stroke-width="4"/>
+          <rect x="255" y="55" width="50" height="40" rx="6" fill="${A}" opacity=".85"/>`;
+  } else if(t==="office"){
+    s += `<rect x="50" y="140" width="150" height="14" rx="4" fill="${F}"/>
+          <rect x="60" y="154" width="12" height="46" fill="${F}"/><rect x="178" y="154" width="12" height="46" fill="${F}"/>
+          <rect x="80" y="112" width="70" height="28" rx="4" fill="${A}"/>
+          <rect x="240" y="140" width="60" height="60" rx="8" fill="${SOFT}"/>`;
+  } else if(t==="balcony"){
+    s += `<rect x="0" y="0" width="420" height="200" fill="#a7c7e7"/>
+          <rect x="0" y="180" width="420" height="20" fill="${darker}"/>
+          <rect x="250" y="40" width="90" height="120" fill="#8fb4d6" opacity=".7"/>
+          <rect x="40" y="150" width="120" height="26" rx="8" fill="${F}"/>
+          <rect x="55" y="132" width="90" height="22" rx="8" fill="${SOFT}"/>`;
+  }
+
+  /* decor */
+  const D = r.decor ? r.decor.icon : null;
+  if(D==="plant") s += `<rect x="378" y="176" width="26" height="26" rx="4" fill="${A}"/>
+    <path d="M391 176 C384 156 384 148 391 138 C398 148 398 156 391 176" fill="#3f9d63"/>
+    <path d="M391 176 C378 162 372 158 370 146 C382 150 388 160 391 176" fill="#57b97a"/>`;
+  if(D==="art") { s += `<rect x="55" y="45" width="46" height="60" rx="4" fill="#fff" stroke="${darker}"/>
+    <circle cx="78" cy="66" r="12" fill="${A}"/><rect x="62" y="86" width="32" height="10" fill="${SOFT}"/>
+    <rect x="115" y="55" width="38" height="44" rx="4" fill="#fff" stroke="${darker}"/><path d="M118 94 L134 70 L150 94 Z" fill="${F}"/>`; }
+  if(D==="rug") s += `<ellipse cx="210" cy="238" rx="120" ry="26" fill="${A}" opacity=".55"/>
+    <ellipse cx="210" cy="238" rx="88" ry="18" fill="none" stroke="#fff" stroke-width="3" opacity=".7"/>`;
+  if(D==="shelf") s += `<rect x="160" y="60" width="110" height="8" rx="2" fill="${F}"/>
+    <rect x="170" y="40" width="10" height="20" fill="${A}"/><rect x="186" y="44" width="10" height="16" fill="${SOFT}"/>
+    <rect x="230" y="36" width="16" height="24" rx="3" fill="${shade(F,-20)}"/>
+    <rect x="200" y="120" width="8" height="60" fill="${F}"/><rect x="222" y="120" width="8" height="60" fill="${F}"/>`;
+
+  s += `</svg>`;
+  return s;
+}
+
+function shade(hex, amt){
+  const n = parseInt(hex.slice(1),16);
+  const cl = v=> Math.max(0, Math.min(255, v));
+  const r = cl((n>>16)+amt), g = cl(((n>>8)&255)+amt), b = cl((n&255)+amt);
+  return "#" + ((r<<16)|(g<<8)|b).toString(16).padStart(6,"0");
+}
+
+/* ---------- scoring ---------- */
+function renderResults(){
+  const over = spentTotal() > S.budget;
+  const rooms = Object.values(S.rooms);
+  const designed = rooms.filter(r=>r.furn).length;
+
+  const styleCount = {};
+  rooms.forEach(r=>{ if(r.furn) styleCount[r.furn.style] = (styleCount[r.furn.style]||0)+1; });
+  const dominant = Object.entries(styleCount).sort((a,b)=>b[1]-a[1])[0];
+  const coherent = rooms.filter(r=>r.furn && dominant && r.furn.style===dominant[0]).length;
+
+  const clientMatch = rooms.filter(r=>r.furn && r.furn.style===S.client.fav).length;
+
+  let base = designed * 8;
+  let coherePts = dominant ? coherent * 5 : 0;
+  let clientPts = clientMatch * 6;
+  let decorPts = rooms.filter(r=>r.decor).length * 3;
+  let budgetPts = 0;
+  if(!over){
+    const left = S.budget - spentTotal();
+    budgetPts = Math.min(15, Math.round(left / S.budget * 40));
+  }
+  let total = Math.min(100, base + coherePts + clientPts + decorPts + budgetPts - (over?20:0));
+  total = Math.max(0, total);
+
+  const rank = total>=90 ? "🏆 Legendary Architect" : total>=75 ? "⭐ Design Pro" :
+               total>=55 ? "👍 Solid Stylist" : total>=35 ? "🧰 Renovation Rookie" : "🧱 Chaos Contractor";
+
+  const rows = [
+    ["Rooms designed", `${designed}/${rooms.length}`, `+${base}`],
+    ["Style coherence", dominant ? `${STYLES[dominant[0]].name} in ${coherent} rooms` : "—", `+${coherePts}`],
+    [`Client match (${S.client.name} loves ${STYLES[S.client.fav].name})`, `${clientMatch} rooms`, `+${clientPts}`],
+    ["Finishing touches", `${rooms.filter(r=>r.decor).length} rooms`, `+${decorPts}`],
+    ["Budget discipline", over ? "Over budget" : `$${(S.budget-spentTotal()).toLocaleString()} left`, over ? "-20" : `+${budgetPts}`]
+  ];
+
+  app.innerHTML = `
+    <div class="card">
+      <h2 style="text-align:center;">Your ${S.prop.name} is done! ${S.prop.emoji}</h2>
+      <div class="score-ring">${total}<span style="font-size:.8rem;color:var(--muted);">/100</span></div>
+      <div class="rank">${rank}</div>
+      <div class="summary">
+        ${rows.map(r=>`<div class="sum-row"><span>${r[0]}: ${r[1]}</span><span class="${r[2].startsWith("-")?"bad":"good"}">${r[2]}</span></div>`).join("")}
+      </div>
+      <div class="final-rooms">
+        ${rooms.map(r=>`<div><div class="room-title">${r.meta.emoji} ${r.meta.name}</div><div class="preview">${roomSVG(r)}</div></div>`).join("")}
+      </div>
+      <div style="text-align:center;">
+        <button class="btn" id="againBtn">🔁 Design another home</button>
+      </div>
+    </div>`;
+  document.getElementById("againBtn").onclick = renderStart;
+}
+
+renderStart();
+</script>
+</body>
+</html>
