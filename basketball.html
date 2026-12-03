@@ -45,16 +45,23 @@
       <button class="diff" data-d="hard">😠 Hard</button>
       <button class="diff" data-d="devil">😈 Devil</button>
     </div>
+    <div class="difflabel">BOTS (HORSE)</div>
+    <div class="diffrow">
+      <button class="diff botsel sel" data-b="1">1 BOT</button>
+      <button class="diff botsel" data-b="2">2 BOTS</button>
+      <button class="diff botsel" data-b="3">3 BOTS</button>
+    </div>
     <div class="btns">
       <button class="mode" id="btnMatch">🏀 MATCH &mdash; vs AI</button>
-      <button class="mode" id="btnShoot">🎯 SHOOTING &mdash; Solo</button>
+      <button class="mode" id="btnShoot">🎯 HORSE &mdash; vs 1-3 bots</button>
     </div>
     <div class="keys">
       <b>MATCH:</b> <kbd>←</kbd> <kbd>→</kbd> move &nbsp;•&nbsp; <kbd>↑</kbd> jump &nbsp;•&nbsp; <kbd>Shift</kbd> turbo dash<br>
       With the ball: hold <kbd>Space</kbd> to jump into your shot, <b>release at the peak</b> for a perfect shot!<br>
       Near the rim, releasing mid-air = <b>SLAM DUNK</b>. 3 in a row = <b>ON FIRE 🔥</b> &nbsp;•&nbsp; 24s shot clock<br>
       <b>STEAL:</b> press <kbd>↓</kbd> / <kbd>S</kbd> (or just bump) right next to the CPU while it has the ball<br>
-      <b>SHOOTING:</b> face the basket &mdash; click to lock the <b>aim</b>, click again to lock the <b>power gauge</b>.<br>
+      <b>HORSE:</b> pick <b>1-3 bots</b> below. A leader picks a random spot and shoots &mdash; click to lock the <b>aim</b>, click again to lock the <b>power gauge</b>.<br>
+      If the leader scores, everyone else must <b>match the shot</b> or get a letter (<b>H&middot;O&middot;R&middot;S&middot;E</b>). 5 letters = <b>eliminated</b> &mdash; last one standing wins!
       <kbd>Backspace</kbd> returns to this menu.
     </div>
   </div>
@@ -248,10 +255,11 @@ function finish(){
 function update(){
   if (state !== S.PLAY) return;
   if (freeze > 0){ freeze--; return; }
-  timeLeft -= 1/60;
-  if (timeLeft <= 0){ timeLeft = 0; finish(); return; }
-  if (mode === 'shoot') updateShoot();
-  else {
+  if (mode === 'shoot'){
+    updateShoot();
+  } else {
+    timeLeft -= 1/60;
+    if (timeLeft <= 0){ timeLeft = 0; finish(); return; }
     moveYou(); moveCpu(); updateBall();
     if (ann){ ann.t++; if (ann.t > 80) ann = null; }
   }
@@ -473,25 +481,69 @@ function updateBall(){
   }
 }
 
+const SPOTS = [
+  { name:'FREE THROW', pts:2, aimRate:45, gspd:0.100, swAe:0.12, swPe:0.09, inAe:0.24, inPe:0.20, mult:1.0,  shortLo:0.50, overHi:0.93 },
+  { name:'3PT LINE',   pts:3, aimRate:34, gspd:0.115, swAe:0.10, swPe:0.08, inAe:0.20, inPe:0.16, mult:0.85, shortLo:0.52, overHi:0.92 },
+  { name:'CORNER 3',   pts:3, aimRate:28, gspd:0.125, swAe:0.09, swPe:0.07, inAe:0.18, inPe:0.15, mult:0.78, shortLo:0.54, overHi:0.91 },
+  { name:'HALF COURT', pts:4, aimRate:22, gspd:0.135, swAe:0.07, swPe:0.06, inAe:0.15, inPe:0.12, mult:0.55, shortLo:0.56, overHi:0.90 }
+];
+const HSKILL = { easy:0.5, normal:0.68, hard:0.82, devil:0.93 };
+let botCount = 1;
+
 function shStart(){
-  sh = { phase:'aim', aim:0, aimDir:1, power:0.2, ang:G_MIN, dir:1, t:0, res:null,
+  const players = [{ name:'YOU', human:true, letters:'' }];
+  for (let i = 0; i < botCount; i++) players.push({ name:'BOT ' + (i+1), letters:'' });
+  sh = { players, leader:0, attemptIdx:-1, matchN:-1, current:players[0], spot:null, made:false, res:null,
+         phase:'aim', aim:0, aimDir:1, ang:G_MIN, dir:1, power:0, t:0,
          bx:500, by:462, sc:1, vx:0, vy:0, g:0.55, T:38, done:false, resT:0, netT:0 };
+  hPickShot();
+}
+
+function hPickShot(){
+  sh.spot = SPOTS[(Math.random()*SPOTS.length)|0];
+  sh.attemptIdx = -1;
+  hBeginLeader();
+}
+
+function hBeginLeader(){
+  sh.current = sh.players[sh.leader];
+  if (sh.current.human){ sh.phase='aim'; sh.aim=0; sh.aimDir=1; sh.ang=G_MIN; sh.dir=1; sh.done=false; }
+  else hBotAttempt();
+}
+
+function hSetupAttempt(idx){
+  sh.attemptIdx = idx;
+  sh.current = sh.players[idx];
+  if (sh.current.human){ sh.phase='aim'; sh.aim=0; sh.aimDir=1; sh.ang=G_MIN; sh.dir=1; sh.done=false; }
+  else hBotAttempt();
+}
+
+function hBotAttempt(){
+  const prob = Math.min(0.97, HSKILL[difficulty] * sh.spot.mult);
+  sh.made = Math.random() < prob;
+  sh.phase = 'botfly'; sh.t = 0; sh.done = false; sh.res = null;
+  sh.bx = 500; sh.by = 462; sh.sc = 1;
+  const T = 38, g = 0.55, ty = 308;
+  sh.vx = rnd(30) / T;
+  sh.vy = (ty - 462) / T - 0.5 * g * T;
+  sh.g = g; sh.T = T;
+  beep(300, 0.06, 'triangle');
 }
 
 function shAction(){
   if (!sh || state !== S.PLAY) return;
   if (sh.phase === 'aim'){
-    sh.phase = 'power';
+    sh.phase = 'power'; sh.ang = G_MIN; sh.dir = 1;
     beep(520, 0.06, 'triangle');
   } else if (sh.phase === 'power'){
     sh.power = (sh.ang - G_MIN) / (G_MAX - G_MIN);
-    sh.phase = 'flight'; sh.t = 0;
-    const ae = Math.abs(sh.aim), pe = Math.abs(sh.power - 0.8);
-    if (ae < 0.09 && pe < 0.07) sh.res = 'swish';
-    else if (ae < 0.2 && pe < 0.16) sh.res = Math.random() < 0.5 ? 'in' : 'rimout';
-    else if (sh.power > 0.93) sh.res = 'over';
-    else if (sh.power < 0.5) sh.res = 'short';
-    else sh.res = 'wide';
+    const s = sh.spot, ae = Math.abs(sh.aim), pe = Math.abs(sh.power - 0.8);
+    if (ae < s.swAe && pe < s.swPe){ sh.res = 'swish'; sh.made = true; }
+    else if (ae < s.inAe && pe < s.inPe){ sh.res = Math.random() < 0.5 ? 'in' : 'rimout'; sh.made = sh.res === 'in'; }
+    else if (sh.power > s.overHi){ sh.res = 'over'; sh.made = false; }
+    else if (sh.power < s.shortLo){ sh.res = 'short'; sh.made = false; }
+    else { sh.res = 'wide'; sh.made = false; }
+    sh.phase = 'flight'; sh.t = 0; sh.done = false;
     const T = 38, g = 0.55, ty = 308;
     sh.vx = (sh.aim * 66) / T;
     sh.vy = (ty - 462) / T - 0.5 * g * T;
@@ -500,60 +552,120 @@ function shAction(){
   }
 }
 
+function hLaunchResult(){
+  sh.phase = 'wait'; sh.resT = 0;
+  if (sh.made){
+    sh.netT = 26;
+    pop(sh.current.name + (sh.res === 'swish' ? ' SWISHES IT!' : ' MAKES IT!'), 500, 225, '#7ddc7d');
+    beep(660, 0.09, 'sine'); setTimeout(() => beep(880, 0.12, 'sine'), 90);
+  } else {
+    const msg = { rimout:'RIM OUT!', short:'SHORT!', over:'TOO STRONG!', wide:'WIDE!' }[sh.res] || 'MISSES!';
+    pop(sh.current.name + ' — ' + msg, 500, 225, '#ffb0a6');
+    beep(150, 0.12, 'square');
+    if (sh.res === 'rimout'){ sh.vx = sh.aim >= 0 ? 4.5 : -4.5; sh.vy = -7; }
+    else if (sh.res === 'short'){ sh.vx = rnd(2); sh.vy = 3.5; }
+    else if (sh.res === 'over'){ sh.vx = sh.aim >= 0 ? 5 : -5; sh.vy = -5; }
+    else { sh.vx = sh.aim >= 0 ? 3 : -3; sh.vy = -2; }
+  }
+}
+
+function hMatcherAt(n){
+  let count = 0;
+  for (let k = 1; k <= sh.players.length; k++){
+    const idx = (sh.leader + k) % sh.players.length;
+    if (idx === sh.leader) continue;
+    if (sh.players[idx].letters.length >= 5) continue;
+    if (count === n) return idx;
+    count++;
+  }
+  return -1;
+}
+
+function hAliveFrom(i){
+  for (let k = 1; k <= sh.players.length; k++){
+    const idx = (i + k) % sh.players.length;
+    if (sh.players[idx].letters.length < 5) return idx;
+  }
+  return -1;
+}
+
+function hResolve(){
+  const p = sh.current, made = sh.made;
+  if (sh.attemptIdx === -1){
+    if (made){
+      if (p.human) announce('MATCH THIS SHOT!');
+      const idx = hMatcherAt(0);
+      if (idx === -1){ pop('NO ONE LEFT TO MATCH!', 500, 190, '#ffd24a'); hPickShot(); return; }
+      sh.matchN = 0;
+      hSetupAttempt(idx);
+    } else {
+      pop(p.name + ' MISSES — NEW SHOOTER', 500, 190, '#ffd24a');
+      const nl = hAliveFrom(sh.leader);
+      if (nl === -1){ hEnd(true); return; }
+      sh.leader = nl;
+      hPickShot();
+    }
+  } else {
+    if (!made){ hAddLetter(p); if (state !== S.PLAY) return; }
+    const idx = hMatcherAt(sh.matchN + 1);
+    if (idx === -1){
+      pop('ROUND OVER — ' + sh.players[sh.leader].name + ' SHOOTS AGAIN', 500, 190, '#ffd24a');
+      hPickShot();
+    } else {
+      sh.matchN++;
+      hSetupAttempt(idx);
+    }
+  }
+}
+
+function hAddLetter(p){
+  const L = 'HORSE'[p.letters.length];
+  p.letters += L;
+  pop(p.name + ' GETS A "' + L + '"!', 500, 190, '#ff8d7d');
+  beep(200, 0.2, 'square');
+  if (p.human){
+    if (p.letters.length >= 5){ hEnd(false); return; }
+    announce('YOU HAVE ' + p.letters + '!');
+  } else if (p.letters.length >= 5){
+    announce(p.name + ' IS OUT!');
+    if (sh.players.every(x => x.human || x.letters.length >= 5)) hEnd(true);
+  }
+}
+
+function hEnd(win){
+  state = S.OVER;
+  document.getElementById('endTitle').textContent = 'GAME OVER';
+  const rows = sh.players.map(p => p.name + ': ' + (p.letters || '—')).join('<br>');
+  document.getElementById('result').innerHTML =
+    (win ? '🏆 <b>YOU WIN THE HORSE GAME!</b>' : '💀 <b>H-O-R-S-E — YOU LOSE!</b>') + '<br>' + rows;
+  document.getElementById('end').classList.remove('hidden');
+  beep(win ? 880 : 220, 0.4, 'sawtooth');
+}
+
 function updateShoot(){
   if (!sh) shStart();
   if (sh.phase === 'aim'){
-    sh.aim += sh.aimDir / 38;
+    sh.aim += sh.aimDir / sh.spot.aimRate;
     if (sh.aim > 1){ sh.aim = 1; sh.aimDir = -1; }
     if (sh.aim < -1){ sh.aim = -1; sh.aimDir = 1; }
   } else if (sh.phase === 'power'){
-    sh.ang += sh.dir * G_SPD;
+    sh.ang += sh.dir * sh.spot.gspd;
     if (sh.ang > G_MAX){ sh.ang = G_MAX; sh.dir = -1; }
     if (sh.ang < G_MIN){ sh.ang = G_MIN; sh.dir = 1; }
-  } else if (sh.phase === 'flight'){
+  } else if (sh.phase === 'flight' || sh.phase === 'botfly'){
     sh.t++;
     sh.bx += sh.vx; sh.by += sh.vy; sh.vy += sh.g;
     sh.sc = Math.max(0.45, 1 - (sh.t / sh.T) * 0.55);
-    if (sh.t >= sh.T){
-      sh.phase = 'wait'; sh.resT = 0;
-      if (sh.res === 'swish' || sh.res === 'in'){
-        scoreShoot(sh.res === 'swish');
-        sh.netT = 26;
-      } else {
-        streak = 0;
-        const msg = { rimout:'RIM OUT!', short:'SHORT!', over:'TOO STRONG!', wide:'WIDE!' }[sh.res];
-        pop(msg, 500, 220, '#ffb0a6');
-        beep(150, 0.12, 'square');
-        if (sh.res === 'rimout'){ sh.vx = sh.aim >= 0 ? 4.5 : -4.5; sh.vy = -7; }
-        else if (sh.res === 'short'){ sh.vx = rnd(2); sh.vy = 3.5; }
-        else if (sh.res === 'over'){ sh.vx = sh.aim >= 0 ? 5 : -5; sh.vy = -5; }
-        else { sh.vx = sh.aim >= 0 ? 3 : -3; sh.vy = -2; }
-      }
-    }
+    if (sh.t >= sh.T) hLaunchResult();
   } else if (sh.phase === 'wait'){
     sh.resT++;
     if (!sh.done){
-      if (sh.res === 'swish' || sh.res === 'in'){
-        sh.by += 6;
-        if (sh.by > 385) sh.done = true;
-      } else {
-        sh.bx += sh.vx; sh.by += sh.vy; sh.vy += 0.5; sh.sc += 0.012;
-        if (sh.by > 640) sh.done = true;
-      }
+      if (sh.made){ sh.by += 6; if (sh.by > 385) sh.done = true; }
+      else { sh.bx += sh.vx; sh.by += sh.vy; sh.vy += 0.5; sh.sc += 0.012; if (sh.by > 640) sh.done = true; }
     }
-    if (sh.done && sh.resT > 55) shStart();
+    if (sh.done && sh.resT > 45 && state === S.PLAY) hResolve();
   }
   if (sh.netT > 0) sh.netT--;
-}
-
-function scoreShoot(swish){
-  streak++;
-  let pts = swish ? 3 : 2;
-  if (streak >= 3) pts += 1;
-  scoreYou += pts;
-  if (scoreYou > high){ high = scoreYou; localStorage.setItem('hoops_high', high); }
-  pop(swish ? 'SWISH! +' + pts : '+' + pts, 500, 220, '#7ddc7d');
-  beep(660, 0.09, 'sine'); setTimeout(() => beep(880, 0.12, 'sine'), 90);
 }
 
 function draw(){
@@ -795,6 +907,21 @@ function drawShoot(){
   ctx.beginPath(); ctx.moveTo(455 + wobble, 366); ctx.lineTo(545 + wobble, 366); ctx.stroke();
 
   if (!sh) return;
+  ctx.textAlign = 'left';
+  ctx.fillStyle = 'rgba(8,13,24,.82)';
+  roundRect(12, 12, 190, 34 + 26 * sh.players.length, 10); ctx.fill();
+  ctx.font = 'bold 15px Trebuchet MS';
+  for (let i = 0; i < sh.players.length; i++){
+    const p = sh.players[i], y = 38 + i * 26;
+    ctx.fillStyle = i === sh.leader ? '#ffd24a' : '#e8e8e8';
+    ctx.fillText((i === sh.leader ? '\u2605 ' : '') + p.name, 24, y);
+    ctx.fillStyle = p.letters.length >= 4 ? '#ff5d5d' : '#f5a742';
+    ctx.fillText(p.letters || '\u2014', 168, y);
+  }
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffd24a'; ctx.font = 'bold 22px Trebuchet MS';
+  ctx.fillText(sh.spot.name + ' \u2014 ' + sh.spot.pts + ' PTS', 500, 100);
+  const humanTurn = sh.current.human;
   if (sh.phase === 'aim'){
     ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(405, 348); ctx.lineTo(595, 348); ctx.stroke();
@@ -802,22 +929,27 @@ function drawShoot(){
     ctx.fillStyle = '#f5a742';
     ctx.beginPath(); ctx.moveTo(mx - 9, 356); ctx.lineTo(mx + 9, 356); ctx.lineTo(mx, 341); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = 'bold 16px Trebuchet MS';
-    ctx.fillText('CLICK or SPACE to lock AIM', 500, 390);
+    ctx.fillText('YOU \u2014 CLICK or SPACE to lock AIM', 500, 390);
     drawPlayerShoot(500, 520, 1.6);
     drawBallAt(500, 462, 15);
   } else if (sh.phase === 'power'){
     drawGauge(170, 375, 80, (sh.ang - G_MIN)/(G_MAX-G_MIN), true);
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = 'bold 16px Trebuchet MS'; ctx.textAlign = 'center';
-    ctx.fillText('CLICK or SPACE to lock POWER', 170, 495);
+    ctx.fillText('YOU \u2014 CLICK or SPACE to lock POWER', 170, 495);
     drawPlayerShoot(500, 520, 1.6);
     drawBallAt(500, 462, 15);
+  } else if (sh.phase === 'botfly'){
+    ctx.fillStyle = 'rgba(8,13,24,.85)';
+    roundRect(330, 430, 340, 40, 10); ctx.fill();
+    ctx.fillStyle = '#ffd24a'; ctx.font = 'bold 18px Trebuchet MS'; ctx.textAlign = 'center';
+    ctx.fillText(sh.current.name + ' SHOOTS...', 500, 456);
+    drawBallAt(sh.bx, sh.by, BALL_R * sh.sc, (sh.t || 0) * 0.22);
   } else {
-    drawGauge(170, 375, 80, sh.power, false);
+    if (humanTurn) drawGauge(170, 375, 80, sh.power, false);
     drawBallAt(sh.bx, sh.by, BALL_R * sh.sc, (sh.resT || sh.t || 0) * 0.22);
-    if (sh.phase === 'wait' && sh.done){
-      drawPlayerShoot(500, 520, 1.6);
-    }
+    drawPlayerShoot(500, 520, 1.6);
   }
+  ctx.textAlign = 'left';
 }
 
 function drawGauge(cx, cy, r, val, active){
@@ -906,10 +1038,16 @@ function drawHUD(){
   if (onFireCpu){ ctx.font = 'bold 16px Trebuchet MS'; ctx.fillText('🔥', W/2 + 270, 38); }
   ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 15px Trebuchet MS';
   ctx.fillText('YOU', W/2 - 230, 20); ctx.fillText(mode === 'match' ? 'CPU' : 'BEST ' + high, W/2 + 230, 20);
-  const t = Math.ceil(timeLeft);
-  ctx.fillStyle = t <= 10 && state === S.PLAY ? '#ff5d5d' : '#fff';
-  ctx.font = 'bold 24px Trebuchet MS';
-  ctx.fillText(fmt(t), W/2, 34);
+  if (mode === 'match'){
+    const t = Math.ceil(timeLeft);
+    ctx.fillStyle = t <= 10 && state === S.PLAY ? '#ff5d5d' : '#fff';
+    ctx.font = 'bold 24px Trebuchet MS';
+    ctx.fillText(fmt(t), W/2, 34);
+  } else {
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 24px Trebuchet MS';
+    ctx.fillText('HORSE', W/2, 34);
+  }
   if (mode === 'match'){
     const sc = Math.ceil(shotClock);
     ctx.fillStyle = sc <= 5 ? '#ff5d5d' : 'rgba(255,255,255,.75)';
@@ -917,7 +1055,7 @@ function drawHUD(){
     ctx.fillText('SHOT ' + sc + ' · CPU: ' + D().label.toUpperCase(), W/2, 54);
   } else {
     ctx.font = 'bold 12px Trebuchet MS'; ctx.fillStyle = 'rgba(255,255,255,.6)';
-    ctx.fillText('SHOOTING · STREAK x' + streak, W/2, 54);
+    ctx.fillText('HORSE · LAST ONE STANDING WINS', W/2, 54);
   }
   ctx.textBaseline = 'alphabetic';
   if (mode === 'match'){
@@ -977,11 +1115,18 @@ document.getElementById('btnMatch').addEventListener('click', () => { beep(500, 
 document.getElementById('btnShoot').addEventListener('click', () => { beep(500, 0.08); start('shoot'); });
 document.getElementById('btnAgain').addEventListener('click', () => start(mode));
 document.getElementById('btnMenu').addEventListener('click', toMenu);
-document.querySelectorAll('button.diff').forEach(b => {
+document.querySelectorAll('button.diff[data-d]').forEach(b => {
   b.addEventListener('click', () => {
     difficulty = b.dataset.d;
-    document.querySelectorAll('button.diff').forEach(x => x.classList.toggle('sel', x === b));
+    document.querySelectorAll('button.diff[data-d]').forEach(x => x.classList.toggle('sel', x === b));
     beep(440, 0.05, 'sine');
+  });
+});
+document.querySelectorAll('button.botsel').forEach(b => {
+  b.addEventListener('click', () => {
+    botCount = +b.dataset.b;
+    document.querySelectorAll('button.botsel').forEach(x => x.classList.toggle('sel', x === b));
+    beep(460, 0.05, 'sine');
   });
 });
 
