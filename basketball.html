@@ -53,6 +53,7 @@
       <b>MATCH:</b> <kbd>←</kbd> <kbd>→</kbd> move &nbsp;•&nbsp; <kbd>↑</kbd> jump &nbsp;•&nbsp; <kbd>Shift</kbd> turbo dash<br>
       With the ball: hold <kbd>Space</kbd> to jump into your shot, <b>release at the peak</b> for a perfect shot!<br>
       Near the rim, releasing mid-air = <b>SLAM DUNK</b>. 3 in a row = <b>ON FIRE 🔥</b> &nbsp;•&nbsp; 24s shot clock<br>
+      <b>STEAL:</b> press <kbd>↓</kbd> / <kbd>S</kbd> (or just bump) right next to the CPU while it has the ball<br>
       <b>SHOOTING:</b> face the basket &mdash; click to lock the <b>aim</b>, click again to lock the <b>power gauge</b>.<br>
       <kbd>Backspace</kbd> returns to this menu.
     </div>
@@ -278,6 +279,21 @@ function moveYou(){
   if (dx !== 0) you.runPhase += 0.35;
 }
 
+function attemptSteal(){
+  if (ball.holder !== cpu || you.stealCd > 0) return;
+  if (Math.abs(cpu.x - you.x) > 42 || you.z > 30 || cpu.z > 30) return;
+  you.stealCd = 60;
+  if (Math.random() < 0.4){
+    giveBall(you);
+    pop('STEAL!', you.x, FLOOR - you.z - 95, '#7ddc7d');
+    announce('NICE STEAL!');
+    beep(320, 0.1, 'square');
+  } else {
+    pop('MISSED STEAL', you.x, FLOOR - you.z - 95, '#ffb0a6');
+    beep(180, 0.06, 'square');
+  }
+}
+
 function youShootStart(){
   if (ball.holder !== you || you.shooting) return;
   if (you.z === 0) you.vz = SHOT_V;
@@ -300,12 +316,10 @@ function moveCpu(){
 
   if (ball.holder === cpu){
     if (!cpu.shooting){
-      const rim = cpu.attack;
-      const dist = Math.abs(rim.x - cpu.x);
       const press = pressure(cpu, you);
-      let tx = rim.x;
+      let tx = cpu.attack.x;
       if (press > 0.35) tx = cpu.x + (cpu.x < you.x ? -1 : 1) * 110;
-      if (dist < dcfg.range && (press < 0.4 || dist < 120)){
+      if (press < 0.4 || Math.random() < 0.004){
         cpu.shooting = true; cpu.vz = SHOT_V; cpu.holdT = dcfg.holdMin + ((Math.random()*dcfg.holdVar)|0); cpu.chargeT = 0;
       }
       const dx = tx - cpu.x;
@@ -784,7 +798,7 @@ function drawHUD(){
     drawTurboBar(W/2 + 160, 'CPU', turboCpu, onFireCpu);
   }
   ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.font = '12px Trebuchet MS'; ctx.textAlign = 'left';
-  ctx.fillText(mode === 'match' ? '←→ move · ↑ jump · Space hold/release = shoot · Shift = turbo · Backspace = menu'
+  ctx.fillText(mode === 'match' ? '←→ move · ↑ jump · Space hold/release = shoot · ↓/S = steal · Shift = turbo · Backspace = menu'
                                 : 'Backspace = menu', 14, H - 12);
 }
 
@@ -815,6 +829,7 @@ addEventListener('keydown', e => {
   if (k === ' ' || k.startsWith('arrow') || k === 'backspace') e.preventDefault();
   if (k === 'backspace'){ toMenu(); return; }
   if (k === ' ' && !keys[' '] && state === S.PLAY && mode === 'match') youShootStart();
+  if ((k === 'arrowdown' || k === 's') && !keys[k] && state === S.PLAY && mode === 'match') attemptSteal();
   keys[k] = true;
 });
 addEventListener('keyup', e => {
