@@ -76,7 +76,7 @@ const G_BALL = 0.5, G_PLAYER = 0.85, JUMP_V = 15.5, SHOT_V = 16.5;
 const rimL = { x: 78, y: 235 }, rimR = { x: 922, y: 235 };
 const RIM_RX = 17, RIM_RY = 5.5, BALL_R = 13, THREE_D = 330;
 const HEAD_R = 24, MATCH_TIME = 90, SHOOT_TIME = 60, SHOT_CLOCK = 24;
-const G_MIN = -2.1, G_MAX = 2.1, G_SPD = 0.085, G_LO = 0.72, G_HI = 0.88;
+const G_MIN = -2.1, G_MAX = 2.1, G_SPD = 0.115, G_LO = 0.76, G_HI = 0.86;
 const APEX_Z = SHOT_V * SHOT_V / (2 * G_PLAYER) * 0.72;
 
 const DIFFS = {
@@ -487,10 +487,10 @@ function shAction(){
     sh.power = (sh.ang - G_MIN) / (G_MAX - G_MIN);
     sh.phase = 'flight'; sh.t = 0;
     const ae = Math.abs(sh.aim), pe = Math.abs(sh.power - 0.8);
-    if (ae < 0.12 && pe < 0.09) sh.res = 'swish';
-    else if (ae < 0.24 && pe < 0.2) sh.res = Math.random() < 0.6 ? 'in' : 'rimout';
-    else if (sh.power > 0.92) sh.res = 'over';
-    else if (sh.power < 0.55) sh.res = 'short';
+    if (ae < 0.09 && pe < 0.07) sh.res = 'swish';
+    else if (ae < 0.2 && pe < 0.16) sh.res = Math.random() < 0.5 ? 'in' : 'rimout';
+    else if (sh.power > 0.93) sh.res = 'over';
+    else if (sh.power < 0.5) sh.res = 'short';
     else sh.res = 'wide';
     const T = 38, g = 0.55, ty = 308;
     sh.vx = (sh.aim * 66) / T;
@@ -503,7 +503,7 @@ function shAction(){
 function updateShoot(){
   if (!sh) shStart();
   if (sh.phase === 'aim'){
-    sh.aim += sh.aimDir / 55;
+    sh.aim += sh.aimDir / 38;
     if (sh.aim > 1){ sh.aim = 1; sh.aimDir = -1; }
     if (sh.aim < -1){ sh.aim = -1; sh.aimDir = 1; }
   } else if (sh.phase === 'power'){
