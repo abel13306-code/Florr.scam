@@ -21,6 +21,11 @@
   #btnMatch { background:linear-gradient(180deg,#3d7bff,#2450c9); box-shadow:0 5px 0 #1a3a92; }
   #btnShoot { background:linear-gradient(180deg,#ff9f3d,#e0701a); box-shadow:0 5px 0 #a34f10; }
   #btnAgain, #btnMenu { background:#3a4a5e; box-shadow:0 4px 0 #232e3b; font-size:17px; padding:11px 24px; }
+  .difflabel { font-size:13px; letter-spacing:2px; color:#8fa0b5; margin-top:2px; }
+  .diffrow { display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+  button.diff { font:inherit; font-size:15px; font-weight:bold; color:#cfd8e3; background:#2a3648; border:2px solid #3a4a5e; border-radius:9px; padding:8px 16px; cursor:pointer; transition:filter .1s, transform .1s; }
+  button.diff:hover { filter:brightness(1.18); transform:translateY(-1px); }
+  button.diff.sel { background:#e0701a; border-color:#f5a742; color:#fff; box-shadow:0 3px 0 #a34f10; }
   .keys { font-size:14px; opacity:.8; line-height:2; }
   kbd { background:#2c3a4c; border:1px solid #46596f; border-bottom-width:3px; border-radius:5px; padding:2px 8px; font-family:inherit; font-size:13px; }
   #result { font-size:22px; line-height:1.7; }
@@ -33,6 +38,13 @@
   <div id="menu" class="overlay">
     <h1>BASKETBALL</h1>
     <div class="subtitle">Pick a play style and hit the court.</div>
+    <div class="difflabel">CPU DIFFICULTY (MATCH)</div>
+    <div class="diffrow">
+      <button class="diff" data-d="easy">🙂 Easy</button>
+      <button class="diff sel" data-d="normal">😐 Normal</button>
+      <button class="diff" data-d="hard">😠 Hard</button>
+      <button class="diff" data-d="devil">😈 Devil</button>
+    </div>
     <div class="btns">
       <button class="mode" id="btnMatch">🏀 MATCH &mdash; vs AI</button>
       <button class="mode" id="btnShoot">🎯 SHOOTING &mdash; Solo</button>
@@ -60,6 +72,15 @@ const G_BALL = 0.5, G_PLAYER = 0.85, JUMP_V = 15.5;
 const rimL = { x: 115, y: 255 }, rimR = { x: 885, y: 255 };
 const RIM_RX = 17, RIM_RY = 5.5, BALL_R = 12, THREE_D = 330;
 const MATCH_TIME = 90, SHOOT_TIME = 60;
+
+const DIFFS = {
+  easy:   { label:'Easy',   speed:0.8,  steal:0.006, block:0.05, acc:-0.13, range:240, close:110, relMin:0.85, relVar:0.2 },
+  normal: { label:'Normal', speed:1.0,  steal:0.014, block:0.15, acc:0.0,   range:340, close:130, relMin:0.78, relVar:0.17 },
+  hard:   { label:'Hard',   speed:1.15, steal:0.028, block:0.26, acc:0.06,  range:400, close:150, relMin:0.8,  relVar:0.12 },
+  devil:  { label:'Devil',  speed:1.32, steal:0.05,  block:0.38, acc:0.12,  range:450, close:180, relMin:0.82, relVar:0.08 }
+};
+let difficulty = 'normal';
+const D = () => DIFFS[difficulty];
 
 const S = { MENU:0, PLAY:1, OVER:2 };
 let state = S.MENU, mode = 'match';
@@ -132,6 +153,7 @@ function shoot(p, charge, airborne){
   if (perfect) acc = Math.min(0.98, acc + 0.33);
   if (airborne) acc += 0.05;
   if (charge < 0.22) acc = 0.02;
+  if (p === cpu) acc += D().acc;
   acc = clamp(acc, 0.02, 0.97);
   const success = Math.random() < acc;
   const rimZ = FLOOR - rim.y;
@@ -149,7 +171,8 @@ function shoot(p, charge, airborne){
   ball.vx = (tx - sx) / T;
   ball.vz = (tz - sz) / T + 0.5 * G_BALL * T;
   p.charge = -1;
-  if (press > 0.6 && Math.random() < 0.28){
+  const bc = p === you ? D().block : 0.28;
+  if (press > 0.6 && Math.random() < bc){
     ball.flight = null;
     loose(p.x, 45, (p.x - def.x) * 0.12 + rnd(4), 5);
     pop('BLOCKED!', p.x, FLOOR - p.z - 90, '#ffd24a'); beep(120, 0.14, 'square');
@@ -222,23 +245,24 @@ function moveYou(){
 }
 
 function moveCpu(){
-  const sp = ball.holder === cpu ? 4.2 : 4.8;
+  const dcfg = D();
+  const sp = (ball.holder === cpu ? 4.2 : 4.8) * dcfg.speed;
   let tx;
   if (ball.holder === cpu){
     tx = cpu.attack.x;
     const d = Math.abs(tx - cpu.x);
     const press = pressure(cpu, you);
     if (press > 0.35) tx = cpu.x + (cpu.x < you.x ? -1 : 1) * 120;
-    if (cpu.charge < 0 && d < 340 && (press < 0.45 || d < 130)) cpu.charge = 0;
+    if (cpu.charge < 0 && d < dcfg.range && (press < 0.45 || d < dcfg.close)) cpu.charge = 0;
     if (cpu.charge >= 0){
       cpu.charge += 1/55;
-      if (cpu.charge >= 0.78 + Math.random() * 0.17 || cpu.charge >= 1) shoot(cpu, cpu.charge, false);
+      if (cpu.charge >= dcfg.relMin + Math.random() * dcfg.relVar || cpu.charge >= 1) shoot(cpu, cpu.charge, false);
     }
   } else if (ball.holder === you){
     tx = (you.x + cpu.attack.x) / 2;
     if (Math.abs(you.x - cpu.x) < 130) tx = you.x;
     if (cpu.stealCd > 0) cpu.stealCd--;
-    else if (Math.abs(you.x - cpu.x) < 34 && you.z < 30 && Math.random() < 0.02){
+    else if (Math.abs(you.x - cpu.x) < 34 && you.z < 30 && Math.random() < dcfg.steal){
       cpu.stealCd = 90;
       loose(you.x, 30, rnd(5), 4);
       pop('STEAL!', cpu.x, FLOOR - cpu.z - 95, '#ff8d7d'); beep(200, 0.1, 'square');
@@ -267,7 +291,7 @@ function updateBall(){
     if (mode === 'match'){
       const d = p === you ? cpu : you;
       if (p.stealCd > 0) p.stealCd--;
-      else if (Math.abs(d.x - p.x) < 34 && d.z < 30 && p.z < 30 && Math.random() < 0.022){
+      else if (Math.abs(d.x - p.x) < 34 && d.z < 30 && p.z < 30 && Math.random() < (p === you ? D().steal : 0.022)){
         p.stealCd = 90;
         loose(p.x, 30, rnd(5), 4);
         pop('STEAL!', d.x, FLOOR - d.z - 95, p === you ? '#7ddc7d' : '#ff8d7d'); beep(200, 0.1, 'square');
@@ -519,7 +543,7 @@ function drawHUD(){
   ctx.font = 'bold 24px Trebuchet MS';
   ctx.fillText(fmt(t), W/2, 34);
   ctx.font = 'bold 12px Trebuchet MS'; ctx.fillStyle = 'rgba(255,255,255,.6)';
-  ctx.fillText(mode === 'match' ? 'MATCH · YOU vs CPU' : 'SHOOTING · 2PT / 3PT', W/2, 52);
+  ctx.fillText(mode === 'match' ? 'MATCH · CPU: ' + D().label.toUpperCase() : 'SHOOTING · 2PT / 3PT', W/2, 52);
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.font = '12px Trebuchet MS'; ctx.textAlign = 'left';
   ctx.fillText('Backspace = menu', 14, H - 12);
@@ -561,6 +585,13 @@ addEventListener('keyup', e => {
 });
 
 document.getElementById('btnMatch').addEventListener('click', () => { beep(500, 0.08); start('match'); });
+document.querySelectorAll('button.diff').forEach(b => {
+  b.addEventListener('click', () => {
+    difficulty = b.dataset.d;
+    document.querySelectorAll('button.diff').forEach(x => x.classList.toggle('sel', x === b));
+    beep(440, 0.05, 'sine');
+  });
+});
 document.getElementById('btnShoot').addEventListener('click', () => { beep(500, 0.08); start('shoot'); });
 document.getElementById('btnAgain').addEventListener('click', () => start(mode));
 document.getElementById('btnMenu').addEventListener('click', toMenu);
