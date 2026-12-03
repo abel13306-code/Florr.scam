@@ -6,22 +6,22 @@
 <title>Basketball</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  html,body { width:100%; height:100%; overflow:hidden; background:#1b2430; font-family:'Trebuchet MS',Verdana,sans-serif; user-select:none; }
+  html,body { width:100%; height:100%; overflow:hidden; background:#0d1220; font-family:'Trebuchet MS',Verdana,sans-serif; user-select:none; }
   #wrap { position:fixed; inset:0; display:flex; align-items:center; justify-content:center; }
   #stage { position:relative; }
-  canvas { display:block; width:100%; height:100%; border-radius:10px; box-shadow:0 10px 40px rgba(0,0,0,.55); }
-  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:rgba(12,18,28,.82); border-radius:10px; color:#fff; text-align:center; z-index:5; }
+  canvas { display:block; width:100%; height:100%; border-radius:10px; box-shadow:0 12px 48px rgba(0,0,0,.6); }
+  .overlay { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:20px; background:rgba(8,12,22,.86); border-radius:10px; color:#fff; text-align:center; z-index:5; }
   .overlay.hidden { display:none; }
-  h1 { font-size:52px; letter-spacing:4px; text-shadow:0 3px 0 #b25b12, 0 6px 14px rgba(0,0,0,.5); color:#f5a742; }
+  h1 { font-size:54px; letter-spacing:5px; color:#f5a742; text-shadow:0 3px 0 #b25b12, 0 8px 18px rgba(0,0,0,.6); }
   h2 { font-size:34px; letter-spacing:2px; }
-  .subtitle { font-size:16px; opacity:.85; max-width:520px; line-height:1.6; }
+  .subtitle { font-size:16px; opacity:.85; max-width:560px; line-height:1.6; }
   .btns { display:flex; gap:16px; flex-wrap:wrap; justify-content:center; }
   button.mode { font:inherit; font-size:20px; font-weight:bold; letter-spacing:1px; color:#fff; padding:14px 30px; border:none; border-radius:12px; cursor:pointer; transition:transform .1s, filter .1s; }
   button.mode:hover { transform:translateY(-2px); filter:brightness(1.12); }
   #btnMatch { background:linear-gradient(180deg,#3d7bff,#2450c9); box-shadow:0 5px 0 #1a3a92; }
   #btnShoot { background:linear-gradient(180deg,#ff9f3d,#e0701a); box-shadow:0 5px 0 #a34f10; }
   #btnAgain, #btnMenu { background:#3a4a5e; box-shadow:0 4px 0 #232e3b; font-size:17px; padding:11px 24px; }
-  .keys { font-size:14px; opacity:.75; line-height:1.9; }
+  .keys { font-size:14px; opacity:.8; line-height:2; }
   kbd { background:#2c3a4c; border:1px solid #46596f; border-bottom-width:3px; border-radius:5px; padding:2px 8px; font-family:inherit; font-size:13px; }
   #result { font-size:22px; line-height:1.7; }
   #result b { color:#f5a742; font-size:30px; }
@@ -38,8 +38,8 @@
       <button class="mode" id="btnShoot">🎯 SHOOTING &mdash; Solo</button>
     </div>
     <div class="keys">
-      <kbd>W A S D</kbd> / <kbd>Arrows</kbd> move &nbsp;•&nbsp; hold <kbd>Space</kbd> to charge, release to shoot<br>
-      Get close to the ball carrier to steal &nbsp;•&nbsp; release in the green zone for a perfect shot
+      <kbd>←</kbd> <kbd>→</kbd> move &nbsp;•&nbsp; <kbd>↑</kbd> jump &nbsp;•&nbsp; hold <kbd>Space</kbd> to charge, release to shoot<br>
+      <kbd>Backspace</kbd> back to this menu &nbsp;•&nbsp; bump the ball carrier to steal &nbsp;•&nbsp; green zone = perfect shot
     </div>
   </div>
   <div id="end" class="overlay hidden">
@@ -55,103 +55,125 @@
 (function(){
 "use strict";
 const cv = document.getElementById('court'), ctx = cv.getContext('2d');
-const W = 1000, H = 600;
-const rimL = {x:72, y:300}, rimR = {x:928, y:300};
-const RIM_R = 15, COURT_R = 235, BALL_R = 11;
+const W = 1000, H = 600, FLOOR = 470;
+const G_BALL = 0.5, G_PLAYER = 0.85, JUMP_V = 15.5;
+const rimL = { x: 115, y: 255 }, rimR = { x: 885, y: 255 };
+const RIM_RX = 17, RIM_RY = 5.5, BALL_R = 12, THREE_D = 330;
 const MATCH_TIME = 90, SHOOT_TIME = 60;
 
 const S = { MENU:0, PLAY:1, OVER:2 };
 let state = S.MENU, mode = 'match';
-let timeLeft = 0, scoreYou = 0, scoreCpu = 0, streak = 0;
+let timeLeft = 0, scoreYou = 0, scoreCpu = 0, streak = 0, freeze = 0, freezeMsg = '';
+let pops = [];
 let high = +(localStorage.getItem('hoops_high') || 0);
-let pops = [], freeze = 0;
 
-const you = mkPlayer('#3d7bff', '#9cc2ff', 'YOU', rimR, rimL);
-const cpu = mkPlayer('#e04343', '#ffb0a6', 'CPU', rimL, rimR);
-function mkPlayer(c1, c2, name, attack, defend){
-  return { x:0, y:0, vx:0, vy:0, c1, c2, name, attack, defend, charge:-1, stealCd:0, aiShootT:0 };
+function mkPlayer(c1, c2, skin, name, attack){
+  return { x:0, z:0, vz:0, vx:0, c1, c2, skin, name, attack, charge:-1, stealCd:0, aiT:0, runPhase:0, face:1 };
+}
+const you = mkPlayer('#2f6df6', '#8db8ff', '#f0c088', 'YOU', rimR);
+const cpu = mkPlayer('#d84343', '#ff9d8f', '#c98850', 'CPU', rimL);
+
+const ball = { x:0, z:0, vx:0, vz:0, spin:0, holder:null, flight:null, made:0, madeT:0, netAnim:0, netRim:null };
+
+const crowd = [];
+for (let row = 0; row < 3; row++){
+  for (let i = 0; i < 40; i++){
+    crowd.push({
+      x: 8 + i * 25 + Math.random() * 10,
+      y: 96 + row * 34 + Math.random() * 6,
+      c: ['#4a5d7d','#6d5d7d','#7d6d5d','#5d7d6d','#7d5d5d','#556677'][ (Math.random()*6)|0 ],
+      up: Math.random() < 0.12
+    });
+  }
 }
 
-const ball = { x:0, y:0, z:0, vx:0, vy:0, vz:0, holder:null, flight:null, made:0, madeT:0 };
-
-function mkP(side){ return side === 'L' ? {x:150, y:300} : {x:850, y:300}; }
+function clamp(v,a,b){ return v < a ? a : v > b ? b : v; }
+function rnd(v){ return (Math.random()*2-1)*v; }
 
 function start(m){
-  mode = m;
-  state = S.PLAY;
+  mode = m; state = S.PLAY;
   timeLeft = m === 'match' ? MATCH_TIME : SHOOT_TIME;
-  scoreYou = 0; scoreCpu = 0; streak = 0;
-  pops = []; freeze = 0;
-  you.x = 300; you.y = 300; you.vx = you.vy = 0; you.charge = -1; you.stealCd = 0;
-  cpu.x = 700; cpu.y = 300; cpu.vx = cpu.vy = 0; cpu.charge = -1; cpu.stealCd = 0;
+  scoreYou = 0; scoreCpu = 0; streak = 0; pops = []; freeze = 0; freezeMsg = '';
+  you.x = 380; you.z = 0; you.vz = 0; you.charge = -1; you.stealCd = 0; you.face = 1;
+  cpu.x = 620; cpu.z = 0; cpu.vz = 0; cpu.charge = -1; cpu.stealCd = 0; cpu.face = -1;
   giveBall(m === 'match' ? you : cpu);
   document.getElementById('menu').classList.add('hidden');
   document.getElementById('end').classList.add('hidden');
 }
 
+function toMenu(){
+  state = S.MENU; freeze = 0;
+  document.getElementById('end').classList.add('hidden');
+  document.getElementById('menu').classList.remove('hidden');
+}
+
 function giveBall(p){
-  ball.holder = p; ball.flight = null; ball.made = 0; ball.z = 0;
-  ball.x = p.x + 16; ball.y = p.y; ball.vx = ball.vy = ball.vz = 0;
+  ball.holder = p; ball.flight = null; ball.made = 0; ball.z = 40;
+  ball.x = p.x; ball.vx = 0; ball.vz = 0;
   p.charge = -1;
 }
 
-function loose(x, y, z, vx, vy, vz){
-  ball.holder = null; ball.flight = null;
-  ball.x = x; ball.y = y; ball.z = z;
-  ball.vx = vx; ball.vy = vy; ball.vz = vz;
+function loose(x, z, vx, vz){
+  ball.holder = null; ball.flight = null; ball.made = 0;
+  ball.x = x; ball.z = Math.max(z, 8); ball.vx = vx; ball.vz = vz;
 }
 
-function pop(txt, x, y, col){ pops.push({txt, x, y, col: col || '#fff', t:0}); }
+function pop(txt, x, y, col){ pops.push({ txt, x, y, col: col || '#fff', t:0 }); }
 
-function distRim(p, rim){ return Math.hypot(rim.x - p.x, rim.y - p.y); }
-function pressure(p, d){ const dd = Math.hypot(d.x - p.x, d.y - p.y); return Math.max(0, 1 - dd / 90); }
+function distRim(p){ return Math.abs(p.x - p.attack.x); }
+function pressure(p, d){ return Math.max(0, 1 - Math.abs(d.x - p.x) / 95); }
 
-function shoot(p, charge){
+function shoot(p, charge, airborne){
   const rim = p.attack, def = p === you ? cpu : you;
-  const dist = distRim(p, rim);
+  const dist = distRim(p);
   const press = pressure(p, def);
   const perfect = charge >= 0.78 && charge <= 0.9;
-  let acc = 0.97 - dist / 560 - press * 0.38 - Math.abs(charge - 0.84) * 0.7;
-  if (perfect) acc = Math.min(0.98, acc + 0.32);
+  let acc = 0.99 - dist / 620 - press * 0.4 - Math.abs(charge - 0.84) * 0.75;
+  if (perfect) acc = Math.min(0.98, acc + 0.33);
+  if (airborne) acc += 0.05;
   if (charge < 0.22) acc = 0.02;
-  acc = Math.max(0.02, Math.min(0.97, acc));
+  acc = clamp(acc, 0.02, 0.97);
   const success = Math.random() < acc;
-  let tx = rim.x, ty = rim.y;
+  const rimZ = FLOOR - rim.y;
+  let tx = rim.x, tz = rimZ;
   if (!success){
-    const err = 24 + (1 - acc) * 120 + press * 30;
-    const a = Math.random() * Math.PI * 2;
-    tx += Math.cos(a) * err; ty += Math.sin(a) * err * 0.7;
+    const err = 22 + (1 - acc) * 130 + press * 26;
+    tx += rnd(err); tz = Math.max(4, rimZ + rnd(err * 0.6));
   }
   if (charge < 0.22){
-    tx = p.x + (rim.x - p.x) * (0.25 + charge); ty = p.y + (rim.y - p.y) * (0.25 + charge);
+    tx = p.x + (rim.x - p.x) * (0.3 + charge); tz = 60 + charge * 120;
   }
-  const T = Math.max(24, Math.min(58, dist / 8));
-  ball.holder = null; p.charge = -1;
-  ball.flight = { sx:p.x, sy:p.y, tx, ty, t:0, T, success, shooter:p };
-  ball.x = p.x; ball.y = p.y; ball.z = 0;
-  if (press > 0.55 && Math.random() < 0.3){
+  const sx = p.x, sz = 40 + p.z + 30;
+  const T = clamp(dist / 8.5, 26, 58);
+  ball.holder = null; ball.flight = { sx, sz, tx, tz, t:0, T, success, shooter:p, perfect };
+  ball.vx = (tx - sx) / T;
+  ball.vz = (tz - sz) / T + 0.5 * G_BALL * T;
+  p.charge = -1;
+  if (press > 0.6 && Math.random() < 0.28){
     ball.flight = null;
-    loose(p.x, p.y, 30, (p.x - def.x) * 0.14 + rnd(4), (p.y - def.y) * 0.14 + rnd(4), 5);
-    pop('BLOCKED!', p.x, p.y - 40, '#ffd24a'); beep(120, 0.12, 'square');
+    loose(p.x, 45, (p.x - def.x) * 0.12 + rnd(4), 5);
+    pop('BLOCKED!', p.x, FLOOR - p.z - 90, '#ffd24a'); beep(120, 0.14, 'square');
     return;
   }
   beep(300, 0.06, 'triangle');
 }
 
-function rnd(v){ return (Math.random() * 2 - 1) * v; }
+function rimZof(rim){ return FLOOR - rim.y; }
 
-function score(made3, shooter){
+function score(shooter){
   const isYou = shooter === you;
+  const rim = shooter.attack;
+  const three = distRim(shooter) > THREE_D;
   if (mode === 'match'){
-    if (isYou) scoreYou += made3 ? 3 : 2; else scoreCpu += made3 ? 3 : 2;
+    if (isYou) scoreYou += three ? 3 : 2; else scoreCpu += three ? 3 : 2;
   } else {
-    let pts = made3 ? 3 : 2;
     streak++;
+    let pts = three ? 3 : 2;
     if (streak >= 3) pts += 1;
     scoreYou += pts;
     if (scoreYou > high){ high = scoreYou; localStorage.setItem('hoops_high', high); }
   }
-  pop((made3 ? '3 POINTS' : 'BUCKET') + (mode === 'shoot' && streak >= 3 ? ' +' : ''), rim.x, rim.y - 70, isYou ? '#7ddc7d' : '#ff8d7d');
+  pop(three ? '3 POINTS!' : 'BUCKET!', rim.x + (rim === rimR ? -60 : 60), rim.y - 60, isYou ? '#7ddc7d' : '#ff8d7d');
   beep(660, 0.09, 'sine'); setTimeout(() => beep(880, 0.12, 'sine'), 90);
 }
 
@@ -160,15 +182,11 @@ function finish(){
   const et = document.getElementById('endTitle'), res = document.getElementById('result');
   if (mode === 'match'){
     et.textContent = 'FULL TIME';
-    let r;
-    if (scoreYou > scoreCpu) r = '🏆 <b>YOU WIN!</b>';
-    else if (scoreYou < scoreCpu) r = '😤 <b>CPU wins</b>';
-    else r = '🤝 <b>Draw!</b>';
+    let r = scoreYou > scoreCpu ? '🏆 <b>YOU WIN!</b>' : scoreYou < scoreCpu ? '😤 <b>CPU wins</b>' : '🤝 <b>Draw!</b>';
     res.innerHTML = r + '<br>Final score — YOU <b>' + scoreYou + '</b> : <b>' + scoreCpu + '</b> CPU';
   } else {
     et.textContent = "TIME'S UP";
-    const best = scoreYou >= high;
-    res.innerHTML = (best ? '⭐ <b>NEW HIGH SCORE!</b><br>' : '') +
+    res.innerHTML = (scoreYou >= high && scoreYou > 0 ? '⭐ <b>NEW HIGH SCORE!</b><br>' : '') +
       'You scored <b>' + scoreYou + '</b> points<br>Best: <b>' + high + '</b>';
   }
   document.getElementById('end').classList.remove('hidden');
@@ -178,77 +196,81 @@ function finish(){
 function update(){
   if (state !== S.PLAY) return;
   if (freeze > 0){ freeze--; return; }
-  timeLeft -= 1 / 60;
+  timeLeft -= 1/60;
   if (timeLeft <= 0){ timeLeft = 0; finish(); return; }
-
   moveYou();
   moveCpu();
   updateBall();
-
-  for (let i = pops.length - 1; i >= 0; i--){ pops[i].t++; pops[i].y -= 0.7; if (pops[i].t > 70) pops.splice(i, 1); }
+  for (let i = pops.length - 1; i >= 0; i--){ pops[i].t++; pops[i].y -= 0.7; if (pops[i].t > 70) pops.splice(i,1); }
 }
 
 function moveYou(){
-  const sp = (ball.holder === you ? 3.9 : 4.4);
-  let dx = 0, dy = 0;
-  if (keys['arrowleft'] || keys['a']) dx--;
-  if (keys['arrowright'] || keys['d']) dx++;
-  if (keys['arrowup'] || keys['w']) dy--;
-  if (keys['arrowdown'] || keys['s']) dy++;
-  const m = Math.hypot(dx, dy) || 1;
-  you.vx = dx / m * sp; you.vy = dy / m * sp;
-  you.x = clamp(you.x + you.vx, 26, W - 26);
-  you.y = clamp(you.y + you.vy, 26, H - 26);
-  if (you.charge >= 0) you.charge = Math.min(1, you.charge + 1 / 55);
+  const sp = ball.holder === you ? 4.6 : 5.2;
+  let dx = 0;
+  if (keys['arrowleft'] || keys['a']) dx -= 1;
+  if (keys['arrowright'] || keys['d']) dx += 1;
+  you.vx = dx * sp;
+  if (dx !== 0) you.face = dx;
+  you.x = clamp(you.x + dx * sp, 40, W - 40);
+  if ((keys['arrowup'] || keys['w']) && you.z === 0){ you.vz = JUMP_V; beep(400, 0.04, 'sine'); }
+  if (you.z > 0 || you.vz > 0){
+    you.z += you.vz; you.vz -= G_PLAYER;
+    if (you.z <= 0){ you.z = 0; you.vz = 0; }
+  }
+  if (you.charge >= 0) you.charge = Math.min(1, you.charge + 1/55);
+  if (dx !== 0) you.runPhase += 0.35;
 }
 
 function moveCpu(){
-  const sp = ball.holder === cpu ? 3.5 : 4.0;
-  let tx, ty;
+  const sp = ball.holder === cpu ? 4.2 : 4.8;
+  let tx;
   if (ball.holder === cpu){
-    tx = cpu.attack.x; ty = cpu.attack.y;
-    const d = Math.hypot(tx - cpu.x, ty - cpu.y);
-    const side = { x: -(ty - cpu.y), y: tx - cpu.x };
-    const sm = Math.hypot(side.x, side.y) || 1;
-    const avoid = pressure(cpu, you) * 90;
-    tx += side.x / sm * avoid; ty += side.y / sm * avoid;
-    if (cpu.charge < 0){
-      if (d < 230 && (pressure(cpu, you) < 0.4 || d < 120)) cpu.charge = 0;
-    }
+    tx = cpu.attack.x;
+    const d = Math.abs(tx - cpu.x);
+    const press = pressure(cpu, you);
+    if (press > 0.35) tx = cpu.x + (cpu.x < you.x ? -1 : 1) * 120;
+    if (cpu.charge < 0 && d < 340 && (press < 0.45 || d < 130)) cpu.charge = 0;
     if (cpu.charge >= 0){
-      cpu.charge += 1 / 55;
-      if (cpu.charge >= 0.78 + Math.random() * 0.16 || cpu.charge >= 1) shoot(cpu, cpu.charge);
+      cpu.charge += 1/55;
+      if (cpu.charge >= 0.78 + Math.random() * 0.17 || cpu.charge >= 1) shoot(cpu, cpu.charge, false);
     }
   } else if (ball.holder === you){
-    tx = (you.x + you.defend.x) / 2; ty = (you.y + you.defend.y) / 2;
-    if (Math.hypot(you.x - cpu.x, you.y - cpu.y) < 120){ tx = you.x; ty = you.y; }
+    tx = (you.x + cpu.attack.x) / 2;
+    if (Math.abs(you.x - cpu.x) < 130) tx = you.x;
     if (cpu.stealCd > 0) cpu.stealCd--;
-    else if (Math.hypot(you.x - cpu.x, you.y - cpu.y) < 30 && Math.random() < 0.02){
+    else if (Math.abs(you.x - cpu.x) < 34 && you.z < 30 && Math.random() < 0.02){
       cpu.stealCd = 90;
-      loose(you.x, you.y, 10, rnd(5), rnd(5), 4);
-      pop('STEAL!', cpu.x, cpu.y - 40, '#ff8d7d'); beep(200, 0.1, 'square');
+      loose(you.x, 30, rnd(5), 4);
+      pop('STEAL!', cpu.x, FLOOR - cpu.z - 95, '#ff8d7d'); beep(200, 0.1, 'square');
     }
   } else if (ball.flight){
-    tx = ball.flight.tx; ty = ball.flight.ty;
-    if (ball.flight.success) { tx = cpu.defend.x; ty = cpu.defend.y; }
+    tx = ball.flight.success ? cpu.attack.x + (cpu.attack === rimR ? -120 : 120) : ball.x;
+  } else if (ball.made){
+    tx = cpu.attack.x + (cpu.attack === rimR ? -150 : 150);
   } else {
-    tx = ball.x + ball.vx * 8; ty = ball.y + ball.vy * 8;
+    tx = ball.x + ball.vx * 10;
   }
-  const dx = tx - cpu.x, dy = ty - cpu.y, dm = Math.hypot(dx, dy);
-  if (dm > 4){ cpu.x = clamp(cpu.x + dx / dm * Math.min(sp, dm), 26, W - 26); cpu.y = clamp(cpu.y + dy / dm * Math.min(sp, dm), 26, H - 26); }
+  const dx = tx - cpu.x;
+  if (Math.abs(dx) > 6){
+    cpu.x = clamp(cpu.x + Math.sign(dx) * Math.min(sp, Math.abs(dx)), 40, W - 40);
+    cpu.face = Math.sign(dx);
+    cpu.runPhase += 0.35;
+  }
 }
 
 function updateBall(){
   if (ball.holder){
     const p = ball.holder;
-    ball.x = p.x + 16; ball.y = p.y; ball.z = 0;
+    ball.x = p.x + p.face * 20;
+    ball.z = 40 + p.z + (p.charge >= 0 ? 26 * p.charge : 0);
+    ball.spin += 0.06;
     if (mode === 'match'){
       const d = p === you ? cpu : you;
       if (p.stealCd > 0) p.stealCd--;
-      else if (Math.hypot(d.x - p.x, d.y - p.y) < 30 && Math.random() < 0.022){
+      else if (Math.abs(d.x - p.x) < 34 && d.z < 30 && p.z < 30 && Math.random() < 0.022){
         p.stealCd = 90;
-        loose(p.x, p.y, 10, rnd(5), rnd(5), 4);
-        pop('STEAL!', d.x, d.y - 40, '#7ddc7d'); beep(200, 0.1, 'square');
+        loose(p.x, 30, rnd(5), 4);
+        pop('STEAL!', d.x, FLOOR - d.z - 95, p === you ? '#7ddc7d' : '#ff8d7d'); beep(200, 0.1, 'square');
       }
     }
     return;
@@ -256,23 +278,20 @@ function updateBall(){
   if (ball.flight){
     const f = ball.flight;
     f.t++;
-    const k = f.t / f.T;
-    ball.x = f.sx + (f.tx - f.sx) * k;
-    ball.y = f.sy + (f.ty - f.sy) * k;
-    ball.z = Math.sin(k * Math.PI) * (60 + Math.hypot(f.tx - f.sx, f.ty - f.sy) * 0.28);
+    ball.x += ball.vx;
+    ball.z += ball.vz; ball.vz -= G_BALL;
+    ball.spin += 0.28;
     if (f.t >= f.T){
       const shooter = f.shooter;
       if (f.success){
-        const rim = shooter.attack;
-        ball.flight = null; ball.made = 1; ball.madeT = 0;
-        ball.x = rim.x; ball.y = rim.y; ball.vx = 0; ball.vy = 0; ball.vz = 0;
-        const three = distRim(shooter, rim) > COURT_R;
-        score(three, shooter);
+        ball.flight = null; ball.made = 1; ball.madeT = 0; ball.netAnim = 1; ball.netRim = shooter.attack;
+        ball.x = shooter.attack.x; ball.z = rimZof(shooter.attack); ball.vx = 0; ball.vz = -2;
+        score(shooter);
       } else {
         ball.flight = null;
-        const dx = ball.x - shooter.attack.x, dy = ball.y - shooter.attack.y;
-        const dm = Math.hypot(dx, dy) || 1;
-        loose(ball.x, ball.y, 26, dx / dm * rnd(3) + rnd(3.5), dy / dm * rnd(3) + rnd(3.5), 4.5);
+        const dir = ball.x < shooter.attack.x ? -1 : 1;
+        loose(clamp(ball.x, 30, W - 30), Math.max(ball.z, 20), dir * rnd(2) + rnd(3) + (Math.random()<0.5?-1:1)*2, 3.5);
+        pop(f.perfect ? 'RIMMED OUT!' : 'MISS!', ball.x, ball.z + FLOOR - 30, '#ffb0a6');
         beep(150, 0.1, 'square');
         if (mode === 'shoot') streak = 0;
       }
@@ -281,144 +300,202 @@ function updateBall(){
   }
   if (ball.made){
     ball.madeT++;
-    ball.z = Math.max(0, ball.z - 6);
-    if (ball.z === 0) ball.vz = 0;
-    ball.y += Math.sin(ball.madeT * 0.15) * 0.5;
-    if (ball.madeT > 50){
-      ball.made = 0;
-      const nxt = mode === 'match' ? (ball.x < W / 2 ? you : cpu) : you;
-      freeze = 25;
+    ball.z = Math.max(10, ball.z - 7);
+    if (ball.madeT > 42){
+      ball.made = 0; ball.netAnim = 0;
+      const nxt = mode === 'match' ? (ball.x < W/2 ? you : cpu) : you;
+      freeze = 25; freezeMsg = mode === 'shoot' ? 'GET THE BALL' : 'POSSESSION CHANGE';
       giveBall(nxt);
-      nxt.x = clamp(nxt.x, 26, W - 26);
     }
     return;
   }
-  ball.x += ball.vx; ball.y += ball.vy; ball.z += ball.vz;
-  ball.vz -= 0.5;
-  ball.vx *= 0.99; ball.vy *= 0.99;
-  if (ball.z < 0){
-    ball.z = 0; ball.vz *= -0.55;
-    if (Math.abs(ball.vz) < 1) ball.vz = 0;
+  ball.x += ball.vx; ball.z += ball.vz; ball.vz -= G_BALL;
+  ball.spin += ball.vx * 0.04;
+  if (ball.z < BALL_R){
+    ball.z = BALL_R; ball.vz = -ball.vz * 0.62;
+    ball.vx *= 0.92;
+    if (Math.abs(ball.vz) < 1.6) ball.vz = 0;
+    if (ball.vz === 0 && Math.abs(ball.vx) > 0.2) ball.vx *= 0.95;
   }
-  if (ball.x < BALL_R || ball.x > W - BALL_R){ ball.vx *= -0.7; ball.x = clamp(ball.x, BALL_R, W - BALL_R); }
-  if (ball.y < BALL_R || ball.y > H - BALL_R){ ball.vy *= -0.7; ball.y = clamp(ball.y, BALL_R, H - BALL_R); }
-  if (ball.z < 22){
-    const taker = (Math.hypot(you.x - ball.x, you.y - ball.y) < 30) ? you :
-                  (mode === 'match' && Math.hypot(cpu.x - ball.x, cpu.y - ball.y) < 30) ? cpu : null;
+  if (ball.x < BALL_R + 12 || ball.x > W - BALL_R - 12){ ball.vx *= -0.7; ball.x = clamp(ball.x, BALL_R + 12, W - BALL_R - 12); }
+  if (ball.z < 55){
+    const taker = Math.abs(you.x - ball.x) < 32 && you.z < 40 ? you :
+                  (mode === 'match' && Math.abs(cpu.x - ball.x) < 32 && cpu.z < 40) ? cpu : null;
     if (taker) giveBall(taker);
   }
 }
 
-function clamp(v, a, b){ return v < a ? a : v > b ? b : v; }
-
 function draw(){
-  ctx.clearRect(0, 0, W, H);
-  drawCourt();
-  drawRim(rimL); drawRim(rimR);
-  drawShadow(you.x, you.y, 16); drawShadow(cpu.x, cpu.y, 16);
-  if (!ball.holder && (ball.flight || ball.z > 2 || ball.made)) drawShadow(ball.x, ball.y, 12);
+  ctx.clearRect(0,0,W,H);
+  drawArena();
+  drawHoop(rimL); drawHoop(rimR);
+  drawFloor();
+  drawShadow(you); drawShadow(cpu);
+  if (!ball.holder && ball.z > 6) drawBallShadow();
   drawPlayer(cpu);
   drawPlayer(you);
   drawBall();
   drawRimFront(rimL); drawRimFront(rimR);
+  drawNets();
   drawPops();
   if (you.charge >= 0) drawMeter(you);
   if (cpu.charge >= 0) drawMeter(cpu);
   drawHUD();
   if (freeze > 0 && state === S.PLAY){
-    ctx.fillStyle = 'rgba(255,255,255,.85)';
-    ctx.font = 'bold 26px Trebuchet MS';
-    ctx.textAlign = 'center';
-    ctx.fillText(mode === 'shoot' ? 'GET THE BALL' : 'POSSESSION CHANGE', W / 2, H / 2 - 40);
+    ctx.fillStyle = 'rgba(255,255,255,.9)';
+    ctx.font = 'bold 28px Trebuchet MS'; ctx.textAlign = 'center';
+    ctx.fillText(freezeMsg, W/2, 150);
   }
 }
 
-function drawCourt(){
-  ctx.fillStyle = '#c98a45'; ctx.fillRect(0, 0, W, H);
-  ctx.fillStyle = '#d29450';
-  for (let i = 0; i < 10; i++) ctx.fillRect(0, i * 60 + (i % 2) * 30, W, 30);
-  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 3;
-  ctx.strokeRect(20, 20, W - 40, H - 40);
-  ctx.beginPath(); ctx.moveTo(W / 2, 20); ctx.lineTo(W / 2, H - 20); ctx.stroke();
-  ctx.beginPath(); ctx.arc(W / 2, H / 2, 70, 0, Math.PI * 2); ctx.stroke();
-  ctx.beginPath(); ctx.arc(W / 2, H / 2, 5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill();
-  [[rimL, 1], [rimR, -1]].forEach(([rim, dir]) => {
-    ctx.beginPath(); ctx.arc(rim.x, rim.y, COURT_R, -Math.PI / 2, Math.PI / 2, dir < 0);
-    ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.stroke();
-    ctx.fillStyle = 'rgba(255,255,255,.05)';
-    ctx.beginPath(); ctx.arc(rim.x, rim.y, COURT_R, -Math.PI / 2, Math.PI / 2, dir < 0);
-    ctx.lineTo(rim.x, rim.y); ctx.fill();
-    ctx.strokeRect(dir > 0 ? 20 : W - 20 - 110, rim.y - 80, 110, 160);
-  });
+function drawArena(){
+  const g = ctx.createLinearGradient(0, 0, 0, FLOOR);
+  g.addColorStop(0, '#10182b'); g.addColorStop(0.55, '#1a2440'); g.addColorStop(1, '#243154');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, FLOOR);
+  ctx.fillStyle = '#0a0f1c'; ctx.fillRect(0, 0, W, 78);
+  ctx.font = 'bold 34px Trebuchet MS'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(245,167,66,.16)';
+  for (let i = 0; i < 3; i++) ctx.fillText('★ BASKETBALL ★ BASKETBALL ★', W/2 - i*700 + 350, 52);
+  for (const c of crowd){
+    ctx.fillStyle = c.c;
+    const y = c.up ? c.y - 4 : c.y;
+    ctx.beginPath(); ctx.arc(c.x, y, 7, 0, Math.PI*2); ctx.fill();
+    ctx.fillRect(c.x - 8, y + 6, 16, 14);
+  }
+  ctx.fillStyle = 'rgba(255,255,255,.05)'; ctx.fillRect(0, 170, W, 6);
 }
 
-function drawRim(rim){
-  ctx.fillStyle = 'rgba(0,0,0,.18)';
-  ctx.fillRect(rim.x + (rim === rimL ? -1 : -70), rim.y - 92, 72, 6);
-  ctx.fillStyle = '#e8e8e8';
-  ctx.fillRect(rim.x + (rim === rimL ? -4 : -66), rim.y - 96, 70, 52);
-  ctx.strokeStyle = '#b8c4d0'; ctx.lineWidth = 2;
-  ctx.strokeRect(rim.x + (rim === rimL ? -4 : -66), rim.y - 96, 70, 52);
+function drawFloor(){
+  const g = ctx.createLinearGradient(0, FLOOR, 0, H);
+  g.addColorStop(0, '#d29a55'); g.addColorStop(0.5, '#c08a45'); g.addColorStop(1, '#9d6d34');
+  ctx.fillStyle = g; ctx.fillRect(0, FLOOR, W, H - FLOOR);
+  ctx.strokeStyle = 'rgba(90,55,20,.35)'; ctx.lineWidth = 1.5;
+  for (let x = 0; x < W; x += 46){ ctx.beginPath(); ctx.moveTo(x, FLOOR); ctx.lineTo(x - 30, H); ctx.stroke(); }
+  ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.ellipse(W/2, FLOOR + 58, 110, 26, 0, 0, Math.PI*2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(W/2, FLOOR); ctx.lineTo(W/2 - 58, H); ctx.stroke();
+  [rimL, rimR].forEach(rim => {
+    const lx = rim.x + (rim === rimR ? -THREE_D : THREE_D);
+    ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(lx, FLOOR); ctx.lineTo(lx - 34, H); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.font = 'bold 13px Trebuchet MS'; ctx.textAlign = 'center';
+    ctx.fillText('3PT', lx - 20, FLOOR + 22);
+  });
+  ctx.fillStyle = 'rgba(0,0,0,.22)'; ctx.fillRect(0, FLOOR - 5, W, 5);
+}
+
+function drawHoop(rim){
+  const bx = rim.x + (rim === rimR ? 20 : -20);
+  ctx.strokeStyle = '#5a6570'; ctx.lineWidth = 9;
+  ctx.beginPath(); ctx.moveTo(bx + (rim === rimR ? 30 : -30), FLOOR); ctx.lineTo(bx + (rim === rimR ? 6 : -6), rim.y - 80); ctx.stroke();
+  ctx.fillStyle = '#556070';
+  ctx.fillRect(bx + (rim === rimR ? 16 : -40), FLOOR - 8, 24, 10);
+  const bg = ctx.createLinearGradient(bx - 6, 0, bx + 6, 0);
+  bg.addColorStop(0, '#e8eef4'); bg.addColorStop(0.5, '#ffffff'); bg.addColorStop(1, '#cdd6e0');
+  ctx.fillStyle = bg;
+  ctx.fillRect(bx - 5, rim.y - 100, 10, 135);
+  ctx.strokeStyle = '#8b98a8'; ctx.lineWidth = 2;
+  ctx.strokeRect(bx - 5, rim.y - 100, 10, 135);
+  ctx.strokeStyle = '#e04040'; ctx.lineWidth = 3;
+  ctx.strokeRect(bx - 5, rim.y - 46, 10, 42);
+  drawRimBack(rim);
+}
+
+function drawRimBack(rim){
+  ctx.strokeStyle = '#c2571e'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.ellipse(rim.x, rim.y, RIM_RX, RIM_RY, 0, Math.PI, Math.PI*2); ctx.stroke();
 }
 
 function drawRimFront(rim){
+  const wobble = ball.netAnim && ball.netRim === rim ? Math.sin(ball.madeT * 0.6) * 1.5 : 0;
   ctx.strokeStyle = '#f08030'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(rim.x, rim.y, RIM_R, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 1.5;
-  for (let i = 0; i < 6; i++){
-    const a = i / 6 * Math.PI * 2;
-    ctx.beginPath(); ctx.moveTo(rim.x + Math.cos(a) * RIM_R, rim.y + Math.sin(a) * RIM_R);
-    ctx.lineTo(rim.x + Math.cos(a) * 3, rim.y + 14 + Math.sin(a) * 2); ctx.stroke();
+  ctx.beginPath(); ctx.ellipse(rim.x, rim.y, RIM_RX, RIM_RY, 0, 0, Math.PI); ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = 1.6;
+  for (let i = 0; i <= 6; i++){
+    const k = i / 6, ax = rim.x - RIM_RX + k * RIM_RX * 2;
+    const bx2 = rim.x - 8 + k * 16 + wobble;
+    ctx.beginPath(); ctx.moveTo(ax, rim.y + 1);
+    ctx.quadraticCurveTo((ax + bx2)/2, rim.y + 14, bx2, rim.y + 30); ctx.stroke();
   }
+  ctx.strokeStyle = 'rgba(255,255,255,.5)';
+  ctx.beginPath(); ctx.moveTo(rim.x - 8 + wobble, rim.y + 30); ctx.lineTo(rim.x + 8 + wobble, rim.y + 30); ctx.stroke();
 }
 
-function drawShadow(x, y, r){
+function drawNets(){}
+function drawShadow(p){
+  const s = Math.max(0.35, 1 - p.z / 220);
+  ctx.fillStyle = 'rgba(0,0,0,.3)';
+  ctx.beginPath(); ctx.ellipse(p.x, FLOOR + 8, 24 * s + 6, 7 * s + 2, 0, 0, Math.PI*2); ctx.fill();
+}
+function drawBallShadow(){
+  const s = Math.max(0.3, 1 - ball.z / 300);
   ctx.fillStyle = 'rgba(0,0,0,.25)';
-  ctx.beginPath(); ctx.ellipse(x, y + 12, r, r * 0.4, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(ball.x, FLOOR + 8, BALL_R * s + 3, 4 * s + 1.5, 0, 0, Math.PI*2); ctx.fill();
 }
 
 function drawPlayer(p){
-  const g = ctx.createRadialGradient(p.x - 5, p.y - 8, 3, p.x, p.y, 18);
-  g.addColorStop(0, p.c2); g.addColorStop(1, p.c1);
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(p.x, p.y, 16, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.stroke();
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Trebuchet MS'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(p === you ? 'P' : 'C', p.x, p.y + 1);
+  const py = FLOOR - p.z;
+  const f = p.face;
+  ctx.save();
+  ctx.translate(p.x, py);
+  const run = p.z === 0 && Math.abs(p.vx) > 0.1 ? Math.sin(p.runPhase) : 0;
+  ctx.strokeStyle = '#1e2a3a'; ctx.lineWidth = 6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-4, -26); ctx.lineTo(-6 - run*7, -2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(4, -26); ctx.lineTo(6 + run*7, -2); ctx.stroke();
+  ctx.fillStyle = p.skin;
+  ctx.beginPath(); ctx.arc(0, -64, 11, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#222a35';
+  ctx.beginPath(); ctx.arc(0, -68, 11, Math.PI*1.05, Math.PI*1.95); ctx.fill();
+  const ch = p.charge >= 0 ? p.charge : 0;
+  const jersey = ctx.createLinearGradient(-12, -56, 12, -26);
+  jersey.addColorStop(0, p.c2); jersey.addColorStop(1, p.c1);
+  ctx.fillStyle = jersey;
+  ctx.beginPath();
+  ctx.moveTo(-12, -52); ctx.lineTo(12, -52); ctx.lineTo(15, -24); ctx.lineTo(-15, -24);
+  ctx.closePath(); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(0, -52); ctx.lineTo(0, -24); ctx.stroke();
+  ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Trebuchet MS'; ctx.textAlign = 'center';
+  ctx.fillText(p === you ? '1' : '2', 0, -34);
+  ctx.strokeStyle = p.skin; ctx.lineWidth = 5;
   if (ball.holder === p){
-    ctx.strokeStyle = 'rgba(255,255,255,.5)'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(p.x, p.y, 22, 0, Math.PI * 2); ctx.stroke();
+    const hy = -66 - ch * 22;
+    ctx.beginPath(); ctx.moveTo(f * 10, -48); ctx.quadraticCurveTo(f * 24, hy + 12, f * 20, hy); ctx.stroke();
+  } else {
+    ctx.beginPath(); ctx.moveTo(f * 10, -48); ctx.lineTo(f * 20, -34 + run * 4); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-f * 10, -48); ctx.lineTo(-f * 20, -32 - run * 4); ctx.stroke();
   }
-  ctx.textBaseline = 'alphabetic';
+  ctx.restore();
 }
 
 function drawBall(){
-  const bx = ball.x, by = ball.y - ball.z * 0.9;
+  const by = FLOOR - ball.z;
   ctx.save();
-  ctx.translate(bx, by);
-  ctx.rotate(ball.x * 0.05);
-  const g = ctx.createRadialGradient(-3, -4, 2, 0, 0, BALL_R);
+  ctx.translate(ball.x, by);
+  ctx.rotate(ball.spin);
+  const g = ctx.createRadialGradient(-4, -5, 2, 0, 0, BALL_R);
   g.addColorStop(0, '#ffb066'); g.addColorStop(1, '#e07020');
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(0, 0, BALL_R, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#7a3c10'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.arc(0, 0, BALL_R, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = '#7a3c10'; ctx.lineWidth = 1.6;
   ctx.beginPath(); ctx.moveTo(-BALL_R, 0); ctx.lineTo(BALL_R, 0); ctx.stroke();
-  ctx.beginPath(); ctx.arc(0, -BALL_R * 1.3, BALL_R * 1.5, 0.4, Math.PI - 0.4); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, -BALL_R); ctx.lineTo(0, BALL_R); ctx.stroke();
+  ctx.beginPath(); ctx.arc(-BALL_R*0.9, 0, BALL_R*1.15, -0.55, 0.55); ctx.stroke();
+  ctx.beginPath(); ctx.arc(BALL_R*0.9, 0, BALL_R*1.15, Math.PI-0.55, Math.PI+0.55); ctx.stroke();
   ctx.restore();
 }
 
 function drawMeter(p){
-  const c = p.charge;
-  const w = 46, x = p.x - w / 2, y = p.y - 34;
-  ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(x - 2, y - 2, w + 4, 10);
+  const c = p.charge, w = 50, x = p.x - w/2, y = FLOOR - p.z - 96;
+  ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(x - 2, y - 2, w + 4, 11);
   const col = c >= 0.78 && c <= 0.9 ? '#4ce05a' : c > 0.9 ? '#e04343' : '#f5c542';
-  ctx.fillStyle = col; ctx.fillRect(x, y, w * c, 6);
-  ctx.fillStyle = 'rgba(255,255,255,.6)';
-  ctx.fillRect(x + w * 0.78, y - 2, 2, 10); ctx.fillRect(x + w * 0.9, y - 2, 2, 10);
+  ctx.fillStyle = col; ctx.fillRect(x, y, w * c, 7);
+  ctx.fillStyle = 'rgba(255,255,255,.7)';
+  ctx.fillRect(x + w * 0.78, y - 2, 2, 11); ctx.fillRect(x + w * 0.9, y - 2, 2, 11);
 }
 
 function drawPops(){
-  ctx.font = 'bold 20px Trebuchet MS'; ctx.textAlign = 'center';
+  ctx.font = 'bold 22px Trebuchet MS'; ctx.textAlign = 'center';
   for (const p of pops){
     ctx.globalAlpha = Math.max(0, 1 - p.t / 70);
     ctx.fillStyle = '#000'; ctx.fillText(p.txt, p.x + 2, p.y + 2);
@@ -428,26 +505,31 @@ function drawPops(){
 }
 
 function drawHUD(){
-  ctx.fillStyle = 'rgba(10,16,26,.78)';
-  roundRect(W / 2 - 250, 12, 500, 46, 12); ctx.fill();
+  ctx.fillStyle = 'rgba(8,13,24,.82)';
+  roundRect(W/2 - 260, 12, 520, 50, 12); ctx.fill();
+  ctx.strokeStyle = 'rgba(245,167,66,.5)'; ctx.lineWidth = 2; ctx.stroke();
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.font = 'bold 26px Trebuchet MS';
-  ctx.fillStyle = you.c2; ctx.fillText(scoreYou, W / 2 - 190, 36);
-  ctx.fillStyle = cpu.c2; ctx.fillText(mode === 'match' ? scoreCpu : '—', W / 2 + 190, 36);
-  ctx.fillStyle = '#fff'; ctx.font = 'bold 22px Trebuchet MS';
+  ctx.font = 'bold 28px Trebuchet MS';
+  ctx.fillStyle = you.c2; ctx.fillText(scoreYou, W/2 - 200, 38);
+  ctx.fillStyle = cpu.c2; ctx.fillText(mode === 'match' ? scoreCpu : '—', W/2 + 200, 38);
+  ctx.fillStyle = '#e8e8e8'; ctx.font = 'bold 15px Trebuchet MS';
+  ctx.fillText('YOU', W/2 - 200, 20); ctx.fillText(mode === 'match' ? 'CPU' : 'BEST ' + high, W/2 + 200, 20);
   const t = Math.ceil(timeLeft);
   ctx.fillStyle = t <= 10 && state === S.PLAY ? '#ff5d5d' : '#fff';
-  ctx.fillText(fmt(t), W / 2, 36);
-  ctx.font = 'bold 13px Trebuchet MS'; ctx.fillStyle = 'rgba(255,255,255,.65)';
-  ctx.fillText(mode === 'match' ? 'MATCH · YOU vs CPU' : 'SHOOTING · BEST ' + high, W / 2, 52);
+  ctx.font = 'bold 24px Trebuchet MS';
+  ctx.fillText(fmt(t), W/2, 34);
+  ctx.font = 'bold 12px Trebuchet MS'; ctx.fillStyle = 'rgba(255,255,255,.6)';
+  ctx.fillText(mode === 'match' ? 'MATCH · YOU vs CPU' : 'SHOOTING · 2PT / 3PT', W/2, 52);
   ctx.textBaseline = 'alphabetic';
+  ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.font = '12px Trebuchet MS'; ctx.textAlign = 'left';
+  ctx.fillText('Backspace = menu', 14, H - 12);
 }
 
-function fmt(s){ const m = (s / 60) | 0, r = s % 60; return m + ':' + (r < 10 ? '0' : '') + r; }
-function roundRect(x, y, w, h, r){
+function fmt(s){ const m = (s/60)|0, r = s%60; return m + ':' + (r < 10 ? '0' : '') + r; }
+function roundRect(x,y,w,h,r){
   ctx.beginPath();
-  ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+  ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r);
+  ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath();
 }
 
 let AC = null;
@@ -467,24 +549,21 @@ function beep(freq, dur, type){
 const keys = {};
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
-  if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
+  if (k === ' ' || k.startsWith('arrow') || k === 'backspace') e.preventDefault();
+  if (k === 'backspace'){ toMenu(); return; }
   if (k === ' ' && !keys[' '] && state === S.PLAY && ball.holder === you) you.charge = 0;
   keys[k] = true;
 });
 addEventListener('keyup', e => {
   const k = e.key.toLowerCase();
   keys[k] = false;
-  if (k === ' ' && state === S.PLAY && ball.holder === you && you.charge >= 0) shoot(you, you.charge);
+  if (k === ' ' && state === S.PLAY && ball.holder === you && you.charge >= 0) shoot(you, you.charge, you.z > 0);
 });
 
 document.getElementById('btnMatch').addEventListener('click', () => { beep(500, 0.08); start('match'); });
 document.getElementById('btnShoot').addEventListener('click', () => { beep(500, 0.08); start('shoot'); });
 document.getElementById('btnAgain').addEventListener('click', () => start(mode));
-document.getElementById('btnMenu').addEventListener('click', () => {
-  state = S.MENU;
-  document.getElementById('end').classList.add('hidden');
-  document.getElementById('menu').classList.remove('hidden');
-});
+document.getElementById('btnMenu').addEventListener('click', toMenu);
 
 function resize(){
   const s = Math.min(innerWidth / W, innerHeight / H) * 0.97;
@@ -493,7 +572,7 @@ function resize(){
 }
 addEventListener('resize', resize); resize();
 
-you.x = 300; you.y = 300; cpu.x = 700; cpu.y = 300; giveBall(you);
+you.x = 380; cpu.x = 620; giveBall(you);
 (function loop(){ update(); draw(); requestAnimationFrame(loop); })();
 })();
 </script>
