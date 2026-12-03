@@ -60,8 +60,9 @@
       With the ball: hold <kbd>Space</kbd> to jump into your shot, <b>release at the peak</b> for a perfect shot!<br>
       Near the rim, releasing mid-air = <b>SLAM DUNK</b>. 3 in a row = <b>ON FIRE 🔥</b> &nbsp;•&nbsp; 24s shot clock<br>
       <b>STEAL:</b> press <kbd>↓</kbd> / <kbd>S</kbd> (or just bump) right next to the CPU while it has the ball<br>
-      <b>HORSE:</b> pick <b>1-3 bots</b> below. A leader picks a random spot and shoots &mdash; click to lock the <b>aim</b>, click again to lock the <b>power gauge</b>.<br>
-      If the leader scores, everyone else must <b>match the shot</b> or get a letter (<b>H&middot;O&middot;R&middot;S&middot;E</b>). 5 letters = <b>eliminated</b> &mdash; last one standing wins!
+      <b>HORSE:</b> pick <b>1-3 bots</b> below. Choose <b>where to shoot from</b> (<kbd>&larr;</kbd> <kbd>&rarr;</kbd>), then lock <b>AIM</b>, <b>ANGLE</b> and <b>POWER</b> &mdash; farther shots need more power and have tighter green zones.<br>
+      A perfect dead-center lock on all three = <b>SWISH</b>!<br>
+      If the leader scores, everyone else must <b>match the same shot from the same spot</b> or get a letter (<b>H&middot;O&middot;R&middot;S&middot;E</b>). 5 letters = <b>eliminated</b> &mdash; last one standing wins!
       <kbd>Backspace</kbd> returns to this menu.
     </div>
   </div>
@@ -481,34 +482,51 @@ function updateBall(){
   }
 }
 
-const SPOTS = [
-  { name:'FREE THROW', pts:2, aimRate:45, gspd:0.100, swAe:0.12, swPe:0.09, inAe:0.24, inPe:0.20, mult:1.0,  shortLo:0.50, overHi:0.93 },
-  { name:'3PT LINE',   pts:3, aimRate:34, gspd:0.115, swAe:0.10, swPe:0.08, inAe:0.20, inPe:0.16, mult:0.85, shortLo:0.52, overHi:0.92 },
-  { name:'CORNER 3',   pts:3, aimRate:28, gspd:0.125, swAe:0.09, swPe:0.07, inAe:0.18, inPe:0.15, mult:0.78, shortLo:0.54, overHi:0.91 },
-  { name:'HALF COURT', pts:4, aimRate:22, gspd:0.135, swAe:0.07, swPe:0.06, inAe:0.15, inPe:0.12, mult:0.55, shortLo:0.56, overHi:0.90 }
+const REGIONS = [
+  { name:'FREE THROW', pts:2, mult:1.0 },
+  { name:'MID RANGE',  pts:2, mult:0.88 },
+  { name:'3 POINTER',  pts:3, mult:0.76 },
+  { name:'HALF COURT', pts:4, mult:0.6 }
 ];
 const HSKILL = { easy:0.5, normal:0.68, hard:0.82, devil:0.93 };
 let botCount = 1;
 
+function hRegion(d){
+  return d < 0.22 ? REGIONS[0] : d < 0.5 ? REGIONS[1] : d < 0.78 ? REGIONS[2] : REGIONS[3];
+}
+
+function hRoundFrom(x){
+  sh.roundD = Math.min(1, Math.abs(x));
+  sh.roundX = 500 + clamp(x, -1, 1) * 380;
+  sh.round = hRegion(sh.roundD);
+}
+
+function hWin(){
+  const d = sh.roundD;
+  return { aim: 0.26 - 0.14*d, aimSw: 0.08 - 0.04*d,
+           anT: 0.8 - 0.1*d, an: 0.14 - 0.06*d, anSw: 0.05 - 0.02*d,
+           pwT: 0.72 + 0.16*d, pw: 0.13 - 0.06*d, pwSw: 0.055 - 0.025*d };
+}
+
 function shStart(){
   const players = [{ name:'YOU', human:true, letters:'' }];
   for (let i = 0; i < botCount; i++) players.push({ name:'BOT ' + (i+1), letters:'' });
-  sh = { players, leader:0, attemptIdx:-1, matchN:-1, current:players[0], spot:null, made:false, res:null,
-         phase:'aim', aim:0, aimDir:1, ang:G_MIN, dir:1, power:0, t:0,
+  sh = { players, leader:0, attemptIdx:-1, matchN:-1, current:players[0], round:null, roundX:null, roundD:0, made:false, res:null,
+         phase:'pick', pickX:0, pickDir:1, aim:0, aimDir:1, ang:G_MIN, dir:1, anglePow:0, power:0, t:0,
          bx:500, by:462, sc:1, vx:0, vy:0, g:0.55, T:38, done:false, resT:0, netT:0 };
   hPickShot();
 }
 
 function hPickShot(){
-  sh.spot = SPOTS[(Math.random()*SPOTS.length)|0];
+  sh.roundX = null; sh.round = null; sh.roundD = 0;
   sh.attemptIdx = -1;
   hBeginLeader();
 }
 
 function hBeginLeader(){
   sh.current = sh.players[sh.leader];
-  if (sh.current.human){ sh.phase='aim'; sh.aim=0; sh.aimDir=1; sh.ang=G_MIN; sh.dir=1; sh.done=false; }
-  else hBotAttempt();
+  if (sh.current.human){ sh.phase='pick'; sh.pickX=0; sh.pickDir=1; sh.aim=0; sh.aimDir=1; sh.ang=G_MIN; sh.dir=1; sh.done=false; }
+  else { hRoundFrom(rnd(0.98)); hBotAttempt(); }
 }
 
 function hSetupAttempt(idx){
@@ -519,12 +537,12 @@ function hSetupAttempt(idx){
 }
 
 function hBotAttempt(){
-  const prob = Math.min(0.97, HSKILL[difficulty] * sh.spot.mult);
+  const prob = Math.min(0.97, HSKILL[difficulty] * sh.round.mult);
   sh.made = Math.random() < prob;
   sh.phase = 'botfly'; sh.t = 0; sh.done = false; sh.res = null;
-  sh.bx = 500; sh.by = 462; sh.sc = 1;
+  sh.bx = sh.roundX; sh.by = 462; sh.sc = 1;
   const T = 38, g = 0.55, ty = 308;
-  sh.vx = rnd(30) / T;
+  sh.vx = (500 - sh.roundX + rnd(24)) / T;
   sh.vy = (ty - 462) / T - 0.5 * g * T;
   sh.g = g; sh.T = T;
   beep(300, 0.06, 'triangle');
@@ -532,20 +550,30 @@ function hBotAttempt(){
 
 function shAction(){
   if (!sh || state !== S.PLAY) return;
-  if (sh.phase === 'aim'){
+  if (sh.phase === 'pick'){
+    hRoundFrom(sh.pickX);
+    sh.phase = 'aim'; sh.aim = 0; sh.aimDir = 1;
+    beep(520, 0.06, 'triangle');
+  } else if (sh.phase === 'aim'){
+    sh.phase = 'angle'; sh.ang = G_MIN; sh.dir = 1;
+    beep(520, 0.06, 'triangle');
+  } else if (sh.phase === 'angle'){
+    sh.anglePow = (sh.ang - G_MIN) / (G_MAX - G_MIN);
     sh.phase = 'power'; sh.ang = G_MIN; sh.dir = 1;
     beep(520, 0.06, 'triangle');
   } else if (sh.phase === 'power'){
     sh.power = (sh.ang - G_MIN) / (G_MAX - G_MIN);
-    const s = sh.spot, ae = Math.abs(sh.aim), pe = Math.abs(sh.power - 0.8);
-    if (ae < s.swAe && pe < s.swPe){ sh.res = 'swish'; sh.made = true; }
-    else if (ae < s.inAe && pe < s.inPe){ sh.res = Math.random() < 0.5 ? 'in' : 'rimout'; sh.made = sh.res === 'in'; }
-    else if (sh.power > s.overHi){ sh.res = 'over'; sh.made = false; }
-    else if (sh.power < s.shortLo){ sh.res = 'short'; sh.made = false; }
+    const w = hWin();
+    const ae = Math.abs(sh.aim), ge = Math.abs(sh.anglePow - w.anT), pe = Math.abs(sh.power - w.pwT);
+    if (ae < w.aimSw && ge < w.anSw && pe < w.pwSw){ sh.res = 'swish'; sh.made = true; }
+    else if (ae < w.aim && ge < w.an && pe < w.pw){ sh.res = Math.random() < 0.75 ? 'in' : 'rimout'; sh.made = sh.res === 'in'; }
+    else if (sh.power > w.pwT + w.pw){ sh.res = 'over'; sh.made = false; }
+    else if (sh.power < w.pwT - w.pw){ sh.res = 'short'; sh.made = false; }
     else { sh.res = 'wide'; sh.made = false; }
     sh.phase = 'flight'; sh.t = 0; sh.done = false;
     const T = 38, g = 0.55, ty = 308;
-    sh.vx = (sh.aim * 66) / T;
+    sh.bx = sh.roundX; sh.by = 462; sh.sc = 1;
+    sh.vx = ((500 + sh.aim * 66) - sh.roundX) / T;
     sh.vy = (ty - 462) / T - 0.5 * g * T;
     sh.g = g; sh.T = T;
     beep(300, 0.06, 'triangle');
@@ -644,12 +672,19 @@ function hEnd(win){
 
 function updateShoot(){
   if (!sh) shStart();
-  if (sh.phase === 'aim'){
-    sh.aim += sh.aimDir / sh.spot.aimRate;
+  if (sh.phase === 'pick'){
+    sh.pickX += sh.pickDir / 55;
+    if (sh.pickX > 1){ sh.pickX = 1; sh.pickDir = -1; }
+    if (sh.pickX < -1){ sh.pickX = -1; sh.pickDir = 1; }
+    if (keys['arrowleft'] || keys['a']) sh.pickX = clamp(sh.pickX - 0.035, -1, 1);
+    if (keys['arrowright'] || keys['d']) sh.pickX = clamp(sh.pickX + 0.035, -1, 1);
+  } else if (sh.phase === 'aim'){
+    sh.aim += sh.aimDir / (45 - 12 * sh.roundD);
     if (sh.aim > 1){ sh.aim = 1; sh.aimDir = -1; }
     if (sh.aim < -1){ sh.aim = -1; sh.aimDir = 1; }
-  } else if (sh.phase === 'power'){
-    sh.ang += sh.dir * sh.spot.gspd;
+  } else if (sh.phase === 'angle' || sh.phase === 'power'){
+    const spd = 0.098 + 0.05 * sh.roundD;
+    sh.ang += sh.dir * spd;
     if (sh.ang > G_MAX){ sh.ang = G_MAX; sh.dir = -1; }
     if (sh.ang < G_MIN){ sh.ang = G_MIN; sh.dir = 1; }
   } else if (sh.phase === 'flight' || sh.phase === 'botfly'){
@@ -920,24 +955,48 @@ function drawShoot(){
   }
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffd24a'; ctx.font = 'bold 22px Trebuchet MS';
-  ctx.fillText(sh.spot.name + ' \u2014 ' + sh.spot.pts + ' PTS', 500, 100);
+  ctx.fillText(sh.round ? sh.round.name + ' \u2014 ' + sh.round.pts + ' PTS' : 'CHOOSE A SPOT', 500, 100);
   const humanTurn = sh.current.human;
-  if (sh.phase === 'aim'){
+  const sx = sh.roundX === null ? 500 + sh.pickX * 380 : sh.roundX;
+  const w = sh.round ? hWin() : null;
+  if (sh.phase === 'pick'){
+    ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(120, 470); ctx.lineTo(880, 470); ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.25)'; ctx.lineWidth = 2;
+    for (let i = 0; i <= 8; i++){ const x = 120 + i * 95; ctx.beginPath(); ctx.moveTo(x, 463); ctx.lineTo(x, 477); ctx.stroke(); }
+    const mx = 500 + sh.pickX * 380;
+    ctx.fillStyle = '#f5a742';
+    ctx.beginPath(); ctx.moveTo(mx, 452); ctx.lineTo(mx - 10, 438); ctx.lineTo(mx + 10, 438); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = 'bold 16px Trebuchet MS'; ctx.textAlign = 'center';
+    ctx.fillText('\u2190 \u2192 CHOOSE YOUR SPOT (' + Math.round(Math.abs(sh.pickX) * 47) + ' ft) \u2014 CLICK or SPACE to lock', 500, 424);
+    drawPlayerShoot(sx, 520, 1.6);
+    drawBallAt(sx, 462, 15);
+  } else if (sh.phase === 'aim'){
     ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.moveTo(405, 348); ctx.lineTo(595, 348); ctx.stroke();
+    ctx.fillStyle = 'rgba(76,224,90,.45)';
+    ctx.fillRect(500 - w.aim * 88, 344, w.aim * 176, 8);
+    ctx.fillStyle = 'rgba(214,255,217,.95)';
+    ctx.fillRect(500 - w.aimSw * 88, 344, w.aimSw * 176, 8);
     const mx = 500 + sh.aim * 88;
     ctx.fillStyle = '#f5a742';
     ctx.beginPath(); ctx.moveTo(mx - 9, 356); ctx.lineTo(mx + 9, 356); ctx.lineTo(mx, 341); ctx.closePath(); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = 'bold 16px Trebuchet MS';
     ctx.fillText('YOU \u2014 CLICK or SPACE to lock AIM', 500, 390);
-    drawPlayerShoot(500, 520, 1.6);
-    drawBallAt(500, 462, 15);
+    drawPlayerShoot(sx, 520, 1.6);
+    drawBallAt(sx, 462, 15);
+  } else if (sh.phase === 'angle'){
+    drawGauge(830, 375, 80, (sh.ang - G_MIN)/(G_MAX-G_MIN), true, w.anT - w.an, w.anT + w.an, w.anT - w.anSw, w.anT + w.anSw);
+    ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = 'bold 16px Trebuchet MS'; ctx.textAlign = 'center';
+    ctx.fillText('YOU \u2014 CLICK or SPACE to lock ANGLE', 830, 495);
+    drawPlayerShoot(sx, 520, 1.6);
+    drawBallAt(sx, 462, 15);
   } else if (sh.phase === 'power'){
-    drawGauge(170, 375, 80, (sh.ang - G_MIN)/(G_MAX-G_MIN), true);
+    drawGauge(170, 375, 80, (sh.ang - G_MIN)/(G_MAX-G_MIN), true, w.pwT - w.pw, w.pwT + w.pw, w.pwT - w.pwSw, w.pwT + w.pwSw);
     ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.font = 'bold 16px Trebuchet MS'; ctx.textAlign = 'center';
     ctx.fillText('YOU \u2014 CLICK or SPACE to lock POWER', 170, 495);
-    drawPlayerShoot(500, 520, 1.6);
-    drawBallAt(500, 462, 15);
+    drawPlayerShoot(sx, 520, 1.6);
+    drawBallAt(sx, 462, 15);
   } else if (sh.phase === 'botfly'){
     ctx.fillStyle = 'rgba(8,13,24,.85)';
     roundRect(330, 430, 340, 40, 10); ctx.fill();
@@ -945,23 +1004,33 @@ function drawShoot(){
     ctx.fillText(sh.current.name + ' SHOOTS...', 500, 456);
     drawBallAt(sh.bx, sh.by, BALL_R * sh.sc, (sh.t || 0) * 0.22);
   } else {
-    if (humanTurn) drawGauge(170, 375, 80, sh.power, false);
+    if (humanTurn && w){
+      drawGauge(830, 375, 80, sh.anglePow, false, w.anT - w.an, w.anT + w.an, w.anT - w.anSw, w.anT + w.anSw);
+      drawGauge(170, 375, 80, sh.power, false, w.pwT - w.pw, w.pwT + w.pw, w.pwT - w.pwSw, w.pwT + w.pwSw);
+    }
     drawBallAt(sh.bx, sh.by, BALL_R * sh.sc, (sh.resT || sh.t || 0) * 0.22);
-    drawPlayerShoot(500, 520, 1.6);
+    drawPlayerShoot(sx, 520, 1.6);
   }
   ctx.textAlign = 'left';
 }
 
-function drawGauge(cx, cy, r, val, active){
+function drawGauge(cx, cy, r, val, active, lo, hi, slo, shi){
   const aL = -Math.PI/2 - (G_MAX - G_MIN)/2, aR = -Math.PI/2 + (G_MAX - G_MIN)/2;
   ctx.save();
   ctx.fillStyle = 'rgba(8,13,24,.85)';
   ctx.beginPath(); ctx.arc(cx, cy, r + 10, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = '#2c3a4c'; ctx.lineWidth = r * 0.28;
   ctx.beginPath(); ctx.arc(cx, cy, r, aL, aR); ctx.stroke();
-  const zL = aL + (G_LO) * (aR - aL), zR = aL + (G_HI) * (aR - aL);
+  const l0 = lo === undefined ? G_LO : clamp(lo, 0, 1), h0 = hi === undefined ? G_HI : clamp(hi, 0, 1);
+  const zL = aL + l0 * (aR - aL), zR = aL + h0 * (aR - aL);
   ctx.strokeStyle = '#4ce05a';
   ctx.beginPath(); ctx.arc(cx, cy, r, zL, zR); ctx.stroke();
+  if (slo !== undefined){
+    const sL = aL + clamp(slo, 0, 1) * (aR - aL), sR = aL + clamp(shi, 0, 1) * (aR - aL);
+    ctx.strokeStyle = '#d6ffd9'; ctx.lineWidth = r * 0.09;
+    ctx.beginPath(); ctx.arc(cx, cy, r, sL, sR); ctx.stroke();
+    ctx.lineWidth = 2;
+  }
   ctx.strokeStyle = '#8fa0b5'; ctx.lineWidth = 2;
   for (let i = 0; i <= 8; i++){
     const a = aL + (i / 8) * (aR - aL);
