@@ -879,14 +879,6 @@ function drawPlayer(p){
   if (ball.holder === p || p.shooting) ctx.arc(f * 5, hy + 12, 3.5, 0, Math.PI*2);
   else ctx.arc(f * 5, hy + 11, 7, 0.25, Math.PI - 0.25);
   ctx.stroke();
-  if (!ball.holder && ball.launch && p.z > 20){
-    ctx.strokeStyle = p.skin; ctx.lineWidth = 7; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(f * 8, hy + 8);
-    ctx.quadraticCurveTo(f * 16, hy - 14, f * 22, hy - 30);
-    ctx.stroke();
-    ctx.fillStyle = p.skin;
-    ctx.beginPath(); ctx.arc(f * 22, hy - 30, 7, 0, Math.PI*2); ctx.fill();
-  }
   ctx.restore();
 }
 
