@@ -181,6 +181,7 @@ function launchBall(p, vx, vz){
   ball.z = 44 + p.z + 22;
   ball.vx = vx; ball.vz = vz;
   ball.noHit = 6;
+  ball.blocked = false;
   ball.launch = { x: ball.x, shooter: p };
   p.shooting = false;
   beep(300, 0.06, 'triangle');
@@ -192,6 +193,7 @@ function tryDunk(p){
     ball.holder = null; p.shooting = false;
     ball.made = 1; ball.madeT = 0; ball.netAnim = 1; ball.netRim = rim;
     ball.x = rim.x; ball.z = rimZ(rim); ball.vx = 0; ball.vz = -4;
+    ball.blocked = false;
     ball.launch = { x: p.x, shooter: p };
     score(rim);
     announce(['SLAM DUNK!', 'BOOMSHAKALAKA!', 'JAM!'][ (Math.random()*3)|0 ]);
@@ -420,7 +422,7 @@ function updateBall(){
 
   for (const rim of [rimL, rimR]){
     const rz = rimZ(rim);
-    if (prevZ > rz && ball.z <= rz && ball.vz < 0 && Math.abs(ball.x - rim.x) < RIM_RX - 3){
+    if (!ball.blocked && prevZ > rz && ball.z <= rz && ball.vz < 0 && Math.abs(ball.x - rim.x) < RIM_RX - 3){
       ball.made = 1; ball.madeT = 0; ball.netAnim = 1; ball.netRim = rim;
       ball.vx = 0; ball.vz = -3;
       score(rim);
@@ -468,6 +470,7 @@ function updateBall(){
         ball.x = hx + nx * (rr + 2) + side * 4;
         ball.z = Math.max(hz + nz * (rr + 2), 6);
         if (ball.launch && p !== ball.launch.shooter){
+          ball.blocked = true;
           pop('BLOCKED!', p.x, FLOOR - p.z - 110, '#ffd24a');
           announce(ball.launch.shooter === you ? 'YOU GOT REJECTED!' : 'YOU BLOCKED HIM!');
           beep(120, 0.12, 'square');
