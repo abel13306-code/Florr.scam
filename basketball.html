@@ -105,12 +105,12 @@ let onFireYou = false, onFireCpu = false, streakY = 0, streakC = 0;
 let ann = null;
 let high = +(localStorage.getItem('hoops_high') || 0);
 
-function mkPlayer(c1, c2, skin, name, attack){
+function mkPlayer(c1, c2, skin, name, attack, star, shoes){
   return { x:0, z:0, vz:0, vx:0, c1, c2, skin, name, attack, stealCd:0, shooting:false,
-           holdT:0, chargeT:0, runPhase:0, face:1 };
+           holdT:0, chargeT:0, runPhase:0, face:1, star, shoes };
 }
-const you = mkPlayer('#2f6df6', '#8db8ff', '#f0c088', 'YOU', rimR);
-const cpu = mkPlayer('#d84343', '#ff9d8f', '#c98850', 'CPU', rimL);
+const you = mkPlayer('#2f6df6', '#8db8ff', '#f0c088', 'YOU', rimR, 'lebron', ['#ff4757', '#ffd32a']);
+const cpu = mkPlayer('#d84343', '#ff9d8f', '#c98850', 'CPU', rimL, 'mj', ['#18dcff', '#7d5fff']);
 
 const ball = { x:0, z:0, vx:0, vz:0, spin:0, holder:null, made:0, madeT:0, netAnim:0, netRim:null,
                noHit:0, launch:null };
@@ -859,18 +859,24 @@ function drawPlayer(p){
   ctx.save();
   ctx.translate(p.x, py);
   if (fire) drawFlames(0, -46, true);
-  ctx.fillStyle = '#232b36';
-  ctx.beginPath(); ctx.ellipse(-9 + run * 4, -4, 9, 5, 0, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(9 - run * 4, -4, 9, 5, 0, 0, Math.PI*2); ctx.fill();
+  drawShoe(-9 + run * 4, -3, p.shoes[0], p.shoes[1]);
+  drawShoe(9 - run * 4, -3, p.shoes[1], p.shoes[0]);
   const hy = -34;
   const g = ctx.createRadialGradient(-7, hy - 9, 5, 0, hy, HEAD_R + 2);
   g.addColorStop(0, '#fff0dd'); g.addColorStop(1, p.skin);
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(0, hy, HEAD_R, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.fillStyle = p.c1;
-  ctx.beginPath(); ctx.arc(0, hy - 10, HEAD_R, Math.PI*1.12, Math.PI*1.88); ctx.lineTo(0, hy - 4);
-  ctx.closePath(); ctx.fill();
+  if (p.star !== 'mj'){
+    ctx.fillStyle = p.star === 'lebron' ? '#141414' : p.c1;
+    ctx.beginPath(); ctx.arc(0, hy - 10, HEAD_R, Math.PI*1.12, Math.PI*1.88); ctx.lineTo(0, hy - 4);
+    ctx.closePath(); ctx.fill();
+  }
+  if (p.star === 'lebron'){
+    ctx.fillStyle = '#111';
+    ctx.fillRect(-HEAD_R - 1, hy - 16, HEAD_R * 2 + 2, 6.5);
+  }
+  ctx.fillStyle = '#fff';
   ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.arc(f * 5 - 7, hy + 2, 5.2, 0, Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.arc(f * 5 + 7, hy + 2, 5.2, 0, Math.PI*2); ctx.fill();
@@ -882,6 +888,40 @@ function drawPlayer(p){
   if (ball.holder === p || p.shooting) ctx.arc(f * 5, hy + 12, 3.5, 0, Math.PI*2);
   else ctx.arc(f * 5, hy + 11, 7, 0.25, Math.PI - 0.25);
   ctx.stroke();
+  drawStarBeard(p.star, hy);
+  ctx.restore();
+}
+
+function drawStarBeard(star, hy){
+  if (star === 'lebron'){
+    ctx.strokeStyle = '#181818'; ctx.lineCap = 'round';
+    ctx.lineWidth = 7;
+    ctx.beginPath(); ctx.arc(0, hy + 5, 17, Math.PI*0.18, Math.PI*0.82); ctx.stroke();
+    ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.arc(0, hy + 10, 7, Math.PI*0.1, Math.PI*0.9); ctx.stroke();
+  } else if (star === 'mj'){
+    ctx.strokeStyle = '#181818'; ctx.lineCap = 'round'; ctx.lineWidth = 4;
+    ctx.beginPath(); ctx.moveTo(-7, hy + 8); ctx.quadraticCurveTo(0, hy + 5, 7, hy + 8); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, hy + 13, 9, Math.PI*0.12, Math.PI*0.88); ctx.stroke();
+  }
+  ctx.strokeStyle = '#141414'; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(-12, hy - 7); ctx.lineTo(-3, hy - 8); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(3, hy - 8); ctx.lineTo(12, hy - 7); ctx.stroke();
+}
+
+function drawShoe(x, y, cA, cB){
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.fillStyle = '#f5f5f5';
+  roundRect(-12, 1, 24, 6, 3); ctx.fill();
+  const g = ctx.createLinearGradient(-12, -7, 12, 3);
+  g.addColorStop(0, cA); g.addColorStop(1, cB);
+  ctx.fillStyle = g;
+  roundRect(-12, -7, 24, 9, 4.5); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 2.2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-9, 0); ctx.quadraticCurveTo(0, -6, 10, -3); ctx.stroke();
+  ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(2, -5); ctx.lineTo(9, -3); ctx.moveTo(4, -3); ctx.lineTo(10, -1); ctx.stroke();
   ctx.restore();
 }
 
@@ -1067,24 +1107,36 @@ function drawPlayerShoot(x, y, s){
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
-  ctx.fillStyle = '#232b36';
-  ctx.beginPath(); ctx.ellipse(-13, 8, 13, 6, 0, 0, Math.PI*2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(13, 8, 13, 6, 0, 0, Math.PI*2); ctx.fill();
+  drawShoe(-13, 6, you.shoes[0], you.shoes[1]);
+  drawShoe(13, 6, you.shoes[1], you.shoes[0]);
   const g = ctx.createRadialGradient(-10, -14, 6, 0, 0, 40);
   g.addColorStop(0, '#fff0dd'); g.addColorStop(1, you.skin);
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2.5; ctx.stroke();
-  ctx.fillStyle = you.c1;
-  ctx.beginPath(); ctx.arc(0, -14, 34, Math.PI*1.12, Math.PI*1.88); ctx.lineTo(0, -7);
-  ctx.closePath(); ctx.fill();
+  if (you.star !== 'mj'){
+    ctx.fillStyle = you.star === 'lebron' ? '#141414' : you.c1;
+    ctx.beginPath(); ctx.arc(0, -14, 34, Math.PI*1.12, Math.PI*1.88); ctx.lineTo(0, -7);
+    ctx.closePath(); ctx.fill();
+  }
+  if (you.star === 'lebron'){
+    ctx.fillStyle = '#111';
+    ctx.fillRect(-35, -26, 70, 9);
+  }
   ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.arc(-10, 4, 7.5, 0, Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.arc(10, 4, 7.5, 0, Math.PI*2); ctx.fill();
   ctx.fillStyle = '#1c242e';
   ctx.beginPath(); ctx.arc(-10, 4, 3.4, 0, Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.arc(10, 4, 3.4, 0, Math.PI*2); ctx.fill();
-  ctx.strokeStyle = '#1c242e'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+  ctx.strokeStyle = '#141414'; ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(-20, -8); ctx.lineTo(-6, -9); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(6, -9); ctx.lineTo(20, -8); ctx.stroke();
+  ctx.strokeStyle = '#181818'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(0, 6, 24, Math.PI*0.18, Math.PI*0.82); ctx.stroke();
+  ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(0, 13, 10, Math.PI*0.1, Math.PI*0.9); ctx.stroke();
+  ctx.strokeStyle = '#1c242e'; ctx.lineWidth = 3;
   ctx.beginPath(); ctx.arc(0, 18, 9, 0.3, Math.PI - 0.3); ctx.stroke();
   ctx.restore();
 }
