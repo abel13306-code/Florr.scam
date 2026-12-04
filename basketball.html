@@ -462,16 +462,17 @@ function updateBall(){
         const nx = dx / dd, nz = dz / dd;
         const dot = ball.vx * nx + ball.vz * nz;
         if (dot < 0){ ball.vx -= 1.6 * dot * nx; ball.vz -= 1.6 * dot * nz; }
-        ball.vx = ball.vx * 0.55 + nx * 4.5;
-        ball.vz = ball.vz * 0.55 + 2.5;
-        ball.x = hx + nx * (rr + 2);
+        const side = Math.abs(dx) > 2 ? Math.sign(dx) : (Math.random() < 0.5 ? -1 : 1);
+        ball.vx = ball.vx * 0.55 + nx * 3 + side * 3.5;
+        ball.vz = ball.vz * 0.55 + (air ? 2.5 : 1.2);
+        ball.x = hx + nx * (rr + 2) + side * 4;
         ball.z = Math.max(hz + nz * (rr + 2), 6);
         if (ball.launch && p !== ball.launch.shooter){
           pop('BLOCKED!', p.x, FLOOR - p.z - 110, '#ffd24a');
           announce(ball.launch.shooter === you ? 'YOU GOT REJECTED!' : 'YOU BLOCKED HIM!');
           beep(120, 0.12, 'square');
         }
-        ball.noHit = 12;
+        ball.noHit = 16;
         break;
       }
     }
