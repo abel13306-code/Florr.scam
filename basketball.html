@@ -180,7 +180,7 @@ function launchBall(p, vx, vz){
   ball.x = p.x + p.face * 20;
   ball.z = 44 + p.z + 22;
   ball.vx = vx; ball.vz = vz;
-  ball.noHit = 18;
+  ball.noHit = 6;
   ball.launch = { x: ball.x, shooter: p };
   p.shooting = false;
   beep(300, 0.06, 'triangle');
@@ -452,20 +452,26 @@ function updateBall(){
     }
   }
 
-  if (ball.noHit <= 0 && ball.z < 220){
+  if (ball.noHit <= 0 && ball.z < 230){
     for (const p of [you, cpu]){
-      const dx = ball.x - p.x, dz = ball.z - (34 + p.z);
-      if (Math.abs(dx) < 26 && Math.abs(dz) < 44){
-        const away = dx === 0 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(dx);
-        ball.vx = away * (Math.abs(ball.vx) * 0.5 + 3.5);
-        ball.vz = Math.max(ball.vz, 5);
-        ball.x = p.x + away * 28;
+      const air = p.z > 20;
+      const hx = p.x + (air ? p.face * 22 : 0), hz = 34 + p.z + (air ? 30 : 0);
+      const dx = ball.x - hx, dz = ball.z - hz;
+      const dd = Math.hypot(dx, dz), rr = BALL_R + (air ? 30 : HEAD_R);
+      if (dd < rr && dd > 0.01){
+        const nx = dx / dd, nz = dz / dd;
+        const dot = ball.vx * nx + ball.vz * nz;
+        if (dot < 0){ ball.vx -= 1.6 * dot * nx; ball.vz -= 1.6 * dot * nz; }
+        ball.vx = ball.vx * 0.55 + nx * 4.5;
+        ball.vz = ball.vz * 0.55 + 2.5;
+        ball.x = hx + nx * (rr + 2);
+        ball.z = Math.max(hz + nz * (rr + 2), 6);
         if (ball.launch && p !== ball.launch.shooter){
-          pop('BLOCKED!', p.x, FLOOR - p.z - 95, '#ffd24a');
+          pop('BLOCKED!', p.x, FLOOR - p.z - 110, '#ffd24a');
           announce(ball.launch.shooter === you ? 'YOU GOT REJECTED!' : 'YOU BLOCKED HIM!');
           beep(120, 0.12, 'square');
         }
-        ball.noHit = 14;
+        ball.noHit = 12;
         break;
       }
     }
@@ -872,6 +878,14 @@ function drawPlayer(p){
   if (ball.holder === p || p.shooting) ctx.arc(f * 5, hy + 12, 3.5, 0, Math.PI*2);
   else ctx.arc(f * 5, hy + 11, 7, 0.25, Math.PI - 0.25);
   ctx.stroke();
+  if (!ball.holder && ball.launch && p.z > 20){
+    ctx.strokeStyle = p.skin; ctx.lineWidth = 7; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(f * 8, hy + 8);
+    ctx.quadraticCurveTo(f * 16, hy - 14, f * 22, hy - 30);
+    ctx.stroke();
+    ctx.fillStyle = p.skin;
+    ctx.beginPath(); ctx.arc(f * 22, hy - 30, 7, 0, Math.PI*2); ctx.fill();
+  }
   ctx.restore();
 }
 
