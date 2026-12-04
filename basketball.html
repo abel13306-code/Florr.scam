@@ -353,6 +353,7 @@ function moveCpu(){
       pop('STEAL!', cpu.x, FLOOR - cpu.z - 90, '#ff8d7d'); beep(200, 0.1, 'square');
     }
     if (you.shooting && Math.abs(you.x - cpu.x) < 70 && cpu.z === 0 && Math.random() < dcfg.jumpCh * 1.6) cpu.vz = JUMP_V;
+    if (ball.launch && ball.launch.shooter === you && ball.z > 60 && ball.z < 220 && Math.abs(ball.x - cpu.x) < 60 && cpu.z === 0 && Math.random() < dcfg.jumpCh) cpu.vz = JUMP_V;
   } else {
     const tx = clamp(ball.x + ball.vx * 10, HEAD_R + 12, W - HEAD_R - 12);
     const dx = tx - cpu.x;
@@ -451,16 +452,18 @@ function updateBall(){
     }
   }
 
-  if (ball.noHit <= 0 && ball.z < 110){
+  if (ball.noHit <= 0 && ball.z < 220){
     for (const p of [you, cpu]){
       const dx = ball.x - p.x, dz = ball.z - (34 + p.z);
-      if (Math.abs(dx) < 26 && Math.abs(dz) < 40){
+      if (Math.abs(dx) < 26 && Math.abs(dz) < 44){
         const away = dx === 0 ? (Math.random() < 0.5 ? -1 : 1) : Math.sign(dx);
         ball.vx = away * (Math.abs(ball.vx) * 0.5 + 3.5);
         ball.vz = Math.max(ball.vz, 5);
         ball.x = p.x + away * 28;
         if (ball.launch && p !== ball.launch.shooter){
-          pop('BLOCKED!', p.x, FLOOR - p.z - 95, '#ffd24a'); beep(120, 0.12, 'square');
+          pop('BLOCKED!', p.x, FLOOR - p.z - 95, '#ffd24a');
+          announce(ball.launch.shooter === you ? 'YOU GOT REJECTED!' : 'YOU BLOCKED HIM!');
+          beep(120, 0.12, 'square');
         }
         ball.noHit = 14;
         break;
