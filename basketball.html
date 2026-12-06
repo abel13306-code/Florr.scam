@@ -273,7 +273,7 @@ function giveBall(p){
   ball.holder = p; ball.made = 0;
   ball.x = p.x + p.face * 20; ball.z = 44 + p.z;
   ball.vx = 0; ball.vz = 0; ball.launch = null;
-  ball.blocked = false; ball.award = null;
+  ball.blocked = false; ball.award = null; ball.lastTouch = null;
   shotClock = SHOT_CLOCK;
 }
 
@@ -298,8 +298,9 @@ function launchBall(p, vx, vz){
   ball.x = p.x + p.face * 20;
   ball.z = 44 + p.z + 22;
   ball.vx = vx; ball.vz = vz;
-  ball.noHit = 6;
+  ball.noHit = 10;
   ball.blocked = false;
+  ball.lastTouch = p;
   ball.launch = { x: ball.x, shooter: p };
   p.shooting = false;
   beep(300, 0.06, 'triangle');
@@ -599,29 +600,38 @@ function updateBall(){
     }
   }
 
-  if (ball.noHit <= 0 && ball.z < 230){
+  if (ball.z < 230){
+    const segDx = ball.x - prevX, segDz = ball.z - prevZ;
     for (const p of [you, cpu]){
+      if (ball.noHit > 0 && p === ball.lastTouch) continue;
       const air = p.z > 20;
       const hx = p.x + (air ? p.face * 22 : 0), hz = 34 + p.z + (air ? 30 : 0);
-      const dx = ball.x - hx, dz = ball.z - hz;
-      const dd = Math.hypot(dx, dz), rr = BALL_R + (air ? 30 : HEAD_R);
-      if (dd < rr && dd > 0.01){
+      const L2 = segDx * segDx + segDz * segDz;
+      let t = L2 > 0 ? ((hx - prevX) * segDx + (hz - prevZ) * segDz) / L2 : 0;
+      t = Math.max(0, Math.min(1, t));
+      const cx = prevX + segDx * t, cz = prevZ + segDz * t;
+      let dx = cx - hx, dz = cz - hz;
+      let dd = Math.hypot(dx, dz);
+      const rr = BALL_R + (air ? 30 : HEAD_R);
+      if (dd < rr){
+        if (dd < 0.01){ dx = 0.01; dz = 0; dd = 0.01; }
         const nx = dx / dd, nz = dz / dd;
         const dot = ball.vx * nx + ball.vz * nz;
         if (dot < 0){ ball.vx -= 1.6 * dot * nx; ball.vz -= 1.6 * dot * nz; }
         const side = Math.abs(dx) > 2 ? Math.sign(dx) : (Math.random() < 0.5 ? -1 : 1);
         ball.vx = ball.vx * 0.55 + nx * 3 + side * 3.5;
         ball.vz = ball.vz * 0.55 + (air ? 2.5 : 1.2);
-        ball.x = hx + nx * (rr + 2) + side * 4;
-        ball.z = Math.max(hz + nz * (rr + 2), 6);
-        if (ball.launch && p !== ball.launch.shooter){
+        ball.x = cx + nx * (rr + 2);
+        ball.z = Math.max(cz + nz * (rr + 2), 6);
+        if (ball.launch && p !== ball.launch.shooter && !ball.award){
           ball.blocked = true;
           ball.award = p; ball.awardT = 26;
           pop('BLOCKED!', p.x, FLOOR - p.z - 110, '#ffd24a');
           announce(ball.launch.shooter === you ? 'YOU GOT REJECTED!' : 'YOU BLOCKED HIM!');
           beep(120, 0.12, 'square');
         }
-        ball.noHit = 16;
+        ball.lastTouch = p;
+        ball.noHit = 14;
         break;
       }
     }
