@@ -155,7 +155,7 @@ const cpu = mkPlayer('#d84343', '#ff9d8f', '#c98850', 'CPU', rimL, 'mj', ['#18dc
 
 const DEFAULT_YOU = { name:'YOU', c1:'#2f6df6', c2:'#8db8ff', skin:'#f0c088', hair:'flat', band:'#141414', beard:'full',    hairC:'#141414', star:'LEBRON', num:23 };
 const DEFAULT_CPU = { name:'CPU', c1:'#d84343', c2:'#ff9d8f', skin:'#c98850', hair:'bald', band:false,    beard:'goatee', hairC:'#141414', star:'JORDAN', num:23 };
-const BOT_NAMES = ['JELLY MCBUCKETS','SWISHY McGOO','BIG RIG REYNOLDS','SIR DUNKALOT','TINY THOMPSON','DR. DISH','GRANDMA GERTIE','MOOSE MCGEE','WAFFLE WILLIAMS','CHUNKY CHARLES','FUNKY FRANKLIN','SNEAKER PETE','HOOPS HIGGINS','TRUCK TURNER','BUTTER BEAN BAILEY','SKY FUNK SHUFFLE'];
+const BOT_NAMES = ['JELLY MCBUCKETS','SWISHY McGOO','BIG RIG REYNOLDS','SIR DUNKALOT','TINY THOMPSON','DR. DISH','GRANDMA GERTIE','MOOSE MCGEE','WAFFLE WILLIAMS','CHUNKY CHARLES','FUNKY FRANKLIN','SNEAKER PETE','HOOPS HIGGINS','TRUCK TURNER','BUTTER BEAN BAILEY','SKY FUNK SHUFFLE','TURBO TUBBS','MILK CARTER','JUMBO JIMBO','SIR MISSES A LOT','GUMDROP GUS','LIGHTNING LARS','PIZZA PETRUZZI','ROCKET RANDY','TIPTOE TINA','BIRTHDAY BOY BILLY','DIZZY DONNIE','MR. BUTTERFINGERS','CAPTAIN AIRBALL','SOUP VERDUCCI','GRAND CANYON GARY','NOODLE NEWTON'];
 const TEAMS = [
   { name:'LAKERS',    c1:'#552583', c2:'#FDB927', skin:'#a06832', hair:'flat',   band:'#1a1a1a', beard:'full',    hairC:'#141414', star:'LEBRON',     num:23 },
   { name:'WARRIORS',  c1:'#1D428A', c2:'#FFC72C', skin:'#f0c088', hair:'short',  band:false,     beard:'stubble', hairC:'#4a3220', star:'CURRY',      num:30 },
@@ -300,6 +300,12 @@ function loose(x, z, vx, vz){
 
 function pop(txt, x, y, col){ pops.push({ txt, x, y, col: col || '#fff', t:0 }); }
 function announce(txt){ ann = { txt, t:0 }; }
+function pick(a){ return a[(Math.random() * a.length) | 0]; }
+function missAnnounce(s){
+  announce(s === you
+    ? pick(['OOF! SHOOT IT AGAIN!', 'THE RIM SAYS NO!', 'SO CLOSE... NOT!', 'SHAKE IT OFF!'])
+    : pick(['BRICK CITY!', 'THE RIM SAYS NO!', s.name + ' NEEDS PRACTICE!', s.name + ' IS COLD AS ICE!', 'BOOO! AIRBALL!', s.name + ' BUILT A HOUSE!']));
+}
 function pressure(p, d){ return Math.max(0, 1 - Math.abs(d.x - p.x) / 95); }
 
 function launchBall(p, vx, vz){
@@ -360,11 +366,11 @@ function score(rim){
   } else {
     scoreCpu += pts; streakC++;
     onFireYou = false;
-    if (streakC >= 3 && !onFireCpu){ onFireCpu = true; announce('CPU IS ON FIRE! 🔥'); beep(880,0.15,'sawtooth'); }
+    if (streakC >= 3 && !onFireCpu){ onFireCpu = true; announce(cpu.name + ' IS ON FIRE! 🔥'); beep(880,0.15,'sawtooth'); }
   }
   const col = shooter === you ? '#7ddc7d' : '#ff8d7d';
   pop((shooter === you ? you.name : cpu.name) + ' +' + pts, rim.x + (rim === rimR ? -70 : 70), rim.y - 55, col);
-  if (three) announce(shooter === you ? 'FROM DOWNTOWN!' : 'CPU FROM DOWNTOWN!');
+  if (three) announce(shooter === you ? 'FROM DOWNTOWN!' : cpu.name + ' FROM DOWNTOWN!');
   beep(660, 0.09, 'sine'); setTimeout(() => beep(880, 0.12, 'sine'), 90);
 }
 
@@ -453,7 +459,7 @@ function attemptSteal(){
   if (Math.random() < 0.4){
     giveBall(you);
     pop('STEAL!', you.x, FLOOR - you.z - 95, '#7ddc7d');
-    announce('NICE STEAL!');
+    announce(pick(['NICE STEAL!', 'STICKY FINGERS!', 'PICKED HIS POCKET!', 'THEFT OF THE CENTURY!']));
     beep(320, 0.1, 'square');
   } else {
     pop('MISSED STEAL', you.x, FLOOR - you.z - 95, '#ffb0a6');
@@ -520,7 +526,7 @@ function moveCpu(){
     else if (Math.abs(you.x - cpu.x) < 36 && you.z < 30 && cpu.z < 30 && Math.random() < dcfg.steal){
       cpu.stealCd = 90;
       giveBall(cpu);
-      pop('STEAL!', cpu.x, FLOOR - cpu.z - 90, '#ff8d7d'); beep(200, 0.1, 'square');
+      pop(cpu.name + ' STOLE IT!', cpu.x, FLOOR - cpu.z - 90, '#ff8d7d'); beep(200, 0.1, 'square');
     }
     if (you.shooting && Math.abs(you.x - cpu.x) < 55 && cpu.z === 0 && Math.random() < dcfg.jumpCh * 1.4) cpu.vz = JUMP_V;
     if (ball.launch && ball.launch.shooter === you && ball.z > 60 && ball.z < 220 && Math.abs(ball.x - cpu.x) < 55 && cpu.z === 0 && Math.random() < dcfg.jumpCh) cpu.vz = JUMP_V;
@@ -657,7 +663,9 @@ function updateBall(){
           ball.blocked = true;
           ball.blockAdv = p; ball.blockAdvT = 90;
           pop('BLOCKED!', p.x, FLOOR - p.z - 110, '#ffd24a');
-          announce(ball.launch.shooter === you ? 'YOU GOT REJECTED!' : 'YOU BLOCKED HIM!');
+          announce(ball.launch.shooter === you
+            ? pick(['YOU GOT REJECTED!', 'DENIED AT THE RIM!', 'NOT TODAY!'])
+            : pick(['YOU BLOCKED HIM!', 'REJECTED AT THE DOOR!', 'NOT IN MY HOUSE!', 'GET THAT OUTTA HERE!']));
           beep(120, 0.12, 'square');
         }
         ball.lastTouch = p;
@@ -670,6 +678,10 @@ function updateBall(){
   if (ball.x < BALL_R + 10 || ball.x > W - BALL_R - 10){ ball.vx *= -0.72; ball.x = clamp(ball.x, BALL_R + 10, W - BALL_R - 10); }
   if (ball.z > FLOOR - CEIL){ ball.z = FLOOR - CEIL; ball.vz = -Math.abs(ball.vz) * 0.6; }
   if (ball.z < BALL_R){
+    if (ball.launch){
+      missAnnounce(ball.launch.shooter);
+      ball.launch = null;
+    }
     ball.z = BALL_R; ball.vz = -ball.vz * 0.62;
     ball.vx *= 0.92;
     if (Math.abs(ball.vz) < 1.6) ball.vz = 0;
