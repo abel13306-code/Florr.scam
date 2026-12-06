@@ -1076,9 +1076,9 @@ function defend(p, man, live){
   const gap = pdist(p, man);
   const far = gap > 400 ? 2.6 : gap > 220 ? 1.6 : 1;   // sprint back to your post if you got beaten
   moveToward(p, tx, tz, 2.85 * D().speed * far);   // defenders are quicker than off-ball movers so they can recover
-  if (pball.holder && pball.holder.team !== p.team && p.stealCd <= 0 && pdist(p, pball.holder) < 44 && Math.random() < D().steal * 1.6){
-    p.stealCd = 120;
-    if (Math.random() < 0.6){
+  if (pball.holder && pball.holder.team !== p.team && p.stealCd <= 0 && pdist(p, pball.holder) < 44 && Math.random() < D().steal * 0.9){
+    p.stealCd = 150;
+    if (Math.random() < 0.45){
       giveProBall(p);
       announce(pick([p.name + ' PICKED IT!', 'STEAL!', p.name + ' TOOK IT!']));
       beep(200, 0.1, 'square');
@@ -1104,12 +1104,14 @@ function cpuOffense(p){
   if (p.windup > 0) return;
   if (p.holdT > 0){   // bot holds the ball before shooting — no instant catch-and-shoot
     p.holdT--;
-    moveToward(p, hoop.x, hoop.z, 2.4 * D().speed);
+    const dH = Math.hypot(hoop.x - p.x, hoop.z - p.z);
+    if (dH > 240) moveToward(p, hoop.x + Math.sin(p.run * 0.05 + p.idx * 2) * 40, hoop.z, 2.4 * D().speed);
+    else moveToward(p, p.x + Math.sin(p.run * 0.08 + p.idx) * 14, p.z + Math.cos(p.run * 0.07) * 10, 1.2);
     return;
   }
   const tourP = (tour && tour.playing) ? 0.5 : 1;   // tournament bots shoot half as often
   if (d < 480 && press > 46 && Math.random() < (0.010 + D().accQ * 0.010) * tourP){ p.windup = 14; return; }
-  if (press < 42 && Math.random() < 0.06){ proPass(p); return; }
+  if (press < 46 && Math.random() < 0.06){ proPass(p); return; }
   let tx = hoop.x, tz = hoop.z;
   if (press < 70){ tx += rnd(130); tz += rnd(170); }
   moveToward(p, tx, tz, 2.55 * D().speed);
@@ -1290,8 +1292,8 @@ function proSpaceUp(){
 function proPassKey(){ if (pro && !pro.ft && pball.holder === pro.me) proPass(pro.me); }
 function proStealKey(){
   if (!pro || pro.ft) return;
-  if (pball.holder && pball.holder.team !== 'A' && pdist(pro.me, pball.holder) < 48){
-    if (Math.random() < 0.55){
+  if (pball.holder && pball.holder.team !== 'A' && pdist(pro.me, pball.holder) < 60){
+    if (Math.random() < 0.65){
       giveProBall(pro.me);
       announce(pick(['NICE STEAL!', 'STICKY FINGERS!', 'PICKED HIS POCKET!']));
       beep(320, 0.1, 'square');
@@ -1402,8 +1404,8 @@ function updatePBall(){
     freeze = 25; freezeMsg = other === 'A' ? 'YOUR BALL' : 'THEIR BALL';
     return;
   }
-  // loose catch
-  if (b.noCatch <= 0 && b.y < 85 && !pro.ft){
+  // loose catch (only truly loose balls — a pass or shot in flight is never "loose")
+  if ((b.ftag === 'loose' || !b.ftag) && b.noCatch <= 0 && b.y < 85 && !pro.ft){
     for (const p of pro.A.concat(pro.B)){
       if (p.cb > 0) continue;
       if (pdist(p, b) < 42){ giveProBall(p); break; }
