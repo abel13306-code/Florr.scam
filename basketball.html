@@ -958,6 +958,7 @@ function pS(z){ return P_FOC / (CAM_D + (PC_W - z)) * PZM; }
 function pX(x, z){ return W / 2 + (x - PC_L / 2) * pS(z); }
 function pY(y, z){ return HORY + (CAM_H - y) * pS(z); }
 function pdist(a, b){ return Math.hypot(a.x - b.x, a.z - b.z); }
+function segD2(px, pz, x1, z1, x2, z2){ const dx = x2 - x1, dz = z2 - z1; const L2 = dx * dx + dz * dz; let t = L2 > 0 ? ((px - x1) * dx + (pz - z1) * dz) / L2 : 0; t = Math.max(0, Math.min(1, t)); return Math.hypot(px - (x1 + dx * t), pz - (z1 + dz * t)); }
 function nearestOf(arr, x, z){ let b = arr[0], bd = 1e9; for (const p of arr){ const d = Math.hypot(p.x - x, p.z - z); if (d < bd){ bd = d; b = p; } } return b; }
 function nearestDist(p, arr){ let bd = 1e9; for (const q of arr){ if (q === p) continue; const d = pdist(p, q); if (d < bd) bd = d; } return bd; }
 function oppOf(team){ return team === 'A' ? pro.B : pro.A; }
@@ -1084,7 +1085,7 @@ function defend(p, man, live){
       beep(200, 0.1, 'square');
     }
   }
-  if ((man.windup > 0 || (pball.shooter === man && pball.ftag === 'shot')) && pdist(p, man) < 62 && p.y === 0 && Math.random() < 0.09) p.vy = 13;
+  if ((man.windup > 0 || (pball.shooter === man && pball.ftag === 'shot')) && pdist(p, man) < 56 && p.y === 0 && Math.random() < 0.055) p.vy = 12.5;
 }
 
 function offBall(p, hoop){
@@ -1312,7 +1313,7 @@ function updatePBall(){
     b.noCatch = 0;
     return;
   }
-  b.prevY = b.y;
+  b.prevY = b.y; b.prevX = b.x; b.prevZ = b.z;
   b.x += b.vx; b.y += b.vy; b.z += b.vz; b.vy -= P_G;
   b.spin += 0.25;
   if (b.ftag === 'shot') b.flyT++;
@@ -1324,11 +1325,13 @@ function updatePBall(){
   if (b.ftag === 'shot' && !pro.ft && !b.blocked && !inGoaltend && b.flyT >= 2){
     for (const p of pro.B.concat(pro.A)){
       if (p === b.shooter) continue;
-      if (p.y > 25 && Math.hypot(p.x - b.x, p.z - b.z) < 52 &&
-          (Math.abs((p.y + 92) - b.y) < 58 || Math.abs((p.y + 92) - b.prevY) < 58)){
+      const isMe = p === pro.me;
+      const bhr = isMe ? 66 : 46, bvr = isMe ? 72 : 54;
+      if (p.y > 25 && Math.hypot(p.x - b.x, p.z - b.z) < bhr &&
+          (Math.abs((p.y + 92) - b.y) < bvr || Math.abs((p.y + 92) - b.prevY) < bvr)){
         b.blocked = true; b.ftag = 'loose';
         b.vx = -b.vx * 0.5 + rnd(4); b.vz += rnd(4); b.vy = Math.abs(b.vy) * 0.4 + 3;
-        b.noCatch = 10; b.lastTeam = p.team;
+        b.noCatch = p.team === 'A' ? 6 : 10; b.lastTeam = p.team;
         pop('BLOCKED!', W / 2, 265, '#ffd24a');
         announce(b.shooter.team === 'A' ? pick(['YOU GOT REJECTED!', 'DENIED AT THE RIM!']) : pick(['YOU BLOCKED HIM!', 'NOT IN MY HOUSE!', 'GET THAT OUTTA HERE!']));
         beep(120, 0.12, 'square');
@@ -1355,7 +1358,7 @@ function updatePBall(){
   for (const rim of [HOP_L, HOP_R]){
     const bx = rim.x < PC_L / 2 ? 55 : PC_L - 55;
     if (Math.abs(b.z - rim.z) < 95 && b.y > 285 && b.y < 395 && Math.abs(b.x - bx) < 15 && Math.abs(b.vx) > 1){
-      b.x = bx + (rim.x < PC_L / 2 ? 16 : -16); b.vx = -b.vx * 0.6; beep(140, 0.06, 'square');
+      b.x = bx + (rim.x < PC_L / 2 ? 16 : -16); b.vx = -b.vx * 0.6; if (b.ftag === 'shot') b.ftag = 'loose'; beep(140, 0.06, 'square');
     }
     const dy = b.y - RIM_H, dxy = Math.hypot(b.x - rim.x, b.z - rim.z);
     if (Math.abs(dy) < 14 && dxy > 1 && b.noRim <= 0 && Math.abs(dxy - 30) < 12){
@@ -1364,7 +1367,7 @@ function updatePBall(){
       b.vx = b.vx * 0.5 + nx * 3 * out; b.vz = b.vz * 0.5 + nz * 3 * out;
       b.vy = Math.abs(b.vy) * 0.45 + 2;
       b.y = RIM_H + (dy >= 0 ? 12 : -12);
-      b.noRim = 8; beep(180, 0.06, 'square');
+      b.noRim = 8; if (b.ftag === 'shot') b.ftag = 'loose'; beep(180, 0.06, 'square');
     }
     if (!b.blocked && b.prevY > RIM_H && b.y <= RIM_H && b.vy < 0 && dxy < 22){
       scorePro(rim, b.shooter, b.shot3);
@@ -1380,8 +1383,10 @@ function updatePBall(){
     if (b.passTo && pdist(b.passTo, b) < 55 && b.y < 95){ giveProBall(b.passTo); return; }
     const interceptors = oppOf(b.lastTeam);
     for (const p of interceptors){
-      if (pdist(p, b) < 30 && b.y < 90 && Math.random() < 0.35){
-        giveProBall(p); announce(pick(['INTERCEPTED!', 'PICKED OFF!']));
+      const isMe = p === pro.me;
+      const R = isMe ? 46 : 30, SR = isMe ? 32 : 20, CH = isMe ? 0.6 : 0.35, YG = isMe ? 132 : 95;
+      if (b.y < YG && (pdist(p, b) < R || segD2(p.x, p.z, b.prevX, b.prevZ, b.x, b.z) < SR) && Math.random() < CH){
+        giveProBall(p); announce(pick(['INTERCEPTED!', 'PICKED OFF!', isMe ? 'YOU JUMPED THE LANE!' : 'PICKED OFF!']));
         return;
       }
     }
@@ -1407,8 +1412,9 @@ function updatePBall(){
   // loose catch (only truly loose balls — a pass or shot in flight is never "loose")
   if ((b.ftag === 'loose' || !b.ftag) && b.noCatch <= 0 && b.y < 85 && !pro.ft){
     for (const p of pro.A.concat(pro.B)){
-      if (p.cb > 0) continue;
-      if (pdist(p, b) < 42){ giveProBall(p); break; }
+      const isMe = p === pro.me;
+      const R = isMe ? 56 : 42;
+      if (pdist(p, b) < R || segD2(p.x, p.z, b.prevX, b.prevZ, b.x, b.z) < (isMe ? 32 : 22)){ giveProBall(p); break; }
     }
   }
 }
