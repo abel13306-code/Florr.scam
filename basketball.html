@@ -478,7 +478,7 @@ function moveCpu(){
       let tx = cpu.attack.x;
       if (press > 0.35) tx = cpu.x + (cpu.x < you.x ? -1 : 1) * 110;
       if (press < 0.4 || Math.random() < 0.004){
-        cpu.shooting = true; cpu.vz = SHOT_V; cpu.holdT = dcfg.holdMin + ((Math.random()*dcfg.holdVar)|0); cpu.chargeT = 0;
+        cpu.shooting = true; cpu.vz = SHOT_V; cpu.holdT = 16 + ((Math.random() * 8) | 0); cpu.chargeT = 0;
       }
       const dx = tx - cpu.x;
       if (Math.abs(dx) > 8){
@@ -661,7 +661,7 @@ function updateBall(){
     ball.blockAdvT--;
     if (ball.blockAdvT <= 0) ball.blockAdv = null;
   }
-  if (ball.z < 90){
+  if (ball.z < 90 && ball.noHit <= 0){
     let taker = null;
     // the blocker has the best chance to run down his own block
     if (ball.blockAdv && Math.abs(ball.blockAdv.x - ball.x) < 85 && ball.blockAdv.z < 80) taker = ball.blockAdv;
