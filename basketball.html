@@ -587,6 +587,14 @@ function updateBall(){
       score(rim);
       return;
     }
+    // a blocked ball can never go in: rattle off the rim instead of ghosting through
+    if (ball.blocked && prevZ > rz && ball.z <= rz && ball.vz < 0 && Math.abs(ball.x - rim.x) < RIM_RX - 2){
+      ball.z = rz + 2;
+      ball.vz = Math.abs(ball.vz) * 0.5 + 2;
+      ball.vx = ball.vx * 0.35 + (Math.random() < 0.5 ? -1 : 1) * (2 + Math.random() * 3);
+      pop('NO GOOD!', rim.x, rz - 40, '#ff8d7d');
+      beep(160, 0.08, 'square');
+    }
     for (const ex of [rim.x - RIM_RX, rim.x + RIM_RX]){
       const dx = ball.x - ex, dz = ball.z - rz;
       const dd = Math.hypot(dx, dz);
