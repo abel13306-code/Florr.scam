@@ -273,6 +273,7 @@ function giveBall(p){
   ball.holder = p; ball.made = 0;
   ball.x = p.x + p.face * 20; ball.z = 44 + p.z;
   ball.vx = 0; ball.vz = 0; ball.launch = null;
+  ball.blocked = false; ball.award = null;
   shotClock = SHOT_CLOCK;
 }
 
@@ -615,6 +616,7 @@ function updateBall(){
         ball.z = Math.max(hz + nz * (rr + 2), 6);
         if (ball.launch && p !== ball.launch.shooter){
           ball.blocked = true;
+          ball.award = p; ball.awardT = 26;
           pop('BLOCKED!', p.x, FLOOR - p.z - 110, '#ffd24a');
           announce(ball.launch.shooter === you ? 'YOU GOT REJECTED!' : 'YOU BLOCKED HIM!');
           beep(120, 0.12, 'square');
@@ -632,9 +634,21 @@ function updateBall(){
     ball.vx *= 0.92;
     if (Math.abs(ball.vz) < 1.6) ball.vz = 0;
   }
-  if (ball.z < 55){
-    const taker = Math.abs(you.x - ball.x) < 34 && you.z < 45 ? you :
-                  Math.abs(cpu.x - ball.x) < 34 && cpu.z < 45 ? cpu : null;
+  if (ball.award){
+    ball.awardT--;
+    if (ball.awardT <= 0){
+      const w = ball.award;
+      ball.award = null;
+      giveBall(w);
+      freeze = 22;
+      pop(w === you ? 'YOU WIN THE BALL!' : 'CPU WINS THE BALL!', w.x, FLOOR - 130, '#ffd24a');
+      beep(440, 0.1, 'sine');
+    }
+    return;
+  }
+  if (ball.z < 80){
+    const taker = Math.abs(you.x - ball.x) < 55 && you.z < 60 ? you :
+                  Math.abs(cpu.x - ball.x) < 55 && cpu.z < 60 ? cpu : null;
     if (taker) giveBall(taker);
   }
 }
