@@ -132,7 +132,7 @@ const DIFFS = {
   easy:   { label:'Easy',   speed:0.8,  steal:0.008, holdMin:42, holdVar:26, jumpCh:0.02, accQ:0.45, range:230 },
   normal: { label:'Normal', speed:1.0,  steal:0.016, holdMin:36, holdVar:20, jumpCh:0.05, accQ:0.7,  range:300 },
   hard:   { label:'Hard',   speed:1.15, steal:0.03,  holdMin:30, holdVar:16, jumpCh:0.09, accQ:0.85, range:360 },
-  devil:  { label:'Devil',  speed:1.32, steal:0.055, holdMin:24, holdVar:10, jumpCh:0.14, accQ:0.95, range:420 }
+  devil:  { label:'Devil',  speed:1.2,  steal:0.03,  holdMin:30, holdVar:16, jumpCh:0.08, accQ:0.8,  range:380 }
 };
 let difficulty = 'normal';
 const D = () => DIFFS[difficulty];
@@ -155,6 +155,7 @@ const cpu = mkPlayer('#d84343', '#ff9d8f', '#c98850', 'CPU', rimL, 'mj', ['#18dc
 
 const DEFAULT_YOU = { name:'YOU', c1:'#2f6df6', c2:'#8db8ff', skin:'#f0c088', hair:'flat', band:'#141414', beard:'full',    hairC:'#141414', star:'LEBRON', num:23 };
 const DEFAULT_CPU = { name:'CPU', c1:'#d84343', c2:'#ff9d8f', skin:'#c98850', hair:'bald', band:false,    beard:'goatee', hairC:'#141414', star:'JORDAN', num:23 };
+const BOT_NAMES = ['JELLY MCBUCKETS','SWISHY McGOO','BIG RIG REYNOLDS','SIR DUNKALOT','TINY THOMPSON','DR. DISH','GRANDMA GERTIE','MOOSE MCGEE','WAFFLE WILLIAMS','CHUNKY CHARLES','FUNKY FRANKLIN','SNEAKER PETE','HOOPS HIGGINS','TRUCK TURNER','BUTTER BEAN BAILEY','SKY FUNK SHUFFLE'];
 const TEAMS = [
   { name:'LAKERS',    c1:'#552583', c2:'#FDB927', skin:'#a06832', hair:'flat',   band:'#1a1a1a', beard:'full',    hairC:'#141414', star:'LEBRON',     num:23 },
   { name:'WARRIORS',  c1:'#1D428A', c2:'#FFC72C', skin:'#f0c088', hair:'short',  band:false,     beard:'stubble', hairC:'#4a3220', star:'CURRY',      num:30 },
@@ -250,7 +251,15 @@ function isFire(p){ return p === you ? onFireYou : onFireCpu; }
 
 function start(m){
   mode = m; state = S.PLAY;
-  if (!(m === 'match' && tour && tour.playing)) resetTeams();
+  if (!(m === 'match' && tour && tour.playing)){
+    resetTeams();
+    if (m === 'match'){
+      // a random NBA star shows up to guard you every game
+      const ti = 1 + ((Math.random() * (TEAMS.length - 1)) | 0);
+      applyTeam(cpu, TEAMS[ti]);
+      cpu.name = TEAMS[ti].star;
+    }
+  }
   timeLeft = m === 'match' ? MATCH_TIME : SHOOT_TIME;
   scoreYou = 0; scoreCpu = 0; streak = 0; pops = []; freeze = 0; freezeMsg = '';
   turboYou = 100; turboCpu = 100; shotClock = SHOT_CLOCK;
@@ -689,7 +698,7 @@ const REGIONS = [
   { name:'3 POINTER',  pts:3, mult:0.76 },
   { name:'HALF COURT', pts:4, mult:0.6 }
 ];
-const HSKILL = { easy:0.5, normal:0.68, hard:0.82, devil:0.93 };
+const HSKILL = { easy:0.5, normal:0.68, hard:0.82, devil:0.84 };
 let botCount = 1;
 
 function hRegion(d){
@@ -711,7 +720,8 @@ function hWin(){
 
 function shStart(){
   const players = [{ name:'YOU', human:true, letters:'' }];
-  for (let i = 0; i < botCount; i++) players.push({ name:'BOT ' + (i+1), letters:'' });
+  const pool = BOT_NAMES.slice();
+  for (let i = 0; i < botCount; i++) players.push({ name: pool.splice((Math.random() * pool.length) | 0, 1)[0], letters:'' });
   sh = { players, leader:0, attemptIdx:-1, matchN:-1, current:players[0], round:null, roundX:null, roundD:0, made:false, res:null,
          phase:'pick', pickX:0, pickDir:1, aim:0, aimDir:1, ang:G_MIN, dir:1, anglePow:0, power:0, t:0,
          bx:500, by:462, sc:1, vx:0, vy:0, g:0.55, T:38, done:false, resT:0, netT:0 };
