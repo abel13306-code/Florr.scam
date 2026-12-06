@@ -153,32 +153,32 @@ function mkPlayer(c1, c2, skin, name, attack, star, shoes){
 const you = mkPlayer('#2f6df6', '#8db8ff', '#f0c088', 'YOU', rimR, 'lebron', ['#ff4757', '#ffd32a']);
 const cpu = mkPlayer('#d84343', '#ff9d8f', '#c98850', 'CPU', rimL, 'mj', ['#18dcff', '#7d5fff']);
 
-const DEFAULT_YOU = { name:'YOU', c1:'#2f6df6', c2:'#8db8ff', skin:'#f0c088', bald:false, band:true,  beard:'full',    hairC:'#141414', star:'LEBRON' };
-const DEFAULT_CPU = { name:'CPU', c1:'#d84343', c2:'#ff9d8f', skin:'#c98850', bald:true,  band:false, beard:'goatee', hairC:'#141414', star:'JORDAN' };
+const DEFAULT_YOU = { name:'YOU', c1:'#2f6df6', c2:'#8db8ff', skin:'#f0c088', hair:'flat', band:'#141414', beard:'full',    hairC:'#141414', star:'LEBRON', num:23 };
+const DEFAULT_CPU = { name:'CPU', c1:'#d84343', c2:'#ff9d8f', skin:'#c98850', hair:'bald', band:false,    beard:'goatee', hairC:'#141414', star:'JORDAN', num:23 };
 const TEAMS = [
-  { name:'LAKERS',    c1:'#552583', c2:'#FDB927', skin:'#a06832', bald:false, band:true,  beard:'full',    hairC:'#141414', star:'LEBRON' },
-  { name:'WARRIORS',  c1:'#1D428A', c2:'#FFC72C', skin:'#f0c088', bald:false, band:false, beard:'stubble', hairC:'#4a3220', star:'CURRY' },
-  { name:'BULLS',     c1:'#CE1141', c2:'#111111', skin:'#c98850', bald:true,  band:false, beard:'goatee',  hairC:'#141414', star:'JORDAN' },
-  { name:'CELTICS',   c1:'#007A33', c2:'#FFFFFF', skin:'#e8b088', bald:false, band:false, beard:'full',    hairC:'#2a2118', star:'TATUM' },
-  { name:'BUCKS',     c1:'#00471B', c2:'#EEE1C6', skin:'#8a5a2a', bald:false, band:false, beard:'full',    hairC:'#181818', star:'GIANNIS' },
-  { name:'SUNS',      c1:'#1D1160', c2:'#E56020', skin:'#b07840', bald:false, band:false, beard:'goatee',  hairC:'#181818', star:'DURANT' },
-  { name:'HEAT',      c1:'#98002E', c2:'#F9A01B', skin:'#c98850', bald:false, band:false, beard:'full',    hairC:'#181818', star:'BUTLER' },
-  { name:'MAVERICKS', c1:'#00538C', c2:'#B8C4CA', skin:'#f0c088', bald:false, band:false, beard:'stubble', hairC:'#3a2a18', star:'DONCIC' },
-  { name:'NUGGETS',   c1:'#0E2240', c2:'#FEC524', skin:'#f0c088', bald:false, band:false, beard:'goatee',  hairC:'#3a2a18', star:'JOKIC' },
-  { name:'76ERS',     c1:'#006BB6', c2:'#ED174C', skin:'#a06832', bald:false, band:false, beard:'full',    hairC:'#141414', star:'EMBIID' },
-  { name:'KNICKS',    c1:'#006BB6', c2:'#F58426', skin:'#e8b088', bald:false, band:false, beard:'stubble', hairC:'#2a2118', star:'BRUNSON' },
-  { name:'GRIZZLIES', c1:'#5D76A9', c2:'#12173F', skin:'#8a5a2a', bald:false, band:true,  beard:'goatee',  hairC:'#181818', star:'MORANT' },
-  { name:'CAVALIERS', c1:'#860038', c2:'#FDBB30', skin:'#c98850', bald:false, band:false, beard:'stubble', hairC:'#181818', star:'MITCHELL' },
-  { name:'HAWKS',     c1:'#E03A3E', c2:'#C1D32F', skin:'#c98850', bald:false, band:false, beard:'full',    hairC:'#2a2118', star:'YOUNG' },
-  { name:'CLIPPERS',  c1:'#C8102E', c2:'#1D428A', skin:'#a06832', bald:false, band:false, beard:'goatee',  hairC:'#141414', star:'LEONARD' },
-  { name:'PELICANS',  c1:'#0C2340', c2:'#C8102E', skin:'#8a5a2a', bald:false, band:true,  beard:'full',    hairC:'#181818', star:'WILLIAMSON' }
+  { name:'LAKERS',    c1:'#552583', c2:'#FDB927', skin:'#a06832', hair:'flat',   band:'#1a1a1a', beard:'full',    hairC:'#141414', star:'LEBRON',     num:23 },
+  { name:'WARRIORS',  c1:'#1D428A', c2:'#FFC72C', skin:'#f0c088', hair:'short',  band:false,     beard:'stubble', hairC:'#4a3220', star:'CURRY',      num:30 },
+  { name:'BULLS',     c1:'#CE1141', c2:'#111111', skin:'#c98850', hair:'bald',   band:false,     beard:'goatee',  hairC:'#141414', star:'JORDAN',     num:23 },
+  { name:'CELTICS',   c1:'#007A33', c2:'#FFFFFF', skin:'#e8b088', hair:'curly',  band:false,     beard:'stubble', hairC:'#2a2118', star:'TATUM',      num:0 },
+  { name:'BUCKS',     c1:'#00471B', c2:'#EEE1C6', skin:'#8a5a2a', hair:'curly',  band:false,     beard:'full',    hairC:'#181818', star:'GIANNIS',    num:34 },
+  { name:'SUNS',      c1:'#1D1160', c2:'#E56020', skin:'#b07840', hair:'short',  band:false,     beard:'goatee',  hairC:'#181818', star:'DURANT',     num:35 },
+  { name:'HEAT',      c1:'#98002E', c2:'#F9A01B', skin:'#c98850', hair:'short',  band:false,     beard:'full',    hairC:'#181818', star:'BUTLER',     num:22 },
+  { name:'MAVERICKS', c1:'#00538C', c2:'#B8C4CA', skin:'#f0c088', hair:'short',  band:false,     beard:'full',    hairC:'#3a2a18', star:'DONCIC',     num:77 },
+  { name:'NUGGETS',   c1:'#0E2240', c2:'#FEC524', skin:'#f0c088', hair:'short',  band:false,     beard:'full',    hairC:'#3a2a18', star:'JOKIC',      num:15 },
+  { name:'76ERS',     c1:'#006BB6', c2:'#ED174C', skin:'#a06832', hair:'short',  band:false,     beard:'full',    hairC:'#141414', star:'EMBIID',     num:21 },
+  { name:'KNICKS',    c1:'#006BB6', c2:'#F58426', skin:'#e8b088', hair:'short',  band:false,     beard:'stubble', hairC:'#2a2118', star:'BRUNSON',    num:11 },
+  { name:'GRIZZLIES', c1:'#5D76A9', c2:'#12173F', skin:'#8a5a2a', hair:'braids', band:'#12173F', beard:'goatee',  hairC:'#181818', star:'MORANT',     num:12 },
+  { name:'CAVALIERS', c1:'#860038', c2:'#FDBB30', skin:'#c98850', hair:'short',  band:false,     beard:'stubble', hairC:'#181818', star:'MITCHELL',   num:45 },
+  { name:'HAWKS',     c1:'#E03A3E', c2:'#C1D32F', skin:'#c98850', hair:'short',  band:false,     beard:'full',    hairC:'#2a2118', star:'YOUNG',      num:11 },
+  { name:'CLIPPERS',  c1:'#C8102E', c2:'#1D428A', skin:'#a06832', hair:'braids', band:false,     beard:'goatee',  hairC:'#141414', star:'LEONARD',    num:2 },
+  { name:'PELICANS',  c1:'#0C2340', c2:'#C8102E', skin:'#8a5a2a', hair:'curly',  band:false,     beard:'stubble', hairC:'#181818', star:'WILLIAMSON', num:1 }
 ];
 const ROUND_NAMES = ['ROUND OF 16', 'QUARTERFINAL', 'SEMIFINAL', 'THE FINAL'];
 let tour = null;
 
 function applyTeam(p, t){
-  p.c1 = t.c1; p.c2 = t.c2; p.skin = t.skin; p.name = t.name; p.star = t.star;
-  p.bald = t.bald; p.band = t.band; p.beard = t.beard; p.hairC = t.hairC;
+  p.c1 = t.c1; p.c2 = t.c2; p.skin = t.skin; p.name = t.name; p.star = t.star; p.num = t.num;
+  p.hair = t.hair; p.band = t.band; p.beard = t.beard; p.hairC = t.hairC;
 }
 
 function resetTeams(){
@@ -1006,27 +1006,38 @@ function drawPlayer(p){
   drawShoe(-9 + run * 4, -3, p.shoes[0], p.shoes[1]);
   drawShoe(9 - run * 4, -3, p.shoes[1], p.shoes[0]);
   const hy = -34;
+  ctx.fillStyle = p.c1;
+  roundRect(-14, -20, 28, 22, 8); ctx.fill();
+  ctx.strokeStyle = p.c2; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(-14, -12); ctx.lineTo(14, -12); ctx.stroke();
+  ctx.fillStyle = p.c2; ctx.font = 'bold 10px Trebuchet MS'; ctx.textAlign = 'center';
+  ctx.fillText(p.num, 0, -4); ctx.textAlign = 'left';
+  ctx.fillStyle = p.skin;
+  ctx.beginPath(); ctx.arc(-HEAD_R + 4, hy + 3, 6, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(HEAD_R - 4, hy + 3, 6, 0, Math.PI*2); ctx.fill();
   const g = ctx.createRadialGradient(-7, hy - 9, 5, 0, hy, HEAD_R + 2);
   g.addColorStop(0, '#fff0dd'); g.addColorStop(1, p.skin);
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(0, hy, HEAD_R, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,.3)'; ctx.lineWidth = 2.5; ctx.stroke();
-  if (!p.bald){
-    ctx.fillStyle = p.hairC || p.c1;
-    ctx.beginPath(); ctx.arc(0, hy - 10, HEAD_R, Math.PI*1.12, Math.PI*1.88); ctx.lineTo(0, hy - 4);
-    ctx.closePath(); ctx.fill();
-  }
+  drawHair(p, hy, f);
   if (p.band){
-    ctx.fillStyle = '#111';
+    ctx.fillStyle = p.band;
     ctx.fillRect(-HEAD_R - 1, hy - 16, HEAD_R * 2 + 2, 6.5);
+    ctx.fillStyle = 'rgba(255,255,255,.25)';
+    ctx.fillRect(-HEAD_R - 1, hy - 16, HEAD_R * 2 + 2, 2);
   }
-  ctx.fillStyle = '#fff';
   ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.arc(f * 5 - 7, hy + 2, 5.2, 0, Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.arc(f * 5 + 7, hy + 2, 5.2, 0, Math.PI*2); ctx.fill();
   ctx.fillStyle = '#1c242e';
   ctx.beginPath(); ctx.arc(f * 5 - 7 + f * 1.8, hy + 2, 2.4, 0, Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.arc(f * 5 + 7 + f * 1.8, hy + 2, 2.4, 0, Math.PI*2); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,.8)';
+  ctx.beginPath(); ctx.arc(f * 5 - 7 + f * 1.8 - 0.8, hy + 1.2, 0.9, 0, Math.PI*2); ctx.fill();
+  ctx.beginPath(); ctx.arc(f * 5 + 7 + f * 1.8 - 0.8, hy + 1.2, 0.9, 0, Math.PI*2); ctx.fill();
+  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(f * 10, hy + 6, 3, -0.6, 1.2); ctx.stroke();
   ctx.strokeStyle = '#1c242e'; ctx.lineWidth = 2.5; ctx.lineCap = 'round';
   ctx.beginPath();
   if (ball.holder === p || p.shooting) ctx.arc(f * 5, hy + 12, 3.5, 0, Math.PI*2);
@@ -1034,6 +1045,27 @@ function drawPlayer(p){
   ctx.stroke();
   drawStarBeard(p.beard, hy);
   ctx.restore();
+}
+
+function drawHair(p, hy, f){
+  const c = p.hairC || '#141414';
+  if (p.hair === 'bald') return;
+  ctx.fillStyle = c;
+  if (p.hair === 'flat'){
+    ctx.beginPath(); ctx.arc(0, hy - 6, HEAD_R, Math.PI*1.0, Math.PI*2.0); ctx.fill();
+    ctx.fillRect(-HEAD_R, hy - 13, HEAD_R * 2, 5);
+  } else if (p.hair === 'curly'){
+    for (let i = 0; i < 6; i++){
+      const a = Math.PI*1.06 + i * (Math.PI*0.88/5);
+      ctx.beginPath(); ctx.arc(Math.cos(a) * HEAD_R * 0.72, hy - 8 + Math.sin(a) * HEAD_R * 0.6, 8.5, 0, Math.PI*2); ctx.fill();
+    }
+  } else if (p.hair === 'braids'){
+    ctx.beginPath(); ctx.arc(0, hy - 10, HEAD_R, Math.PI*1.05, Math.PI*1.95); ctx.lineTo(0, hy - 10); ctx.closePath(); ctx.fill();
+    for (let i = -1; i <= 1; i++) ctx.fillRect(i * 9 - 2, hy - 22, 4, 16);
+  } else {
+    ctx.beginPath(); ctx.arc(0, hy - 10, HEAD_R, Math.PI*1.12, Math.PI*1.88); ctx.lineTo(0, hy - 4);
+    ctx.closePath(); ctx.fill();
+  }
 }
 
 function drawStarBeard(beard, hy){
@@ -1254,22 +1286,36 @@ function drawPlayerShoot(x, y, s){
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(s, s);
-  drawShoe(-13, 6, you.shoes[0], you.shoes[1]);
-  drawShoe(13, 6, you.shoes[1], you.shoes[0]);
   const g = ctx.createRadialGradient(-10, -14, 6, 0, 0, 40);
   g.addColorStop(0, '#fff0dd'); g.addColorStop(1, you.skin);
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(0, 0, 34, 0, Math.PI*2); ctx.fill();
   ctx.strokeStyle = 'rgba(0,0,0,.25)'; ctx.lineWidth = 2.5; ctx.stroke();
-  if (!you.bald){
+  if (you.hair !== 'bald'){
     ctx.fillStyle = you.hairC || you.c1;
-    ctx.beginPath(); ctx.arc(0, -14, 34, Math.PI*1.12, Math.PI*1.88); ctx.lineTo(0, -7);
-    ctx.closePath(); ctx.fill();
+    if (you.hair === 'flat'){
+      ctx.beginPath(); ctx.arc(0, -8, 34, Math.PI, Math.PI*2); ctx.fill();
+      ctx.fillRect(-34, -27, 68, 7);
+    } else if (you.hair === 'curly'){
+      for (let i = 0; i < 7; i++){
+        const a = Math.PI*1.05 + i * (Math.PI*0.9/6);
+        ctx.beginPath(); ctx.arc(Math.cos(a) * 25, -10 + Math.sin(a) * 22, 12, 0, Math.PI*2); ctx.fill();
+      }
+    } else if (you.hair === 'braids'){
+      ctx.beginPath(); ctx.arc(0, -15, 34, Math.PI*1.05, Math.PI*1.95); ctx.lineTo(0, -15); ctx.closePath(); ctx.fill();
+    } else {
+      ctx.beginPath(); ctx.arc(0, -14, 34, Math.PI*1.12, Math.PI*1.88); ctx.lineTo(0, -7);
+      ctx.closePath(); ctx.fill();
+    }
   }
   if (you.band){
-    ctx.fillStyle = '#111';
+    ctx.fillStyle = you.band;
     ctx.fillRect(-35, -26, 70, 9);
+    ctx.fillStyle = 'rgba(255,255,255,.25)';
+    ctx.fillRect(-35, -26, 70, 2.5);
   }
+  drawShoe(-13, 44, you.shoes[0], you.shoes[1]);
+  drawShoe(13, 44, you.shoes[1], you.shoes[0]);
   ctx.fillStyle = '#fff';
   ctx.beginPath(); ctx.arc(-10, 4, 7.5, 0, Math.PI*2); ctx.fill();
   ctx.beginPath(); ctx.arc(10, 4, 7.5, 0, Math.PI*2); ctx.fill();
