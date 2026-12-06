@@ -293,6 +293,7 @@ function giveBall(p){
   ball.vx = 0; ball.vz = 0; ball.launch = null;
   ball.blocked = false; ball.award = null; ball.blockAdv = null; ball.lastTouch = null;
   shotClock = SHOT_CLOCK;
+  if (p === cpu) cpu.holdDelay = 45 + ((Math.random() * 30) | 0);   // bot dribbles first, never instant-shot
 }
 
 function kickoffTo(p){
@@ -505,7 +506,8 @@ function moveCpu(){
       const press = pressure(cpu, you);
       let tx = cpu.attack.x;
       if (press > 0.35) tx = cpu.x + (cpu.x < you.x ? -1 : 1) * 110;
-      if (press < 0.4 || Math.random() < 0.0014 + dcfg.accQ * 0.0022 - tourH * 0.01){
+      if (cpu.holdDelay > 0) cpu.holdDelay--;
+      else if (press < 0.4 || Math.random() < 0.0014 + dcfg.accQ * 0.0022 - tourH * 0.01){
         cpu.shooting = true;
         if (dcfg.relMin >= 5) cpu.vz = SHOT_V;   // Easy/Normal shoot standing up, never in the air
         cpu.holdT = dcfg.relMin + ((Math.random() * 6) | 0); cpu.chargeT = 0;
@@ -1000,6 +1002,7 @@ function giveProBall(p){
   const t0 = pball.holder ? pball.holder.team : null;
   if (pball.holder) pball.holder.hasBall = false;
   pball.holder = p; p.hasBall = true;
+  p.holdT = p.team === 'B' ? 45 + ((Math.random() * 35) | 0) : 0;
   pball.ftag = null; pball.passTo = null; pball.shooter = null; pball.blocked = false;
   pball.x = p.x + p.face * 16; pball.z = p.z; pball.y = 50 + p.y;
   pball.vx = 0; pball.vy = 0; pball.vz = 0; pball.passT = 0;
@@ -1099,6 +1102,11 @@ function cpuOffense(p){
   const press = nearestDist(p, oppOf(p.team));
   const d = Math.hypot(hoop.x - p.x, hoop.z - p.z);
   if (p.windup > 0) return;
+  if (p.holdT > 0){   // bot holds the ball before shooting — no instant catch-and-shoot
+    p.holdT--;
+    moveToward(p, hoop.x, hoop.z, 2.4 * D().speed);
+    return;
+  }
   const tourP = (tour && tour.playing) ? 0.5 : 1;   // tournament bots shoot half as often
   if (d < 480 && press > 46 && Math.random() < (0.010 + D().accQ * 0.010) * tourP){ p.windup = 14; return; }
   if (press < 42 && Math.random() < 0.06){ proPass(p); return; }
