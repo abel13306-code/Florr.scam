@@ -129,10 +129,10 @@ const G_MIN = -2.1, G_MAX = 2.1, G_SPD = 0.115, G_LO = 0.76, G_HI = 0.86;
 const APEX_Z = SHOT_V * SHOT_V / (2 * G_PLAYER) * 0.72;
 
 const DIFFS = {
-  easy:   { label:'Easy',   speed:0.8,  steal:0.008, holdMin:42, holdVar:26, jumpCh:0.02, accQ:0.45, range:230 },
-  normal: { label:'Normal', speed:1.0,  steal:0.016, holdMin:36, holdVar:20, jumpCh:0.05, accQ:0.7,  range:300 },
-  hard:   { label:'Hard',   speed:1.15, steal:0.03,  holdMin:30, holdVar:16, jumpCh:0.09, accQ:0.85, range:360 },
-  devil:  { label:'Devil',  speed:1.2,  steal:0.03,  holdMin:30, holdVar:16, jumpCh:0.08, accQ:0.8,  range:380 }
+  easy:   { label:'Easy',   speed:0.8,  steal:0.006, holdMin:42, holdVar:26, jumpCh:0.02, accQ:0.4,  range:230, relMin:9 },
+  normal: { label:'Normal', speed:0.92, steal:0.01,  holdMin:36, holdVar:20, jumpCh:0.035, accQ:0.58, range:300, relMin:11 },
+  hard:   { label:'Hard',   speed:1.12, steal:0.025, holdMin:30, holdVar:16, jumpCh:0.08, accQ:0.8,  range:360, relMin:15 },
+  devil:  { label:'Devil',  speed:1.2,  steal:0.03,  holdMin:30, holdVar:16, jumpCh:0.08, accQ:0.8,  range:380, relMin:16 }
 };
 let difficulty = 'normal';
 const D = () => DIFFS[difficulty];
@@ -493,7 +493,7 @@ function moveCpu(){
       let tx = cpu.attack.x;
       if (press > 0.35) tx = cpu.x + (cpu.x < you.x ? -1 : 1) * 110;
       if (press < 0.4 || Math.random() < 0.004){
-        cpu.shooting = true; cpu.vz = SHOT_V; cpu.holdT = 16 + ((Math.random() * 8) | 0); cpu.chargeT = 0;
+        cpu.shooting = true; cpu.vz = SHOT_V; cpu.holdT = dcfg.relMin + ((Math.random() * 6) | 0); cpu.chargeT = 0;
       }
       const dx = tx - cpu.x;
       if (Math.abs(dx) > 8){
