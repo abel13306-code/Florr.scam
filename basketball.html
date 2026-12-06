@@ -951,7 +951,7 @@ const HOP_L = { x: 95, z: 320, netT: 0 }, HOP_R = { x: PC_L - 95, z: 320, netT: 
 const CAM_D = 560, CAM_H = 470, P_FOC = 760, HORY = 205, PZM = 0.62;
 const PRO_Q = 60, THREE_R = 335;
 let pro = null, tourStyle = '2d';
-const pball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, prevY: 0, holder: null, ftag: null, passTo: null,
+const pball = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, prevY: 0, holder: null, ftag: null, passTo: null, flyT: 0,
                 shooter: null, shot3: false, ftShot: false, noCatch: 0, noRim: 0, blocked: false, passT: 0, lastTeam: 'A' };
 
 function pS(z){ return P_FOC / (CAM_D + (PC_W - z)) * PZM; }
@@ -1163,8 +1163,9 @@ function proLaunch(p, quality){
   const pressD = nearestDist(p, oppOf(p.team)) < 36 ? 0.22 : 0;
   let acc = (0.99 - d / 1050) * (0.45 + 0.55 * quality) - pressD;
   if (p.y < 20) acc -= 0.1;
+  if (p.team === 'B') acc -= 0.16 - D().accQ * 0.1;            // 3D bots shoot worse than you overall
   if (three && p.team === 'B') acc -= 0.24 - D().accQ * 0.16;  // 3D bots are bad at 3-pointers too
-  acc = clamp(acc, 0.05, p.team === 'B' ? 0.72 : 0.96);
+  acc = clamp(acc, 0.05, p.team === 'B' ? 0.55 : 0.96);
   const err = (1 - acc) * 120;
   const tx = hoop.x + rnd(err), tz = clamp(hoop.z + rnd(err * 0.5), 40, PC_W - 40), ty = RIM_H + rnd(err * 0.3);
   const T = clamp(d / 8.5, 26, 55);
@@ -1173,7 +1174,7 @@ function proLaunch(p, quality){
   pball.x = p.x + p.face * 12; pball.y = 64 + p.y; pball.z = p.z;
   pball.vx = (tx - pball.x) / T; pball.vz = (tz - pball.z) / T;
   pball.vy = (ty - pball.y) / T + 0.5 * P_G * T;
-  pball.noCatch = 22; pball.blocked = false; pball.lastTeam = p.team;
+  pball.noCatch = 22; pball.blocked = false; pball.lastTeam = p.team; pball.flyT = 0;
   beep(300, 0.06, 'triangle');
 }
 
@@ -1259,7 +1260,7 @@ function updateProP(p){
     if (p.windup === 0 && pball.holder === p){
       const hoop = p.team === 'A' ? HOP_R : HOP_L;
       if (pdist(p, hoop) < 150 && p.y > 22) proDunk(p);
-      else proLaunch(p, clamp(0.20 + 0.42 * D().accQ + rnd(0.1) - ((tour && tour.playing) ? 0.12 : 0), 0.1, 0.95));
+      else proLaunch(p, clamp(0.16 + 0.36 * D().accQ + rnd(0.08) - ((tour && tour.playing) ? 0.12 : 0), 0.1, 0.95));
     }
   }
   if (p.stealCd > 0) p.stealCd--;
@@ -1312,13 +1313,17 @@ function updatePBall(){
   b.prevY = b.y;
   b.x += b.vx; b.y += b.vy; b.z += b.vz; b.vy -= P_G;
   b.spin += 0.25;
+  if (b.ftag === 'shot') b.flyT++;
   if (b.noCatch > 0) b.noCatch--;
   if (b.noRim > 0) b.noRim--;
-  // blocks (only on real shots, not FTs)
-  if (b.ftag === 'shot' && !pro.ft && b.noCatch > 10 && !b.blocked){
+  // blocks (only on real shots, not FTs) — possible during the WHOLE flight, with swept check
+  const inGoaltend = b.ftag === 'shot' && b.vy < 0 && b.y > RIM_H - 40 &&
+                     [HOP_L, HOP_R].some(r => Math.hypot(b.x - r.x, b.z - r.z) < 110);
+  if (b.ftag === 'shot' && !pro.ft && !b.blocked && !inGoaltend && b.flyT >= 2){
     for (const p of pro.B.concat(pro.A)){
       if (p === b.shooter) continue;
-      if (p.y > 25 && Math.hypot(p.x - b.x, p.z - b.z) < 52 && Math.abs((p.y + 92) - b.y) < 58){
+      if (p.y > 25 && Math.hypot(p.x - b.x, p.z - b.z) < 52 &&
+          (Math.abs((p.y + 92) - b.y) < 58 || Math.abs((p.y + 92) - b.prevY) < 58)){
         b.blocked = true; b.ftag = 'loose';
         b.vx = -b.vx * 0.5 + rnd(4); b.vz += rnd(4); b.vy = Math.abs(b.vy) * 0.4 + 3;
         b.noCatch = 10; b.lastTeam = p.team;
