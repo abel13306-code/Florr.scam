@@ -136,8 +136,8 @@ const G_MIN = -2.1, G_MAX = 2.1, G_SPD = 0.115, G_LO = 0.76, G_HI = 0.86;
 const APEX_Z = SHOT_V * SHOT_V / (2 * G_PLAYER) * 0.72;
 
 const DIFFS = {
-  easy:   { label:'Easy',   speed:0.8,  steal:0.006, holdMin:42, holdVar:26, jumpCh:0.016, accQ:0.34, range:230, relMin:9 },
-  normal: { label:'Normal', speed:0.92, steal:0.01,  holdMin:36, holdVar:20, jumpCh:0.026, accQ:0.48, range:300, relMin:11 },
+  easy:   { label:'Easy',   speed:0.8,  steal:0.006, holdMin:42, holdVar:26, jumpCh:0.012, accQ:0.26, range:230, relMin:0 },
+  normal: { label:'Normal', speed:0.88, steal:0.01,  holdMin:36, holdVar:20, jumpCh:0.02,  accQ:0.38, range:300, relMin:2 },
   hard:   { label:'Hard',   speed:1.12, steal:0.025, holdMin:30, holdVar:16, jumpCh:0.065, accQ:0.7,  range:360, relMin:15 },
   devil:  { label:'Devil',  speed:1.2,  steal:0.03,  holdMin:30, holdVar:16, jumpCh:0.065, accQ:0.74, range:380, relMin:16 }
 };
@@ -504,8 +504,10 @@ function moveCpu(){
       const press = pressure(cpu, you);
       let tx = cpu.attack.x;
       if (press > 0.35) tx = cpu.x + (cpu.x < you.x ? -1 : 1) * 110;
-      if (press < 0.4 || Math.random() < 0.0022 + dcfg.accQ * 0.003 - tourH * 0.01){
-        cpu.shooting = true; cpu.vz = SHOT_V; cpu.holdT = dcfg.relMin + ((Math.random() * 6) | 0); cpu.chargeT = 0;
+      if (press < 0.4 || Math.random() < 0.0014 + dcfg.accQ * 0.0022 - tourH * 0.01){
+        cpu.shooting = true;
+        if (dcfg.relMin >= 5) cpu.vz = SHOT_V;   // Easy/Normal shoot standing up, never in the air
+        cpu.holdT = dcfg.relMin + ((Math.random() * 6) | 0); cpu.chargeT = 0;
       }
       const dx = tx - cpu.x;
       if (Math.abs(dx) > 8){
@@ -1087,7 +1089,7 @@ function cpuOffense(p){
   const d = Math.hypot(hoop.x - p.x, hoop.z - p.z);
   if (p.windup > 0) return;
   const tourP = (tour && tour.playing) ? 0.5 : 1;   // tournament bots shoot half as often
-  if (d < 480 && press > 46 && Math.random() < (0.016 + D().accQ * 0.014) * tourP){ p.windup = 14; return; }
+  if (d < 480 && press > 46 && Math.random() < (0.010 + D().accQ * 0.010) * tourP){ p.windup = 14; return; }
   if (press < 42 && Math.random() < 0.06){ proPass(p); return; }
   let tx = hoop.x, tz = hoop.z;
   if (press < 70){ tx += rnd(130); tz += rnd(170); }
@@ -1237,7 +1239,7 @@ function updateProP(p){
     if (p.windup === 0 && pball.holder === p){
       const hoop = p.team === 'A' ? HOP_R : HOP_L;
       if (pdist(p, hoop) < 150 && p.y > 22) proDunk(p);
-      else proLaunch(p, clamp(0.26 + 0.48 * D().accQ + rnd(0.1) - ((tour && tour.playing) ? 0.12 : 0), 0.1, 0.95));
+      else proLaunch(p, clamp(0.20 + 0.42 * D().accQ + rnd(0.1) - ((tour && tour.playing) ? 0.12 : 0), 0.1, 0.95));
     }
   }
   if (p.stealCd > 0) p.stealCd--;
