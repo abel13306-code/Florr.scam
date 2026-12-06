@@ -273,7 +273,7 @@ function giveBall(p){
   ball.holder = p; ball.made = 0;
   ball.x = p.x + p.face * 20; ball.z = 44 + p.z;
   ball.vx = 0; ball.vz = 0; ball.launch = null;
-  ball.blocked = false; ball.award = null; ball.lastTouch = null;
+  ball.blocked = false; ball.award = null; ball.blockAdv = null; ball.lastTouch = null;
   shotClock = SHOT_CLOCK;
 }
 
@@ -300,6 +300,7 @@ function launchBall(p, vx, vz){
   ball.vx = vx; ball.vz = vz;
   ball.noHit = 10;
   ball.blocked = false;
+  ball.blockAdv = null;
   ball.lastTouch = p;
   ball.launch = { x: ball.x, shooter: p };
   p.shooting = false;
@@ -486,22 +487,34 @@ function moveCpu(){
       }
     }
   } else if (ball.holder === you){
-    const rim = rimR;
-    let tx = clamp((you.x + rim.x) / 2, HEAD_R + 12, W - HEAD_R - 12);
-    if (Math.abs(you.x - cpu.x) < 140) tx = you.x;
-    const dx = tx - cpu.x;
-    if (Math.abs(dx) > 8){
-      cpu.x = clamp(cpu.x + Math.sign(dx) * Math.min(sp, Math.abs(dx)), HEAD_R + 12, W - HEAD_R - 12);
-      cpu.face = Math.sign(dx); cpu.runPhase += 0.35;
+    // play like a real defender: pick a plan every ~1s, keep spacing, react late
+    cpu.thinkT = (cpu.thinkT || 0) - 1;
+    if (cpu.thinkT <= 0){
+      cpu.thinkT = 34 + ((Math.random() * 44) | 0);
+      const r = Math.random();
+      cpu.mode = r < 0.42 ? 'guard' : r < 0.66 ? 'press' : r < 0.86 ? 'sag' : 'rim';
     }
+    const atk = you.attack;
+    const dirToRim = Math.sign(atk.x - you.x) || 1;
+    let tx;
+    if (cpu.mode === 'press') tx = you.x + dirToRim * 26;        // tight on the ball
+    else if (cpu.mode === 'guard') tx = you.x + dirToRim * 62;   // shade between you and rim
+    else if (cpu.mode === 'sag') tx = atk.x - dirToRim * 160;    // drop back, give you space
+    else tx = atk.x - dirToRim * 80;                             // protect the rim
+    tx = clamp(tx, HEAD_R + 12, W - HEAD_R - 12);
+    const dx = tx - cpu.x;
+    if (Math.abs(dx) > 6){
+      cpu.x = clamp(cpu.x + Math.sign(dx) * Math.min(sp * 0.92, Math.abs(dx)), HEAD_R + 12, W - HEAD_R - 12);
+      cpu.face = Math.sign(dx); cpu.runPhase += 0.32;
+    } else cpu.face = dirToRim;
     if (cpu.stealCd > 0) cpu.stealCd--;
-    else if (Math.abs(you.x - cpu.x) < 34 && you.z < 30 && cpu.z < 30 && Math.random() < dcfg.steal){
+    else if (Math.abs(you.x - cpu.x) < 36 && you.z < 30 && cpu.z < 30 && Math.random() < dcfg.steal){
       cpu.stealCd = 90;
       giveBall(cpu);
       pop('STEAL!', cpu.x, FLOOR - cpu.z - 90, '#ff8d7d'); beep(200, 0.1, 'square');
     }
-    if (you.shooting && Math.abs(you.x - cpu.x) < 70 && cpu.z === 0 && Math.random() < dcfg.jumpCh * 1.6) cpu.vz = JUMP_V;
-    if (ball.launch && ball.launch.shooter === you && ball.z > 60 && ball.z < 220 && Math.abs(ball.x - cpu.x) < 60 && cpu.z === 0 && Math.random() < dcfg.jumpCh) cpu.vz = JUMP_V;
+    if (you.shooting && Math.abs(you.x - cpu.x) < 55 && cpu.z === 0 && Math.random() < dcfg.jumpCh * 1.4) cpu.vz = JUMP_V;
+    if (ball.launch && ball.launch.shooter === you && ball.z > 60 && ball.z < 220 && Math.abs(ball.x - cpu.x) < 55 && cpu.z === 0 && Math.random() < dcfg.jumpCh) cpu.vz = JUMP_V;
   } else {
     const tx = clamp(ball.x + ball.vx * 10, HEAD_R + 12, W - HEAD_R - 12);
     const dx = tx - cpu.x;
@@ -612,7 +625,7 @@ function updateBall(){
       const cx = prevX + segDx * t, cz = prevZ + segDz * t;
       let dx = cx - hx, dz = cz - hz;
       let dd = Math.hypot(dx, dz);
-      const rr = BALL_R + (air ? 30 : HEAD_R);
+      const rr = BALL_R + (air ? 22 : HEAD_R);
       if (dd < rr){
         if (dd < 0.01){ dx = 0.01; dz = 0; dd = 0.01; }
         const nx = dx / dd, nz = dz / dd;
@@ -623,9 +636,9 @@ function updateBall(){
         ball.vz = ball.vz * 0.55 + (air ? 2.5 : 1.2);
         ball.x = cx + nx * (rr + 2);
         ball.z = Math.max(cz + nz * (rr + 2), 6);
-        if (ball.launch && p !== ball.launch.shooter && !ball.award){
+        if (ball.launch && p !== ball.launch.shooter && !ball.blockAdv){
           ball.blocked = true;
-          ball.award = p; ball.awardT = 26;
+          ball.blockAdv = p; ball.blockAdvT = 90;
           pop('BLOCKED!', p.x, FLOOR - p.z - 110, '#ffd24a');
           announce(ball.launch.shooter === you ? 'YOU GOT REJECTED!' : 'YOU BLOCKED HIM!');
           beep(120, 0.12, 'square');
@@ -644,22 +657,21 @@ function updateBall(){
     ball.vx *= 0.92;
     if (Math.abs(ball.vz) < 1.6) ball.vz = 0;
   }
-  if (ball.award){
-    ball.awardT--;
-    if (ball.awardT <= 0){
-      const w = ball.award;
-      ball.award = null;
-      giveBall(w);
-      freeze = 22;
-      pop(w === you ? 'YOU WIN THE BALL!' : 'CPU WINS THE BALL!', w.x, FLOOR - 130, '#ffd24a');
-      beep(440, 0.1, 'sine');
-    }
-    return;
+  if (ball.blockAdv){
+    ball.blockAdvT--;
+    if (ball.blockAdvT <= 0) ball.blockAdv = null;
   }
-  if (ball.z < 80){
-    const taker = Math.abs(you.x - ball.x) < 55 && you.z < 60 ? you :
-                  Math.abs(cpu.x - ball.x) < 55 && cpu.z < 60 ? cpu : null;
-    if (taker) giveBall(taker);
+  if (ball.z < 90){
+    let taker = null;
+    // the blocker has the best chance to run down his own block
+    if (ball.blockAdv && Math.abs(ball.blockAdv.x - ball.x) < 85 && ball.blockAdv.z < 80) taker = ball.blockAdv;
+    if (!taker && Math.abs(you.x - ball.x) < 55 && you.z < 60) taker = you;
+    if (!taker && Math.abs(cpu.x - ball.x) < 55 && cpu.z < 60) taker = cpu;
+    if (taker){
+      const wasAdv = taker === ball.blockAdv;
+      giveBall(taker);
+      if (wasAdv) pop(taker === you ? 'YOU WIN THE BALL!' : 'CPU WINS THE BALL!', taker.x, FLOOR - 130, '#ffd24a');
+    }
   }
 }
 
