@@ -352,8 +352,9 @@ function doShoot(p, quality){
   const dist = Math.abs(rim.x - p.x);
   const press = pressure(p, def);
   let acc = (0.99 - dist / 620) * (0.45 + 0.55 * quality) - press * 0.38;
-  if (isFire(p)) acc += 0.28;
-  acc = clamp(acc, 0.03, 0.97);
+  if (isFire(p)) acc += p === you ? 0.28 : 0.10;          // ON FIRE helps you way more than the bot
+  if (dist > THREE_D && p !== you) acc -= 0.26 - D().accQ * 0.18;  // bots are bad at 3-pointers, Easy/Normal worst
+  acc = clamp(acc, 0.03, p === you ? 0.97 : 0.72);        // bots can never be snipers
   const err = (1 - acc) * 140;
   const tx = rim.x + rnd(err);
   const tz = rimZ(rim) + rnd(err * 0.55);
@@ -987,8 +988,8 @@ function proStart(){
   pro.B = mkTeam(opT, 'B');
   const posA = [[750, 320], [1120, 180], [1120, 460], [1300, 90], [1300, 550]];
   const posB = [[650, 320], [280, 180], [280, 460], [100, 90], [100, 550]];
-  pro.A.forEach((p, i) => { p.x = posA[i][0]; p.z = posA[i][1]; });
-  pro.B.forEach((p, i) => { p.x = posB[i][0]; p.z = posB[i][1]; });
+  pro.A.forEach((p, i) => { p.idx = i; p.x = posA[i][0]; p.z = posA[i][1]; });
+  pro.B.forEach((p, i) => { p.idx = i; p.x = posB[i][0]; p.z = posB[i][1]; });
   you.name = pro.A[0].name; cpu.name = pro.B[0].name;
   pro.me = pro.A[0];
   giveProBall(pro.A[0]);
@@ -1060,8 +1061,18 @@ function defend(p, man, live){
     const dx = hoop.x - man.x, dz = hoop.z - man.z;
     const dl = Math.hypot(dx, dz) || 1;
     tx = man.x + dx / dl * 36; tz = man.z + dz / dl * 36;
-  } else { tx = pball.x; tz = pball.z; }
-  moveToward(p, tx, tz, 2.55 * D().speed);
+  } else if (pball.ftag === 'loose' && nearestOf(p.team === 'A' ? pro.A : pro.B, pball.x, pball.z) === p){
+    tx = pball.x; tz = pball.z;   // only the closest defender crashes on a loose ball
+  } else {
+    // hold your post: stay with your man, just shade a little toward the ball
+    const dx = hoop.x - man.x, dz = hoop.z - man.z;
+    const dl = Math.hypot(dx, dz) || 1;
+    tx = man.x + dx / dl * 36 + (pball.x - man.x) * 0.12;
+    tz = man.z + dz / dl * 36 + (pball.z - man.z) * 0.12;
+  }
+  const gap = pdist(p, man);
+  const far = gap > 400 ? 2.6 : gap > 220 ? 1.6 : 1;   // sprint back to your post if you got beaten
+  moveToward(p, tx, tz, 2.85 * D().speed * far);   // defenders are quicker than off-ball movers so they can recover
   if (pball.holder && pball.holder.team !== p.team && p.stealCd <= 0 && pdist(p, pball.holder) < 44 && Math.random() < D().steal * 1.6){
     p.stealCd = 120;
     if (Math.random() < 0.6){
@@ -1144,7 +1155,8 @@ function proLaunch(p, quality){
   const pressD = nearestDist(p, oppOf(p.team)) < 36 ? 0.22 : 0;
   let acc = (0.99 - d / 1050) * (0.45 + 0.55 * quality) - pressD;
   if (p.y < 20) acc -= 0.1;
-  acc = clamp(acc, 0.05, 0.96);
+  if (three && p.team === 'B') acc -= 0.24 - D().accQ * 0.16;  // 3D bots are bad at 3-pointers too
+  acc = clamp(acc, 0.05, p.team === 'B' ? 0.72 : 0.96);
   const err = (1 - acc) * 120;
   const tx = hoop.x + rnd(err), tz = clamp(hoop.z + rnd(err * 0.5), 40, PC_W - 40), ty = RIM_H + rnd(err * 0.3);
   const T = clamp(d / 8.5, 26, 55);
