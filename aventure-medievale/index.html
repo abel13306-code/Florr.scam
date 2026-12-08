@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>La Légende du Chevalier — Aventure médiévale</title>
+<style>
+  html,body{margin:0;padding:0;background:#1a1420;height:100%;overflow:hidden;font-family:'Segoe UI',Arial,sans-serif;}
+  #wrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;}
+  canvas{background:#0d0a12;image-rendering:pixelated;max-width:100vw;max-height:100vh;touch-action:none;box-shadow:0 0 60px #000;}
+  #touch{position:fixed;inset:0;pointer-events:none;display:none;}
+  .tbtn{position:absolute;pointer-events:auto;width:64px;height:64px;border-radius:50%;background:rgba(255,255,255,.14);
+    border:2px solid rgba(255,255,255,.35);color:#fff;font-size:26px;display:flex;align-items:center;justify-content:center;
+    user-select:none;-webkit-user-select:none;}
+  .tbtn:active{background:rgba(255,255,255,.35);}
+  @media (pointer:coarse){ #touch{display:block;} }
+</style>
+</head>
+<body>
+<div id="wrap"><canvas id="cv" width="960" height="540"></canvas></div>
+<div id="touch">
+  <div class="tbtn" id="bU" style="left:90px;bottom:160px;">&#9650;</div>
+  <div class="tbtn" id="bD" style="left:90px;bottom:30px;">&#9660;</div>
+  <div class="tbtn" id="bL" style="left:25px;bottom:95px;">&#9664;</div>
+  <div class="tbtn" id="bR" style="left:155px;bottom:95px;">&#9654;</div>
+  <div class="tbtn" id="bA" style="right:30px;bottom:110px;font-size:18px;">ATTQ</div>
+  <div class="tbtn" id="bE" style="right:110px;bottom:30px;font-size:18px;">ACTION</div>
+</div>
+<script>
+"use strict";
+const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const TILE=32, MAPW=48, MAPH=36, VW=960, VH=540;
+let state='title', tick=0;
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
+const rng = mulberry32(20240614);
+
+let map=[], entities=[], items=[], fireballs=[], floaters=[], toasts=[], particles=[];
+let player, mainQuest=0, sideQuest=0, dialog=null, camera={x:0,y:0};
+
+const SOLID = c => c==='T'||c==='~'||c==='#'||c==='H'||c==='R'||c==='G';
+
+function buildMap(){
+  map=[]; for(let y=0;y<MAPH;y++){map.push([]);for(let x=0;x<MAPW;x++)map[y].push('.');}
+  for(let y=0;y<MAPH;y++)for(let x=0;x<MAPW;x++){
+    if(x<2||y<2||x>=MAPW-2||y>=MAPH-2) map[y][x]='T';
+  }
+  for(let i=0;i<40;i++){const x=2+Math.floor(rng()*(MAPW-4)),y=2+Math.floor(rng()*(MAPH-4));
+    if(map[y][x]==='.'&&rng()<.5)map[y][x]='T';}
+  const lake=(cx,cy,rx,ry,ch)=>{for(let y=cy-ry;y<=cy+ry;y++)for(let x=cx-rx;x<=cx+rx;x++){
+    const dx=(x-cx)/rx, dy=(y-cy)/ry; if(dx*dx+dy*dy<=1&&x>2&&y>2&&x<MAPW-2&&y<MAPH-2)map[y][x]=ch;}};
+  lake(39,29,7,4,'~');
+  for(let x=33;x<=46;x++)map[29][x]='B';
+  const house=(x,y)=>{for(let j=0;j<3;j++)for(let i=0;i<4;i++)map[y+j][x+i]='H';map[y+2][x+1]='D';};
+  house(15,23); house(27,22); house(20,31); house(28,30);
+  map[27][22]='R'; map[24][20]='R';
+  for(let y=12;y<=27;y++)map[y][24]='P';
+  for(let x=25;x<=34;x++)map[27][x]='P';
+  for(let x=12;x<=23;x++)map[26][x]='P';
+  for(let x=9;x<=14;x++)map[19][x]='P';
+  const cx=7,cy=14,R=5;
+  for(let y=cy-R;y<=cy+R;y++)for(let x=cx-R;x<=cx+R;x++){
+    const d=Math.hypot(x-cx,y-cy);
+    if(d>=R-1.2&&d<=R+1&&x>2&&y>2)map[y][x]='R';
+  }
+  for(let y=cy-R+1;y<cy+R;y++)for(let x=cx-R+1;x<cx+R;x++){
+    const d=Math.hypot(x-cx,y-cy);
+    if(d<R-1.5)map[y][x]='C';
+  }
+  for(let y=14;y<=17;y++)for(let x=12;x<=14;x++)map[y][x]='C';
+  for(let x=12;x<=14;x++)map[15][x]='C',map[16][x]='C';
+  map[15][13]='C';map[16][13]='C';
+  map[15][12]='C';
+  for(let y=4;y<=11;y++)for(let x=16;x<=34;x++){
+    if(y===4||y===11||x===16||x===34)map[y][x]='#';else map[y][x]='F';
+  }
+  map[11][24]='G'; map[11][25]='G';
+  for(let x=17;x<=33;x++)map[3][x]='#';
+  for(let x=30;x<=45;x++)for(let y=6;y<=20;y++){
+    if(map[y][x]==='.'&&rng()<.22)map[y][x]='T';
+  }
+  for(let y=8;y<=12;y++)for(let x=40;x<=43;x++)if(map[y][x]==='T'&&rng()<.7)map[y][x]='.';
+  for(let y=20;y<=33;y++)for(let x=4;x<=14;x++)if(map[y][x]==='.'&&rng()<.1)map[y][x]='T';
+}
+
+function spawnEntities(){
+  entities=[]; items=[]; fireballs=[]; particles=[]; floaters=[]; toasts=[];
+  const mk=(t,x,y,o)=>Object.assign({type:t,x,y,w:26,h:26,hp:10,maxHp:10,dmg:3,spd:1,dir:'down',
+    hitT:0,dead:false,anim:0,swingId:-1},o);
+  entities.push(mk('king',24*TILE-8,24*TILE,{solidNpc:true,w:28,h:28}));
+  entities.push(mk('villager',18*TILE,28*TILE+8,{solidNpc:true}));
+  entities.push(mk('princess',24.5*TILE,5*TILE+4,{solidNpc:true}));
+  entities.push(mk('slime',27*TILE,33*TILE,{hp:8,maxHp:8,dmg:3,xp:8,spd:.7}));
+  entities.push(mk('slime',13*TILE,30*TILE,{hp:8,maxHp:8,dmg:3,xp:8,spd:.7}));
+  entities.push(mk('bandit',36*TILE,8*TILE,{hp:15,maxHp:15,dmg:5,xp:16,spd:1.1}));
+  entities.push(mk('bandit',41*TILE,13*TILE,{hp:15,maxHp:15,dmg:5,xp:16,spd:1.1}));
+  entities.push(mk('bandit',34*TILE,18*TILE,{hp:15,maxHp:15,dmg:5,xp:16,spd:1.1}));
+  entities.push(mk('bandit',43*TILE,18*TILE,{hp:15,maxHp:15,dmg:5,xp:16,spd:1.1}));
+  entities.push(mk('witch',7.5*TILE,14.5*TILE,{hp:40,maxHp:40,dmg:6,xp:45,spd:1.0,shootT:0,w:28,h:30}));
+  entities.push(mk('dragon',21*TILE,7*TILE,{hp:95,maxHp:95,dmg:13,xp:120,spd:1.0,w:52,h:40,shootT:0}));
+  items.push({kind:'chest',loot:'amulet',x:41.5*TILE,y:9.5*TILE,opened:false});
+  items.push({kind:'chest',loot:'sword',x:5.5*TILE,y:12.5*TILE,opened:false});
+  items.push({kind:'chest',loot:'potion',x:45.5*TILE,y:30.5*TILE,opened:false});
+  items.push({kind:'chest',loot:'potion',x:17.5*TILE,y:20.5*TILE,opened:false});
+}
+
+function resetGame(){
+  buildMap(); spawnEntities();
+  player={x:23.5*TILE,y:33*TILE,w:24,h:26,hp:22,maxHp:22,atk:6,def:0,level:1,xp:0,
+    xpNext:25,potions:2,hasKey:false,hasAmulet:false,hasSword:false,dir:'up',
+    invT:0,swingT:0,swingDir:'down',swingId:0,spd:2.3,alive:true,witchMet:false};
+  mainQuest=0; sideQuest=0; dialog=null;
+  toast("Utilisez ZQSD / WASD / flèches pour marcher. ESPACE : attaquer. E : action.");
+}
+
+function toast(msg){toasts.push({msg,t:4200}); if(toasts.length>3)toasts.shift();}
+
+const keys={};
+addEventListener('keydown',e=>{
+  if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
+  keys[e.key.toLowerCase()]=true; initAudio();
+  if(state==='title'&&(e.key==='Enter'||e.key===' ')){state='play';resetGame();return;}
+  if(state==='gameover'&&e.key==='Enter'){state='play';resetGame();return;}
+  if(state==='victory'&&e.key==='Enter'){state='title';return;}
+  if(state==='dialog'){ if(e.key==='e'||e.key==='E'||e.key==='Enter'||e.key===' '){advanceDialog();} return;}
+  if(state==='play'){
+    if(e.key==='e'||e.key==='E')interact();
+    if(e.key==='p'||e.key==='P')drinkPotion();
+  }
+});
+addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+
+let touchDir={x:0,y:0};
+function bindBtn(id,down,up){const el=document.getElementById(id);
+  el.addEventListener('touchstart',e=>{e.preventDefault();initAudio();down();},{passive:false});
+  el.addEventListener('touchend',e=>{e.preventDefault();up();},{passive:false});}
+bindBtn('bU',()=>touchDir.y=-1,()=>touchDir.y=0);
+bindBtn('bD',()=>touchDir.y=1,()=>touchDir.y=0);
+bindBtn('bL',()=>touchDir.x=-1,()=>touchDir.x=0);
+bindBtn('bR',()=>touchDir.x=1,()=>touchDir.x=0);
+document.getElementById('bA').addEventListener('touchstart',e=>{e.preventDefault();initAudio();if(state==='play')attack();},{passive:false});
+document.getElementById('bE').addEventListener('touchstart',e=>{e.preventDefault();initAudio();
+  if(state==='dialog')advanceDialog(); else if(state==='play')interact();},{passive:false});
+
+let audioCtx=null;
+function initAudio(){if(!audioCtx){try{audioCtx=new (window.AudioContext||window.webkitAudioContext)();}catch(e){}}}
+function beep(f,d,type,vol){
+  if(!audioCtx)return;
+  const o=audioCtx.createOscillator(),g=audioCtx.createGain();
+  o.type=type||'square'; o.frequency.value=f;
+  g.gain.setValueAtTime(vol||.08,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+d);
+  o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime+d);
+}
+const sfx={
+  hit:()=>beep(180,.12,'square',.09), hurt:()=>beep(110,.2,'sawtooth',.1),
+  pick:()=>{beep(660,.1);setTimeout(()=>beep(880,.14),90);},
+  level:()=>{[440,554,659,880].forEach((f,i)=>setTimeout(()=>beep(f,.15,'triangle',.1),i*110));},
+  fire:()=>beep(90,.15,'sawtooth',.06), die:()=>beep(60,.5,'sawtooth',.12),
+  swing:()=>beep(320,.06,'triangle',.05)
+};
+
+function tileAt(px,py){
+  const x=Math.floor(px/TILE), y=Math.floor(py/TILE);
+  if(x<0||y<0||x>=MAPW||y>=MAPH)return 'T';
+  return map[y][x];
+}
+function rectFree(x,y,w,h){
+  const pts=[[x+2,y+2],[x+w-2,y+2],[x+2,y+h-2],[x+w-2,y+h-2],[x+w/2,y+h/2]];
+  return !pts.some(p=>SOLID(tileAt(p[0],p[1])));
+}
+function moveEntity(e,dx,dy){
+  if(dx!==0){ if(rectFree(e.x+dx,e.y,e.w,e.h)) e.x+=dx; }
+  if(dy!==0){ if(rectFree(e.x,e.y+dy,e.w,e.h)) e.y+=dy; }
+}
+
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
+
+function gainXp(n){
+  player.xp+=n;
+  while(player.xp>=player.xpNext){
+    player.xp-=player.xpNext; player.level++; player.xpNext=25+player.level*15;
+    player.maxHp+=4; player.hp=player.maxHp; player.atk+=2;
+    toast("Niveau "+player.level+" ! Vous vous sentez plus fort. (+ PV, + attaque)");
+    sfx.level(); burst(player.x+12,player.y+12,'#ffd75e',18);
+  }
+}
+
+function burst(x,y,color,n){
+  for(let i=0;i<n;i++){const a=rng()*Math.PI*2,s=.5+rng()*2.2;
+    particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:1,color});}
+}
+function floater(x,y,txt,color){floaters.push({x,y,txt,color:color||'#fff',t:1});}
+
+function attack(){
+  if(player.swingT>0)return;
+  player.swingT=260; player.swingId++; player.swingDir=player.dir; sfx.swing();
+}
+
+function damageEnemy(e,dmg){
+  e.hp-=dmg; e.hitT=150; sfx.hit();
+  floater(e.x+e.w/2,e.y,"-"+dmg,'#ff9a5e');
+  burst(e.x+e.w/2,e.y+e.h/2,'#e74c3c',6);
+  if(e.hp<=0&&!e.dead){
+    e.dead=true;
+    burst(e.x+e.w/2,e.y+e.h/2,'#f1c40f',16); sfx.die();
+    gainXp(e.xp||10);
+    if(e.type==='witch'){
+      player.hasKey=true;
+      toast("Morgane s'effondre ! Vous récupérez la Clé du Château !");
+      if(mainQuest===1){mainQuest=2;toast("Nouvelle quête : entrez dans le château au nord et sauvez la princesse !");}
+    }
+    if(e.type==='dragon'){
+      toast("Le dragon est vaincu ! La princesse vous attend au fond du château.");
+    }
+  }
+}
+
+function hurtPlayer(dmg){
+  if(player.invT>0)return;
+  const real=Math.max(1,dmg-player.def);
+  player.hp-=real; player.invT=800; sfx.hurt();
+  floater(player.x+12,player.y,"-"+real,'#ff5252');
+  if(player.hp<=0){player.hp=0;player.alive=false;state='gameover';}
+}
+
+function drinkPotion(){
+  if(player.potions<=0){toast("Vous n'avez plus de potion !");return;}
+  if(player.hp>=player.maxHp){toast("Vos points de vie sont déjà au maximum.");return;}
+  player.potions--; player.hp=Math.min(player.maxHp,player.hp+12);
+  sfx.pick(); floater(player.x+12,player.y,"+12",'#7bed9f');
+  toast("Vous buvez une potion de soin. (Potions restantes : "+player.potions+")");
+}
+
+function openDialog(lines,onEnd){
+  dialog={lines,idx:0,onEnd}; state='dialog';
+}
+function advanceDialog(){
+  if(!dialog)return;
+  dialog.idx++;
+  if(dialog.idx>=dialog.lines.length){
+    const cb=dialog.onEnd; dialog=null; state='play'; if(cb)cb();
+  }
+}
+
+function nearNpc(){
+  for(const e of entities){
+    if(!e.solidNpc||e.dead)continue;
+    if(dist(player,e)<44)return e;
+  }
+  return null;
+}
+function nearItem(){
+  for(const it of items){
+    if(it.opened)continue;
+    if(dist(player,it)<40)return it;
+  }
+  return null;
+}
+
+function talkKing(){
+  if(mainQuest===0){
+    openDialog([
+      "Roi Aldric : Sire Gauvain, notre royaume est en deuil !",
+      "Morgane la sorcière a jeté un sort au château et son dragon a enlevé la princesse Aurore.",
+      "La sorcière rôde dans sa grotte à l'ouest : elle détient la CLÉ du château.",
+      "Tuez-la, reprenez la clé, puis délivrez la princesse. Que les dieux vous gardent, chevalier !"
+    ],()=>{
+      mainQuest=1;
+      toast("Quête principale : tuez la sorcière Morgane dans la grotte à l'ouest.");
+    });
+  } else if(mainQuest===1){
+    openDialog(["Roi Aldric : La grotte de Morgane est à l'ouest, suivez le sentier.",
+      "Préparez-vous : elle lance des boules de feu !"]);
+  } else if(mainQuest===2){
+    openDialog(["Roi Aldric : La clé ! Vous l'avez récupérée !",
+      "Le château est au nord. Méfiez-vous des flammes du dragon...",
+      "On dit qu'une ÉPÉE enchantée est cachée dans la grotte de la sorcière."]);
+  } else {
+    openDialog(["Roi Aldric : Vous êtes un héros, Sire Gauvain ! Le royaume vous doit tout !"]);
+  }
+}
+function talkVillager(){
+  if(sideQuest===0){
+    openDialog([
+      "Pierre le paysan : Oh, noble chevalier ! J'ai perdu mon AMULETTE magique...",
+      "Je me suis enfui trop vite de la forêt à l'est, pleine de bandits.",
+      "Elle est dans un coffre, quelque part parmi les grands arbres.",
+      "Retrouvez-la et je vous récompenserai, promis !"
+    ],()=>{
+      sideQuest=1;
+      toast("Quête secondaire : retrouvez l'amulette magique dans la forêt à l'est.");
+    });
+  } else if(sideQuest===1&&!player.hasAmulet){
+    openDialog(["Pierre le paysan : L'amulette brille comme l'or au soleil...",
+      "Cherchez un coffre dans la forêt, à l'est du village !"]);
+  } else if(player.hasAmulet&&sideQuest===1){
+    openDialog([
+      "Pierre le paysan : Mon amulette ! Vous l'avez retrouvée ! Merci, brave chevalier !",
+      "Prenez ces potions en remerciement. Pierre vous bénit !"
+    ],()=>{
+      sideQuest=2; player.hasAmulet=false; player.potions+=3; player.maxHp+=4; player.hp=player.maxHp;
+      toast("Récompense : 3 potions et +4 PV maximum !");
+      sfx.level();
+    });
+  } else {
+    openDialog(["Pierre le paysan : Que les dieux vous protègent, chevalier !"]);
+  }
+}
+function talkPrincess(){
+  const dragon=entities.find(e=>e.type==='dragon');
+  if(dragon&&!dragon.dead){
+    openDialog(["Princesse Aurore : Au secours, chevalier ! Le dragon garde cette salle !",
+      "Vainquez-le et je serai libre !"]);
+  } else {
+    openDialog([
+      "Princesse Aurore : Vous avez vaincu le dragon... Vous êtes mon héros, Sire Gauvain !",
+      "Le royaume célèbrera votre nom pour l'éternité !"
+    ],()=>{ state='victory'; sfx.level(); });
+  }
+}
+
+function interact(){
+  const npc=nearNpc();
+  if(npc){
+    if(npc.type==='king')talkKing();
+    else if(npc.type==='villager')talkVillager();
+    else if(npc.type==='princess')talkPrincess();
+    return;
+  }
+  const it=nearItem();
+  if(it){
+    it.opened=true; sfx.pick(); burst(it.x,it.y,'#ffd75e',12);
+    if(it.loot==='amulet'){player.hasAmulet=true;toast("Vous trouvez l'AMULETTE magique ! Rapportez-la à Pierre.");}
+    if(it.loot==='sword'){
+      player.hasSword=true; player.atk+=5;
+      toast("Vous trouvez l'ÉPÉE ENCHANTÉE ! (+5 attaque)"); floater(player.x+12,player.y,"+5 ATK",'#9ecfff');
+    }
+    if(it.loot==='potion'){player.potions+=2;toast("Vous trouvez 2 potions de soin !");}
+    return;
+  }
+  if(!player.hasKey){
+    toast("Rien à faire ici... (E pour parler / ouvrir près d'un PNJ ou d'un coffre)");
+  }
+}
+
+function witchShoot(e){
+  const a=Math.atan2(player.y-e.y,player.x-e.x);
+  fireballs.push({x:e.x+e.w/2,y:e.y+e.h/2,vx:Math.cos(a)*3.2,vy:Math.sin(a)*3.2,t:2800,dmg:7,r:7});
+  sfx.fire();
+}
+function dragonShoot(e){
+  const a=Math.atan2(player.y-e.y,player.x-e.x);
+  for(const off of [-0.28,0,0.28]){
+    fireballs.push({x:e.x+e.w/2,y:e.y+e.h/2,vx:Math.cos(a+off)*3.6,vy:Math.sin(a+off)*3.6,t:3200,dmg:11,r:9});
+  }
+  sfx.fire();
+}
+
+function update(dt){
+  tick+=dt;
+  if(state!=='play')return;
+  if(player.invT>0)player.invT-=dt;
+  if(player.swingT>0)player.swingT-=dt;
+
+  let dx=0,dy=0;
+  if(keys['arrowup']||keys['z']||keys['w'])dy=-1;
+  if(keys['arrowdown']||keys['s'])dy=1;
+  if(keys['arrowleft']||keys['q']||keys['a'])dx=-1;
+  if(keys['arrowright']||keys['d'])dx=1;
+  if(touchDir.x||touchDir.y){dx=touchDir.x;dy=touchDir.y;}
+  if(dx&&dy){dx*=.707;dy*=.707;}
+  if(dx||dy){
+    player.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
+    moveEntity(player,dx*player.spd,dy*player.spd);
+  }
+
+  if(keys[' '])attack();
+
+  for(const e of entities){
+    if(e.dead)continue;
+    e.anim+=dt;
+    if(e.hitT>0)e.hitT-=dt;
+    const d=dist(player,e);
+    if(e.type==='slime'){
+      if(tick%2400<dt&&d>60){const a=rng()*Math.PI*2;e.wa=Math.cos(a)*e.spd;e.wv=Math.sin(a)*e.spd;e.wt=1200;}
+      if(e.wt>0){e.wt-=dt;moveEntity(e,e.wa||0,e.wv||0);}
+    }
+    if(e.type==='bandit'){
+      if(d<TILE*7&&d>30){
+        const a=Math.atan2(player.y-e.y,player.x-e.x);
+        moveEntity(e,Math.cos(a)*e.spd,Math.sin(a)*e.spd);
+        e.dir=Math.abs(Math.cos(a))>Math.abs(Math.sin(a))?(Math.cos(a)>0?'right':'left'):(Math.sin(a)>0?'down':'up');
+      }
+    }
+    if(e.type==='witch'){
+      if(d<TILE*8){
+        if(!player.witchMet){player.witchMet=true;toast("Morgane : Tu oses me défier, petit chevalier ?!");}
+        const a=Math.atan2(player.y-e.y,player.x-e.x);
+        const want=150;
+        if(d>want+30)moveEntity(e,Math.cos(a)*e.spd,Math.sin(a)*e.spd);
+        else if(d<want-40)moveEntity(e,-Math.cos(a)*e.spd,-Math.sin(a)*e.spd);
+        e.shootT-=dt;
+        if(e.shootT<=0){witchShoot(e);e.shootT=1500;}
+      }
+    }
+    if(e.type==='dragon'){
+      if(d<TILE*11){
+        const a=Math.atan2(player.y-e.y,player.x-e.x);
+        if(d>110)moveEntity(e,Math.cos(a)*e.spd,Math.sin(a)*e.spd);
+        e.dir=Math.abs(Math.cos(a))>Math.abs(Math.sin(a))?(Math.cos(a)>0?'right':'left'):(Math.sin(a)>0?'down':'up');
+        e.shootT-=dt;
+        if(e.shootT<=0){dragonShoot(e);e.shootT=2100;}
+      }
+    }
+    if(d<e.w/2+player.w/2+6)hurtPlayer(e.dmg);
+  }
+
+  for(let i=fireballs.length-1;i>=0;i--){
+    const f=fireballs[i];
+    f.x+=f.vx*dt/16; f.y+=f.vy*dt/16; f.t-=dt;
+    if(SOLID(tileAt(f.x,f.y))){burst(f.x,f.y,'#ff7f2a',6);fireballs.splice(i,1);continue;}
+    if(Math.hypot(f.x-(player.x+12),f.y-(player.y+13))<f.r+10){hurtPlayer(f.dmg);burst(f.x,f.y,'#ff7f2a',8);fireballs.splice(i,1);continue;}
+    if(f.t<=0)fireballs.splice(i,1);
+  }
+
+  if(player.swingT>130){
+    const reach=42, px=player.x+12+Math.cos(angOf(player.swingDir))*reach, py=player.y+13+Math.sin(angOf(player.swingDir))*reach;
+    for(const e of entities){
+      if(e.dead||e.solidNpc||e.swingId===player.swingId)continue;
+      if(Math.hypot(px-(e.x+e.w/2),py-(e.y+e.h/2))<e.w/2+16){
+        e.swingId=player.swingId; damageEnemy(e,player.atk+Math.floor(rng()*3));
+      }
+    }
+  }
+
+  for(let i=particles.length-1;i>=0;i--){
+    const p=particles[i]; p.x+=p.vx*dt/16; p.y+=p.vy*dt/16; p.t-=dt/900;
+    if(p.t<=0)particles.splice(i,1);
+  }
+  for(let i=floaters.length-1;i>=0;i--){
+    const f=floaters[i]; f.y-=dt*.03; f.t-=dt/1100;
+    if(f.t<=0)floaters.splice(i,1);
+  }
+  for(let i=toasts.length-1;i>=0;i--){toasts[i].t-=dt;if(toasts[i].t<=0)toasts.splice(i,1);}
+
+  camera.x=player.x-VW/2+12; camera.y=player.y-VH/2+13;
+  camera.x=Math.max(0,Math.min(MAPW*TILE-VW,camera.x));
+  camera.y=Math.max(0,Math.min(MAPH*TILE-VH,camera.y));
+
+  if(player.hasKey){
+    const cx=Math.floor((player.x+12)/TILE), cy=Math.floor((player.y+13)/TILE);
+    for(const [gx,gy] of [[cx,cy],[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]]){
+      if(gy>=0&&gx>=0&&gy<MAPH&&gx<MAPW&&map[gy][gx]==='G'){
+        map[gy][gx]='P';
+        toast("La clé tourne dans la serrure... Le château est ouvert !");
+        sfx.pick();
+      }
+    }
+  }
+}
+function angOf(d){return d==='right'?0:d==='down'?Math.PI/2:d==='left'?Math.PI:-Math.PI/2;}
+
+function hash2(x,y){let h=(x*374761393+y*668265263)|0;h=(h^(h>>>13))*1274126177;return((h^(h>>>16))>>>0)%1000/1000;}
+
+function draw(){
+  ctx.clearRect(0,0,VW,VH);
+  if(state==='title'){drawTitle();return;}
+  if(state==='victory'){drawVictory();return;}
+  if(state==='gameover'){drawWorld();drawHud();drawGameOver();return;}
+
+  drawWorld();
+  drawHud();
+  if(state==='dialog'&&dialog)drawDialog();
+}
+
+function drawWorld(){
+  const x0=Math.floor(camera.x/TILE), y0=Math.floor(camera.y/TILE);
+  for(let y=y0;y<=y0+VH/TILE+1&&y<MAPH;y++){
+    for(let x=x0;x<=x0+VW/TILE+1&&x<MAPW;x++){
+      const t=map[y][x], sx=x*TILE-camera.x, sy=y*TILE-camera.y;
+      let base='#5a8f3c';
+      if(t==='.'||t==='T')base=hash2(x,y)>.5?'#5a8f3c':'#548738';
+      if(t==='P'||t==='B')base='#c2a26a';
+      if(t==='F')base='#9b8f80';
+      if(t==='C')base='#5c5650';
+      ctx.fillStyle=base; ctx.fillRect(sx,sy,TILE,TILE);
+      const h=hash2(x*3,y*7);
+      if(t==='.'){ctx.fillStyle='rgba(0,0,0,.08)';if(h>.8)ctx.fillRect(sx+8,sy+20,3,6);if(h<.2)ctx.fillRect(sx+22,sy+8,3,5);}
+      if(t==='T'){
+        ctx.fillStyle='#5b3d22';ctx.fillRect(sx+13,sy+18,6,12);
+        ctx.fillStyle=h>.5?'#2c6b2f':'#2f7a33';
+        ctx.beginPath();ctx.arc(sx+16,sy+12,12,0,7);ctx.fill();
+        ctx.fillStyle='rgba(255,255,255,.12)';ctx.beginPath();ctx.arc(sx+12,sy+8,5,0,7);ctx.fill();
+      }
+      if(t==='~'){
+        ctx.fillStyle='#2f6fae';ctx.fillRect(sx,sy,TILE,TILE);
+        ctx.fillStyle='rgba(255,255,255,.18)';
+        const w=Math.sin(tick/400+x*2+y)*2;
+        ctx.fillRect(sx+4,sy+10+w,10,2);ctx.fillRect(sx+18,sy+22-w,9,2);
+      }
+      if(t==='B'){
+        ctx.fillStyle='#2f6fae';ctx.fillRect(sx,sy,TILE,TILE);
+        ctx.fillStyle='#8a5a2b';ctx.fillRect(sx,sy,TILE,TILE);
+        ctx.fillStyle='#6d4520';for(let i=0;i<4;i++)ctx.fillRect(sx,sy+i*8+6,TILE,2);
+      }
+      if(t==='P'||t==='B'&&false){}
+      if(t==='P'){ctx.fillStyle='rgba(0,0,0,.08)';if(h>.6)ctx.fillRect(sx+6,sy+14,5,3);if(h<.3)ctx.fillRect(sx+20,sy+22,6,3);}
+      if(t==='R'){
+        ctx.fillStyle='#5c5650';ctx.fillRect(sx,sy,TILE,TILE);
+        ctx.fillStyle='#6e6760';ctx.beginPath();ctx.arc(sx+16,sy+14,11,0,7);ctx.fill();
+        ctx.fillStyle='#4a4540';ctx.beginPath();ctx.arc(sx+20,sy+20,7,0,7);ctx.fill();
+      }
+      if(t==='C'){
+        ctx.fillStyle='#5c5650';
+        ctx.fillStyle='rgba(0,0,0,.15)';if(h>.7)ctx.fillRect(sx+6,sy+6,6,4);
+      }
+      if(t==='#'){
+        ctx.fillStyle='#7d7f86';ctx.fillRect(sx,sy,TILE,TILE);
+        ctx.strokeStyle='rgba(0,0,0,.25)';ctx.strokeRect(sx+.5,sy+.5,TILE/2,TILE/2);
+        ctx.strokeRect(sx+TILE/2,sy+TILE/2,TILE/2-1,TILE/2-1);
+        ctx.fillStyle='rgba(255,255,255,.08)';ctx.fillRect(sx,sy,TILE,4);
+      }
+      if(t==='F'){
+        ctx.strokeStyle='rgba(0,0,0,.08)';ctx.strokeRect(sx+.5,sy+.5,TILE-1,TILE-1);
+      }
+      if(t==='H'){
+        ctx.fillStyle='#a9744a';ctx.fillRect(sx,sy,TILE,TILE);
+        ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(sx,sy+TILE-6,TILE,6);
+        ctx.strokeStyle='rgba(0,0,0,.25)';ctx.strokeRect(sx+.5,sy+.5,TILE-1,TILE-1);
+      }
+      if(t==='D'){
+        ctx.fillStyle='#6d4520';ctx.fillRect(sx+4,sy+4,TILE-8,TILE-4);
+        ctx.fillStyle='#d4af37';ctx.fillRect(sx+20,sy+16,4,4);
+      }
+      if(t==='G'){
+        ctx.fillStyle='#4a3b28';ctx.fillRect(sx,sy,TILE,TILE);
+        ctx.strokeStyle='#2b2318';ctx.lineWidth=3;
+        for(let i=0;i<3;i++){ctx.beginPath();ctx.moveTo(sx+5+i*11,sy);ctx.lineTo(sx+5+i*11,sy+TILE);ctx.stroke();}
+        ctx.lineWidth=1;
+      }
+    }
+  }
+
+  for(const it of items){
+    const sx=it.x-camera.x,sy=it.y-camera.y;
+    if(sx<-40||sy<-40||sx>VW+40||sy>VH+40)continue;
+    ctx.fillStyle='#7a4b1f';ctx.fillRect(sx,sy+8,26,18);
+    ctx.fillStyle=it.opened?'#5b3a17':'#9a6a2f';ctx.fillRect(sx,sy+(it.opened?2:4),26,8);
+    ctx.fillStyle='#d4af37';ctx.fillRect(sx+11,sy+10,4,6);
+    if(!it.opened&&(tick%900<450)){ctx.fillStyle='rgba(255,215,94,.35)';ctx.fillRect(sx-3,sy+5,32,26);}
+  }
+
+  for(const e of entities){
+    if(e.dead)continue;
+    const sx=e.x-camera.x,sy=e.y-camera.y;
+    if(sx<-80||sy<-80||sx>VW+80||sy>VH+80)continue;
+    drawCreature(e,sx,sy);
+  }
+
+  for(const f of fireballs){
+    const sx=f.x-camera.x,sy=f.y-camera.y;
+    ctx.fillStyle='#ff7f2a';ctx.beginPath();ctx.arc(sx,sy,f.r,0,7);ctx.fill();
+    ctx.fillStyle='#ffd75e';ctx.beginPath();ctx.arc(sx,sy,f.r*.5,0,7);ctx.fill();
+  }
+
+  drawKnight(player.x-camera.x,player.y-camera.y,player.invT>0&&Math.floor(tick/80)%2===0);
+
+  for(const p of particles){
+    ctx.globalAlpha=Math.max(0,p.t);ctx.fillStyle=p.color;
+    ctx.fillRect(p.x-camera.x-2,p.y-camera.y-2,4,4);ctx.globalAlpha=1;
+  }
+  for(const f of floaters){
+    ctx.globalAlpha=Math.max(0,f.t);ctx.fillStyle=f.color;
+    ctx.font='bold 15px Segoe UI';ctx.textAlign='center';
+    ctx.fillText(f.txt,f.x-camera.x+10,f.y-camera.y);ctx.globalAlpha=1;ctx.textAlign='left';
+  }
+
+  const witch=entities.find(e=>e.type==='witch');
+  if(witch&&!witch.dead){
+    const wx=7*TILE-camera.x, wy=9*TILE-camera.y;
+    const g=ctx.createRadialGradient(wx+80,wy+160,60,wx+80,wy+160,420);
+    g.addColorStop(0,'rgba(10,6,20,0)');g.addColorStop(1,'rgba(10,6,20,.75)');
+    ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  }
+
+  const near=nearNpc()||null, it=nearItem();
+  if(state==='play'&&(near||it)){
+    const tx=(near?near.x:it.x)-camera.x, ty=(near?near.y:it.y)-camera.y;
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(tx+2,ty-30,20,16);
+    ctx.fillStyle='#fff';ctx.font='bold 12px Segoe UI';ctx.textAlign='center';
+    ctx.fillText('E',tx+12,ty-18);ctx.textAlign='left';
+  }
+}
+
+function drawKnight(sx,sy,blink){
+  if(blink)ctx.globalAlpha=.4;
+  ctx.fillStyle='#c9ccd4';ctx.fillRect(sx+4,sy+8,16,14);
+  ctx.fillStyle='#e23b4a';ctx.fillRect(sx+4,sy+8,16,4);
+  ctx.fillStyle='#dfe2e8';ctx.beginPath();ctx.arc(sx+12,sy+5,6,0,7);ctx.fill();
+  ctx.fillStyle='#333';ctx.fillRect(sx+9,sy+4,6,3);
+  ctx.fillStyle='#e23b4a';ctx.fillRect(sx+11,sy-4,2,4);
+  const f=player.dir;
+  ctx.fillStyle='#8f959f';ctx.fillRect(sx+6,sy+22,5,6);ctx.fillRect(sx+14,sy+22,5,6);
+  if(player.swingT>0){
+    const a=angOf(player.swingDir), prog=1-player.swingT/260;
+    const sa=a-1+prog*2;
+    ctx.strokeStyle='#f4f6f8';ctx.lineWidth=4;
+    ctx.beginPath();ctx.moveTo(sx+12,sy+14);ctx.lineTo(sx+12+Math.cos(sa)*26,sy+14+Math.sin(sa)*26);ctx.stroke();
+    ctx.strokeStyle='rgba(255,255,255,.35)';ctx.lineWidth=8;
+    ctx.beginPath();ctx.arc(sx+12,sy+14,22,a-1,sa);ctx.stroke();
+    ctx.lineWidth=1;
+  } else {
+    ctx.strokeStyle='#b8bec8';ctx.lineWidth=3;
+    const fa=angOf(f);
+    ctx.beginPath();ctx.moveTo(sx+12,sy+14);ctx.lineTo(sx+12+Math.cos(fa)*16,sy+14+Math.sin(fa)*16);ctx.stroke();
+    ctx.lineWidth=1;
+  }
+  if(player.hasSword){ctx.fillStyle='#9ecfff';ctx.fillRect(sx+12+Math.cos(angOf(player.swingT>0?player.swingDir:f))*14-1,sy+14+Math.sin(angOf(player.swingT>0?player.swingDir:f))*14-1,3,3);}
+  ctx.globalAlpha=1;
+}
+
+function drawCreature(e,sx,sy){
+  const bob=Math.sin(e.anim/300)*1.5;
+  if(e.type==='king'){
+    ctx.fillStyle='#b03a48';ctx.fillRect(sx+4,sy+8,20,16);
+    ctx.fillStyle='#e8c39e';ctx.beginPath();ctx.arc(sx+14,sy+5,6,0,7);ctx.fill();
+    ctx.fillStyle='#d4af37';ctx.fillRect(sx+8,sy-4,12,4);ctx.fillRect(sx+8,sy-8,3,5);ctx.fillRect(sx+12,sy-9,4,6);ctx.fillRect(sx+17,sy-8,3,5);
+    ctx.fillStyle='#d4af37';ctx.fillRect(sx+4,sy+8,20,3);
+  }
+  if(e.type==='villager'){
+    ctx.fillStyle='#7a5a34';ctx.fillRect(sx+5,sy+9+bob*.3,14,14);
+    ctx.fillStyle='#e8c39e';ctx.beginPath();ctx.arc(sx+12,sy+6+bob*.3,5,0,7);ctx.fill();
+    ctx.fillStyle='#4a3418';ctx.fillRect(sx+7,sy+1+bob*.3,10,3);
+  }
+  if(e.type==='princess'){
+    ctx.fillStyle='#ff9ecb';ctx.beginPath();ctx.moveTo(sx+4,sy+26);ctx.lineTo(sx+20,sy+26);ctx.lineTo(sx+16,sy+8);ctx.lineTo(sx+8,sy+8);ctx.fill();
+    ctx.fillStyle='#ffd9ec';ctx.fillRect(sx+8,sy+8,8,6);
+    ctx.fillStyle='#e8c39e';ctx.beginPath();ctx.arc(sx+12,sy+5,6,0,7);ctx.fill();
+    ctx.fillStyle='#f7d54a';ctx.beginPath();ctx.arc(sx+12,sy+2,7,Math.PI,0);ctx.fill();ctx.fillRect(sx+5,sy+2,14,3);
+    if(tick%1200<600){ctx.fillStyle='rgba(255,158,203,.25)';ctx.beginPath();ctx.arc(sx+12,sy+14,22,0,7);ctx.fill();}
+  }
+  if(e.type==='slime'){
+    const s=1+Math.sin(e.anim/180)*.08;
+    ctx.fillStyle=e.hitT>0?'#fff':'#59c94f';
+    ctx.beginPath();ctx.ellipse(sx+12,sy+18,11*s,8*s,0,0,7);ctx.fill();
+    ctx.fillStyle='#222';ctx.fillRect(sx+8,sy+15,2,3);ctx.fillRect(sx+14,sy+15,2,3);
+  }
+  if(e.type==='bandit'){
+    ctx.fillStyle='#6e4b2a';ctx.fillRect(sx+5,sy+9,14,14);
+    ctx.fillStyle='#e8c39e';ctx.beginPath();ctx.arc(sx+12,sy+5,5,0,7);ctx.fill();
+    ctx.fillStyle='#2b2b2b';ctx.fillRect(sx+6,sy+1,12,4);
+    ctx.fillStyle='#555';ctx.fillRect(sx+19,sy+10,3,10);
+  }
+  if(e.type==='witch'){
+    ctx.fillStyle='#6c3fa0';ctx.beginPath();ctx.moveTo(sx+6,sy+28);ctx.lineTo(sx+22,sy+28);ctx.lineTo(sx+17,sy+12);ctx.lineTo(sx+11,sy+12);ctx.fill();
+    ctx.fillStyle='#3f7d4e';ctx.fillStyle='#e0b3ff';ctx.beginPath();ctx.arc(sx+14,sy+9,5,0,7);ctx.fill();
+    ctx.fillStyle='#2b1348';ctx.beginPath();ctx.moveTo(sx+4,sy+6);ctx.lineTo(sx+24,sy+6);ctx.lineTo(sx+14,sy-12);ctx.fill();
+    ctx.fillStyle='#ffdd55';ctx.fillRect(sx+10,sy+8,2,2);ctx.fillRect(sx+16,sy+8,2,2);
+    ctx.strokeStyle='#8a5a2b';ctx.beginPath();ctx.moveTo(sx+26,sy-6);ctx.lineTo(sx+18,sy+20);ctx.stroke();
+  }
+  if(e.type==='dragon'){
+    const wing=Math.sin(e.anim/220)*5;
+    ctx.fillStyle=e.hitT>0?'#fff':'#2e8b57';
+    ctx.beginPath();ctx.ellipse(sx+26,sy+22,22,14,0,0,7);ctx.fill();
+    ctx.fillStyle='#24704a';
+    ctx.beginPath();ctx.moveTo(sx+14,sy+14);ctx.lineTo(sx-2,sy+2+wing);ctx.lineTo(sx+20,sy+8);ctx.fill();
+    ctx.beginPath();ctx.moveTo(sx+38,sy+14);ctx.lineTo(sx+54,sy+2-wing);ctx.lineTo(sx+32,sy+8);ctx.fill();
+    ctx.fillStyle=e.hitT>0?'#fff':'#2e8b57';
+    ctx.beginPath();ctx.arc(sx+26,sy+8,11,0,7);ctx.fill();
+    ctx.fillStyle='#ffd75e';ctx.fillRect(sx+21,sy+4,4,3);ctx.fillRect(sx+29,sy+4,4,3);
+    ctx.fillStyle='#1c5c3a';
+    ctx.beginPath();ctx.moveTo(sx+18,sy+2);ctx.lineTo(sx+14,sy-8);ctx.lineTo(sx+22,sy-2);ctx.fill();
+    ctx.beginPath();ctx.moveTo(sx+34,sy+2);ctx.lineTo(sx+38,sy-8);ctx.lineTo(sx+30,sy-2);ctx.fill();
+    ctx.fillStyle='#24704a';ctx.fillRect(sx+8,sy+22,18,6);
+  }
+  if(e.maxHp>10&&e.hp<e.maxHp){
+    ctx.fillStyle='rgba(0,0,0,.6)';ctx.fillRect(sx-2,sy-14,e.w+4,5);
+    ctx.fillStyle='#e74c3c';ctx.fillRect(sx-1,sy-13,(e.w+2)*e.hp/e.maxHp,3);
+  }
+}
+
+function drawHud(){
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(10,10,250,86);
+  ctx.fillStyle='#3b1f1f';ctx.fillRect(18,18,200,14);
+  ctx.fillStyle='#e74c3c';ctx.fillRect(18,18,200*player.hp/player.maxHp,14);
+  ctx.fillStyle='#fff';ctx.font='bold 11px Segoe UI';ctx.fillText('PV '+player.hp+'/'+player.maxHp,22,29);
+  ctx.fillStyle='#2b2b4a';ctx.fillRect(18,38,200,10);
+  ctx.fillStyle='#ffd75e';ctx.fillRect(18,38,200*player.xp/player.xpNext,10);
+  ctx.fillStyle='#fff';ctx.font='bold 11px Segoe UI';
+  ctx.fillText('Niv. '+player.level+'   Att. '+player.atk+(player.hasSword?' ⚔':'')+'   Potions : '+player.potions+' (P)',18,62);
+  const q= mainQuest===0?'Parlez au Roi Aldric (E)'
+    : mainQuest===1?'Tuez la sorcière Morgane (grotte à l’ouest)'
+    : mainQuest===2?(player.hasSword?'Entrez dans le château (nord), sauvez la princesse':'Château (nord) : sauvez la princesse')
+    : 'Retournez voir la princesse Aurore !';
+  ctx.fillStyle='#ffe9a8';ctx.fillText('⚔ Quête : '+q,18,80);
+  if(sideQuest===1)ctx.fillText('✦ Quête : retrouver l’amulette (forêt est)',18,94);
+
+  let ty=VH-24;
+  for(let i=toasts.length-1;i>=0;i--){
+    const t=toasts[i];ctx.font='13px Segoe UI';
+    const w=ctx.measureText(t.msg).width+20;
+    ctx.fillStyle='rgba(0,0,0,'+Math.min(.75,t.t/1000)+')';
+    ctx.fillRect(10,ty-16,w,22);
+    ctx.fillStyle='rgba(255,255,255,'+Math.min(1,t.t/1000)+')';
+    ctx.fillText(t.msg,20,ty);ty-=26;
+  }
+}
+
+function drawDialog(){
+  const bh=130;
+  ctx.fillStyle='rgba(10,8,18,.92)';ctx.fillRect(40,VH-bh-20,VW-80,bh);
+  ctx.strokeStyle='#d4af37';ctx.strokeRect(40.5,VH-bh-19.5,VW-81,bh-1);
+  ctx.fillStyle='#fff';ctx.font='16px Georgia';
+  const line=dialog.lines[dialog.idx];
+  wrapText(line,60,VH-bh+8,VW-120,22);
+  ctx.fillStyle='#d4af37';ctx.font='bold 12px Segoe UI';
+  ctx.textAlign='right';ctx.fillText('E / Entrée ▸',VW-56,VH-32);ctx.textAlign='left';
+}
+function wrapText(txt,x,y,maxW,lh){
+  const words=txt.split(' ');let line='',yy=y;
+  for(const w of words){
+    const test=line+w+' ';
+    if(ctx.measureText(test).width>maxW&&line){ctx.fillText(line,x,yy);line=w+' ';yy+=lh;}
+    else line=test;
+  }
+  ctx.fillText(line,x,yy);
+}
+
+function drawTitle(){
+  const g=ctx.createLinearGradient(0,0,0,VH);
+  g.addColorStop(0,'#12101f');g.addColorStop(1,'#3a2340');
+  ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  ctx.fillStyle='#0d0a12';ctx.fillRect(0,VH-160,VW,160);
+  for(let i=0;i<8;i++){
+    const bx=60+i*120;
+    ctx.fillStyle='#232033';
+    ctx.fillRect(bx,VH-320,70,170);
+    ctx.fillStyle='#181526';ctx.fillRect(bx+10,VH-300,16,22);ctx.fillRect(bx+42,VH-300,16,22);
+    ctx.fillStyle='#2c2840';ctx.beginPath();ctx.moveTo(bx-8,VH-320);ctx.lineTo(bx+35,VH-360);ctx.lineTo(bx+78,VH-320);ctx.fill();
+  }
+  ctx.fillStyle='#ffd75e';ctx.font='bold 46px Georgia';ctx.textAlign='center';
+  ctx.fillText('⚔ LA LÉGENDE DU CHEVALIER ⚔',VW/2,150);
+  ctx.fillStyle='#e8d9b0';ctx.font='20px Georgia';
+  ctx.fillText('Une aventure d’exploration dans un royaume médiéval',VW/2,190);
+  ctx.font='16px Segoe UI';ctx.fillStyle='#fff';
+  ctx.fillText('Le roi Aldric vous appelle : la sorcière Morgane et son dragon ont enlevé',VW/2,240);
+  ctx.fillText('la princesse Aurore. Quêtes, monstres et trésors vous attendent !',VW/2,264);
+  ctx.fillStyle='#d4af37';ctx.font='bold 22px Segoe UI';
+  if(Math.floor(tick/500)%2===0)ctx.fillText('— Appuyez sur ENTRÉE pour commencer —',VW/2,340);
+  ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
+  ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
+  ctx.textAlign='left';
+}
+
+function drawGameOver(){
+  ctx.fillStyle='rgba(20,4,4,.82)';ctx.fillRect(0,0,VW,VH);
+  ctx.fillStyle='#e74c3c';ctx.font='bold 52px Georgia';ctx.textAlign='center';
+  ctx.fillText('Vous êtes tombé au combat...',VW/2,240);
+  ctx.fillStyle='#fff';ctx.font='18px Segoe UI';
+  ctx.fillText('Le royaume attend un nouveau héros. Appuyez sur ENTRÉE pour recommencer.',VW/2,300);
+  ctx.textAlign='left';
+}
+function drawVictory(){
+  const g=ctx.createLinearGradient(0,0,0,VH);
+  g.addColorStop(0,'#1c1233');g.addColorStop(1,'#5a3a14');
+  ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+  for(let i=0;i<40;i++){
+    const h=hash2(i,7);
+    ctx.fillStyle='rgba(255,215,94,'+(0.3+h*.5)+')';
+    ctx.fillRect((h*VW+tick*.03*(1+h))%VW,(h*997)%VH,2,2);
+  }
+  ctx.textAlign='center';
+  ctx.fillStyle='#ffd75e';ctx.font='bold 44px Georgia';
+  ctx.fillText('✦ Victoire, Sire Gauvain ! ✦',VW/2,180);
+  ctx.fillStyle='#fff';ctx.font='20px Georgia';
+  ctx.fillText('La sorcière Morgane est vaincue, le dragon terrassé,',VW/2,240);
+  ctx.fillText('et la princesse Aurore est libre. Le royaume vous acclame !',VW/2,270);
+  ctx.fillStyle='#d4af37';ctx.font='bold 20px Segoe UI';
+  if(Math.floor(tick/500)%2===0)ctx.fillText('Appuyez sur ENTRÉE pour revenir au menu',VW/2,340);
+  ctx.textAlign='left';
+}
+
+resetGame();
+let last=performance.now();
+function loop(now){
+  const dt=Math.min(50,now-last); last=now;
+  update(dt); draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
