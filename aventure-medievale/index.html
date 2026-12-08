@@ -466,6 +466,12 @@ function update(dt){
   camera.x=Math.max(0,Math.min(MAPW*TILE-VW,camera.x));
   camera.y=Math.max(0,Math.min(MAPH*TILE-VH,camera.y));
 
+  if(!rectFree(player.x,player.y,player.w,player.h)){
+    const s=findFreeSpawn(player.x,player.y,player.w,player.h);
+    player.x=s.x;player.y=s.y;
+    toast("Le chevalier se libère du bloc !");
+  }
+
   if(player.hasKey){
     const cx=Math.floor((player.x+12)/TILE), cy=Math.floor((player.y+13)/TILE);
     for(const [gx,gy] of [[cx,cy],[cx+1,cy],[cx-1,cy],[cx,cy+1],[cx,cy-1]]){
@@ -777,6 +783,8 @@ function drawTitle(){
   if(Math.floor(tick/500)%2===0)ctx.fillText('— Appuyez sur ENTRÉE pour commencer —',VW/2,340);
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
   ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
+  ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
+  ctx.fillText('Version 1.2 — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 
