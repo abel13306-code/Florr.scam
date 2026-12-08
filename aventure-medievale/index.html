@@ -431,7 +431,7 @@ function update(dt){
         if(e.shootT<=0){dragonShoot(e);e.shootT=2100;}
       }
     }
-    if(d<e.w/2+player.w/2+6)hurtPlayer(e.dmg);
+    if(!e.solidNpc&&d<e.w/2+player.w/2+6)hurtPlayer(e.dmg);
   }
 
   for(let i=fireballs.length-1;i>=0;i--){
