@@ -37,7 +37,7 @@ const rng = mulberry32(20240614);
 
 let map=[], entities=[], items=[], fireballs=[], floaters=[], toasts=[], particles=[];
 let player, mainQuest=0, sideQuest=0, dialog=null, camera={x:0,y:0};
-let level=1, quest=null, caveDark=false;
+let level=1, quest=null, caveDark=false, failReason=null;
 
 const LEVELS=[
  {title:"La Princesse enlevée",brief:["Roi Aldric : Morgane la sorcière et son dragon ont enlevé la princesse Aurore !","Tuez la sorcière dans sa grotte (ouest) pour prendre la Clé du Château,","puis terrassez le dragon et délivrez la princesse !"]},
@@ -53,6 +53,7 @@ const LEVELS=[
 ];
 
 const SOLID = c => c==='T'||c==='~'||c==='#'||c==='H'||c==='R'||c==='G';
+const HOSTILE = ['bandit','wolf','gor','skarl','banditchief','gorchief','skarlchief','ogre','ogrechef'];
 
 function buildMap(){
   map=[]; for(let y=0;y<MAPH;y++){map.push([]);for(let x=0;x<MAPW;x++)map[y].push('.');}
@@ -254,7 +255,7 @@ function resetGame(){
   player={x:ps.x,y:ps.y,w:24,h:26,hp:22,maxHp:22,atk:6,def:0,level:1,xp:0,
     xpNext:25,potions:2,hasKey:false,hasAmulet:false,hasSword:false,dir:'up',
     invT:0,swingT:0,swingDir:'down',swingId:0,spd:2.3,alive:true,witchMet:false};
-  mainQuest=0; sideQuest=0; dialog=null;
+  mainQuest=0; sideQuest=0; dialog=null; failReason=null;
   toast("Utilisez ZQSD / WASD / flèches pour marcher. ESPACE : attaquer. E : action.");
 }
 
@@ -566,7 +567,7 @@ function update(dt){
       if(tick%2400<dt&&d>60){const a=rng()*Math.PI*2;e.wa=Math.cos(a)*e.spd;e.wv=Math.sin(a)*e.spd;e.wt=1200;}
       if(e.wt>0){e.wt-=dt;moveEntity(e,e.wa||0,e.wv||0);}
     }
-    if(['bandit','wolf','gor','skarl','banditchief','gorchief','skarlchief','ogre','ogrechef'].includes(e.type)){
+    if(HOSTILE.includes(e.type)){
       if(d<TILE*7&&d>30){
         const a=Math.atan2(player.y-e.y,player.x-e.x);
         moveEntity(e,Math.cos(a)*e.spd,Math.sin(a)*e.spd);
@@ -593,6 +594,16 @@ function update(dt){
         const a=Math.atan2(player.y-e.y,player.x-e.x);
         moveEntity(e,Math.cos(a)*2.0,Math.sin(a)*2.0);
       }
+      if(!e.dead&&state==='play'){
+        for(const m of entities){
+          if(m===e||m.dead||m.solidNpc||!HOSTILE.includes(m.type))continue;
+          if(dist(e,m)<(e.w+m.w)/2-8){
+            e.dead=true; burst(e.x+e.w/2,e.y+e.h/2,'#f1c40f',18); sfx.die();
+            toast("La licorne a été rattrapée par les monstres...");
+            if(level===5&&state==='play'){failReason='licorne';state='gameover';sfx.hurt();}
+          }
+        }
+      }
     }
     if(e.type==='dragon'||e.type==='icedragon'){
       if(d<TILE*11){
@@ -617,7 +628,7 @@ function update(dt){
   if(player.swingT>130){
     const reach=42, px=player.x+12+Math.cos(angOf(player.swingDir))*reach, py=player.y+13+Math.sin(angOf(player.swingDir))*reach;
     for(const e of entities){
-      if(e.dead||e.solidNpc||e.swingId===player.swingId)continue;
+      if(e.dead||e.solidNpc||e.type==='licorne'||e.swingId===player.swingId)continue;
       if(Math.hypot(px-(e.x+e.w/2),py-(e.y+e.h/2))<e.w/2+16){
         e.swingId=player.swingId; damageEnemy(e,player.atk+Math.floor(rng()*3));
       }
@@ -638,7 +649,7 @@ function update(dt){
   if(level===5&&state==='play'){
     const li=entities.find(e=>e.type==='licorne');
     const ki=entities.find(e=>e.type==='king');
-    if(li&&ki&&dist(li,ki)<90)finishLevel();
+    if(li&&ki&&!li.dead&&dist(li,ki)<90)finishLevel();
   }
   for(let i=particles.length-1;i>=0;i--){
     const p=particles[i]; p.x+=p.vx*dt/16; p.y+=p.vy*dt/16; p.t-=dt/900;
@@ -1091,9 +1102,15 @@ function drawTitle(){
 function drawGameOver(){
   ctx.fillStyle='rgba(20,4,4,.82)';ctx.fillRect(0,0,VW,VH);
   ctx.fillStyle='#e74c3c';ctx.font='bold 52px Georgia';ctx.textAlign='center';
-  ctx.fillText('Vous êtes tombé au combat...',VW/2,240);
-  ctx.fillStyle='#fff';ctx.font='18px Segoe UI';
-  ctx.fillText('Le royaume attend un nouveau héros. Appuyez sur ENTRÉE pour recommencer.',VW/2,300);
+  if(failReason==='licorne'){
+    ctx.fillText('La licorne a péri...',VW/2,240);
+    ctx.fillStyle='#fff';ctx.font='18px Segoe UI';
+    ctx.fillText('Vous avez perdu ! Protégez-la des loups. Appuyez sur ENTRÉE pour recommencer ce niveau.',VW/2,300);
+  }else{
+    ctx.fillText('Vous êtes tombé au combat...',VW/2,240);
+    ctx.fillStyle='#fff';ctx.font='18px Segoe UI';
+    ctx.fillText('Le royaume attend un nouveau héros. Appuyez sur ENTRÉE pour recommencer.',VW/2,300);
+  }
   ctx.textAlign='left';
 }
 function drawVictory(){
