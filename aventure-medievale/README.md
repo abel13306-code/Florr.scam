@@ -57,5 +57,5 @@ l'**épée enchantée** augmente fortement vos dégâts.
 ## 🛠️ Technique
 
 - HTML5 Canvas, JavaScript vanilla (aucune dépendance, aucun build)
-- Carte de 48 × 36 cases : village, forêt, lac, grotte de la sorcière, château du dragon
+- Carte de 60 × 44 cases : village, forêt, lac avec pont (trésor sur la rive est !), grotte de la sorcière, château du dragon, et nouveaux territoires sauvages à l'est et au sud
 - Systèmes : dialogues, quêtes, combat, XP/niveaux, coffres, potions, effets sonores (Web Audio)
