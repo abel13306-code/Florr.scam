@@ -13,15 +13,27 @@ Morgane **la sorcière** a jeté un sort sur le château et son **dragon** a enl
 Le roi Aldric fait appel à vous, brave chevalier. Explorez le royaume, montez en niveau,
 trouvez des trésors et délivrez la princesse !
 
-## 🗺️ Les quêtes
+## 🎺 La campagne des 10 niveaux (inspirée des quêtes d'Andor Junior)
 
-| Quête | Description |
-|---|---|
-| ⚔️ **Quête principale** | Tuer la **sorcière Morgane** dans sa grotte à l'ouest et reprendre la **Clé du Château** |
-| 🐉 **Quête principale** | Entrer dans le château au nord, terrasser le **dragon** et **sauver la princesse Aurore** |
-| ✨ **Objet magique** | Trouver l'**Épée Enchantée** cachée dans la grotte de la sorcière (+5 attaque) |
-| ✦ **Quête secondaire** | Retrouver **l'Amulette magique** de Pierre le paysan, perdue dans la forêt de l'est |
-| 🧪 **Trésors** | Coffres de **potions de soin** dispersés dans le royaume |
+Le royaume se traverse maintenant en **10 niveaux**, chacun avec sa propre quête.
+Après chaque victoire, vous **avancez d'un niveau** ; vos points de vie, votre attaque,
+votre épée et vos potions sont **conservés** d'un niveau à l'autre. En cas de défaite,
+vous réessayez le niveau en cours.
+
+| Niveau | Titre | Quête |
+|---|---|---|
+| 1 | La Princesse enlevée | La chaîne originale : amulette, sorcière, clé, dragon, princesse |
+| 2 | Les Loups Affamés | Chasser **8 loups** autour du village |
+| 3 | L'Herbe Médicinale | Récolter **4 herbes lumineuses** et les rapporter à Pierre |
+| 4 | Le Camp de Bandits | Éliminer le **chef des bandits** (forêt est) |
+| 5 | La Licorne Perdue | **Escorter la licorne** jusqu'au Roi |
+| 6 | Les Gors des Cavernes | Abattre le **chef des Gors** dans la grotte assombrie |
+| 7 | Les Fragments de l'Étoile | Retrouver les **5 fragments d'étoile** |
+| 8 | L'Assaut du Château | Abattre le **chef des Skarls** (château) |
+| 9 | Le Dragon de Glace | Terrasser le **Dragon de Glace** (château) |
+| 10 | La Bataille Finale | Vaincre le **Roi Sorcier** et sauver le royaume |
+
+À partir du niveau 2, la porte du château est déjà ouverte : filez droit à votre quête !
 
 ## 🎮 Commandes
 
@@ -31,31 +43,43 @@ trouvez des trésors et délivrez la princesse !
 | `ESPACE` | Attaquer à l'épée |
 | `E` | Parler aux PNJ / ouvrir les coffres |
 | `P` | Boire une potion de soin |
+| `ENTRÉE` | Passer au niveau suivant après une victoire |
 
 📱 Sur mobile : boutons tactiles affichés automatiquement.
 
-## 🧙 Enemies
+## 👹 Ennemis
 
 - 🟢 **Slimes** — faibles mais nombreux, parfaits pour gagner de l'expérience
 - 🗡️ **Bandits** — ils patrouillent dans la forêt de l'est
+- 🐺 **Loups** — rapides, ils chassent en meute autour du village
+- 👹 **Gors** — créatures cornues des cavernes, lentes mais coriaces
+- 🪖 **Skarls** — soldats casqués d'or qui gardent le château
+- 🧌 **Ogres** — brutes à la massue qui rôdent dans la forêt profonde du sud…
+- 👑 **Le Boss Ogre** — un gros ogre couronné protège sa clairière au sud du royaume
 - 🔮 **Morgane la sorcière** — elle lance des boules de feu depuis sa grotte
-- 🐉 **Le Dragon** — triple boule de feu, 95 points de vie... bonne chance !
+- 🐉 **Le Dragon** — il fait maintenant **exploser 5 boules de feu tout autour de lui** !
+- ❄️ **Le Dragon de Glace** — version glacée et plus rapide du dragon
+- 👑 **Le Roi Sorcier** — boss final, pluie d'étoiles en éventail
 
 ## 📈 Progression
 
 Chaque monstre vaincu rapporte de l'**expérience**. En montant de **niveau**, vous gagnez
 des points de vie et de l'attaque. L'**amulette** rendue à Pierre donne des bonus,
-l'**épée enchantée** augmente fortement vos dégâts.
+l'**épée enchantée** augmente vos dégâts (+3 attaque). Votre torche éclaire de mieux
+en mieux au fil des niveaux et des quêtes.
 
 ## ▶️ Comment jouer
 
 1. Ouvrez le fichier `index.html` dans votre navigateur (double-clic suffit).
-2. Ou mettez le jeu en ligne gratuitement avec **GitHub Pages** :
-   - `Settings` → `Pages` → Source : `Deploy from a branch` → branche `main` / dossier `/ (root)` → `Save`.
-   - Le jeu sera accessible à l'adresse `https://<votre-compte>.github.io/<nom-du-depot>/`.
+2. Ou jouez en ligne avec **GitHub Pages** : `https://abel13306-code.github.io/Florr.scam/aventure-medievale/`
+   (si le jeu semble ancien, videz le cache avec `Ctrl+Maj+R`).
 
 ## 🛠️ Technique
 
 - HTML5 Canvas, JavaScript vanilla (aucune dépendance, aucun build)
-- Carte de 60 × 44 cases : village, forêt, lac avec pont (trésor sur la rive est !), grotte de la sorcière, château du dragon, et nouveaux territoires sauvages à l'est et au sud
-- Systèmes : dialogues, quêtes, combat, XP/niveaux, coffres, potions, effets sonores (Web Audio)
+- Carte de 74 × 54 cases : village, forêt, lac avec pont (trésor sur la rive est !),
+  grotte de la sorcière, château du dragon, nouveaux territoires sauvages à l'est,
+  et la **forêt profonde du sud** avec sa clairière du Boss Ogre
+- Systèmes : dialogues, quêtes, combat, XP/niveaux, coffres, potions,
+  éclairage progressif (torche), effets sonores (Web Audio)
+- Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
