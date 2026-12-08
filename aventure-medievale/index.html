@@ -104,9 +104,27 @@ function spawnEntities(){
   items.push({kind:'chest',loot:'potion',x:17.5*TILE,y:20.5*TILE,opened:false});
 }
 
+function findFreeSpawn(px,py,w,h){
+  const tx=Math.round(px/TILE),ty=Math.round(py/TILE);
+  for(let r=0;r<12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+    if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+    const x=(tx+dx)*TILE+3,y=(ty+dy)*TILE+3;
+    if(rectFree(x,y,w,h)&&rectFree(x-TILE,y,w,h)&&rectFree(x+TILE,y,w,h)&&
+       rectFree(x,y-TILE,w,h)&&rectFree(x,y+TILE,w,h))return{x,y};
+  }
+  for(let r=0;r<12;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){
+    if(Math.max(Math.abs(dx),Math.abs(dy))!==r)continue;
+    const x=(tx+dx)*TILE+3,y=(ty+dy)*TILE+3;
+    if(rectFree(x,y,w,h))return{x,y};
+  }
+  return{x:px,y:py};
+}
+
 function resetGame(){
   buildMap(); spawnEntities();
-  player={x:23.5*TILE,y:33*TILE,w:24,h:26,hp:22,maxHp:22,atk:6,def:0,level:1,xp:0,
+  for(const e of entities){const s=findFreeSpawn(e.x,e.y,e.w,e.h);e.x=s.x;e.y=s.y;}
+  const ps=findFreeSpawn(22*TILE,26*TILE,24,26);
+  player={x:ps.x,y:ps.y,w:24,h:26,hp:22,maxHp:22,atk:6,def:0,level:1,xp:0,
     xpNext:25,potions:2,hasKey:false,hasAmulet:false,hasSword:false,dir:'up',
     invT:0,swingT:0,swingDir:'down',swingId:0,spd:2.3,alive:true,witchMet:false};
   mainQuest=0; sideQuest=0; dialog=null;
@@ -578,10 +596,19 @@ function drawWorld(){
 
   const witch=entities.find(e=>e.type==='witch');
   if(witch&&!witch.dead){
-    const wx=7*TILE-camera.x, wy=9*TILE-camera.y;
-    const g=ctx.createRadialGradient(wx+80,wy+160,60,wx+80,wy+160,420);
-    g.addColorStop(0,'rgba(10,6,20,0)');g.addColorStop(1,'rgba(10,6,20,.75)');
-    ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+    const caveC={x:7.5*TILE,y:14.5*TILE};
+    const d=Math.hypot(player.x+12-caveC.x,player.y+13-caveC.y);
+    if(d<560){
+      const px=player.x+12-camera.x,py=player.y+13-camera.y;
+      const lightR=(180+player.level*10+mainQuest*60+(player.hasSword?50:0))*(1+Math.sin(tick/170)*0.03);
+      const darkness=Math.max(0,Math.min(1,1-d/560))*0.85;
+      const R2=lightR+520;
+      const g=ctx.createRadialGradient(px,py,0,px,py,R2);
+      g.addColorStop(0,'rgba(8,5,16,0)');
+      g.addColorStop(Math.min(0.95,lightR/R2),'rgba(8,5,16,0)');
+      g.addColorStop(1,'rgba(8,5,16,'+darkness.toFixed(3)+')');
+      ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);
+    }
   }
 
   const near=nearNpc()||null, it=nearItem();
