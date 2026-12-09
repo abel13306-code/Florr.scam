@@ -429,7 +429,7 @@ function damageEnemy(e,dmg){
     for(const v of entities){
       if(v.type!=='lostvill'||v.dead)continue;
       const s=v.sq;
-      if(s.accepted&&!s.given&&s.target===e.type){
+      if(!s.given&&s.target===e.type){
         s.count++; floater(v.x+13,v.y-12,'('+s.count+'/'+s.need+')','#9ecfff');
         if(s.count>=s.need){
           s.given=true; toast('Villageois perdu : Merci infiniment, chevalier !'); gainXp(30);
