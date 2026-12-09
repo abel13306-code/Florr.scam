@@ -433,15 +433,13 @@ function damageEnemy(e,dmg){
         s.count++; floater(v.x+13,v.y-12,'('+s.count+'/'+s.need+')','#9ecfff');
         if(s.count>=s.need){
           s.given=true; toast('Villageois perdu : Merci infiniment, chevalier !'); gainXp(30);
-          player.atk+=5; player.def+=2;
-          floater(player.x+12,player.y,'+5 ATK +2 DEF','#ffd75e');
-          if(s.reward==='talisman'){player.hasTalisman=true;toast('Vous recevez le TALISMAN ! (+5 attaque, +2 défense)');}
-          if(s.reward==='enchant'){player.hasEnchant=true;toast("Vous recevez l'ENCHANTEMENT ! (+5 attaque, +2 défense)");}
-          if(s.reward==='crossbow'){player.hasCrossbow=true;toast("Vous recevez l'ARBALETE ! Appuyez sur C pour tirer. (+5 attaque, +2 défense)");}
-          if(s.reward==='potionx3'){player.potions+=3;toast('Vous recevez 3 potions de soin ! (+5 attaque, +2 défense)');}
-          if(s.reward==='maxhp'){player.maxHp+=6;player.hp=player.maxHp;toast('Votre vitalité augmente ! (+6 PV max, +5 attaque, +2 défense)');}
-          if(s.reward==='atk'){toast('Un charme de puissance ! (+5 attaque, +2 défense)');}
-          if(s.reward==='def'){toast('Un charme protecteur ! (+5 attaque, +2 défense)');}
+          if(s.reward==='talisman'){player.hasTalisman=true;toast('Vous recevez le TALISMAN ! Gardez-le précieusement.');}
+          if(s.reward==='enchant'){player.hasEnchant=true;player.atk+=5;toast("Vous recevez l'ENCHANTEMENT ! (+5 attaque)");}
+          if(s.reward==='crossbow'){player.hasCrossbow=true;toast("Vous recevez l'ARBALETE ! Appuyez sur C pour tirer.");}
+          if(s.reward==='potionx3'){player.potions+=3;toast('Vous recevez 3 potions de soin !');}
+          if(s.reward==='maxhp'){player.maxHp+=6;player.hp=player.maxHp;toast('Votre vitalité augmente ! (+6 PV max)');}
+          if(s.reward==='atk'){player.atk+=5;toast('Un charme de puissance ! (+5 attaque)');}
+          if(s.reward==='def'){player.def+=2;toast('Un charme protecteur ! (+2 défense)');}
         }
       }
     }
@@ -613,8 +611,8 @@ function sqGoal(s){
 }
 function talkLostVillager(v){
   const s=v.sq;
-  const rewardTxt={talisman:'un TALISMAN (+5 attaque, +2 défense)',enchant:'un ENCHANTEMENT (+5 attaque, +2 défense)',crossbow:'une ARBALETE (+5 attaque, +2 défense)',
-    potionx3:'3 potions de soin (+5 attaque, +2 défense)',maxhp:'un charme de vitalité (+6 PV max, +5 attaque, +2 défense)',atk:'un charme de puissance (+5 attaque, +2 défense)',def:'un charme protecteur (+5 attaque, +2 défense)'}[s.reward];
+  const rewardTxt={talisman:'un TALISMAN (objet de quête)',enchant:'un ENCHANTEMENT (+5 attaque)',crossbow:'une ARBALETE (touche C pour tirer)',
+    potionx3:'3 potions de soin',maxhp:'un charme de vitalité (+6 PV max)',atk:'un charme de puissance (+5 attaque)',def:'un charme protecteur (+2 défense)'}[s.reward];
   if(s.given){openDialog(['Villageois perdu : Merci encore, brave chevalier !']);return;}
   if(!s.accepted){
     openDialog(['Villageois perdu : Au secours ! Je suis perdu depuis des jours...',
@@ -1400,7 +1398,7 @@ function drawTitle(){
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
   ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
   ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
-  ctx.fillText('Version 5.1 (quêtes +5 att/+2 déf, 5 potions) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
+  ctx.fillText('Version 5.3 (quêtes : +5 attaque / +2 défense selon l\'objet, 5 potions) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 
