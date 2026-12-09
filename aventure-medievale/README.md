@@ -78,12 +78,17 @@ Tous les **chefs** ont une attaque supplémentaire :
 | 🧌 **Boss Ogre** (sud) | **Coup de masse dévastateur** (charge) |
 | 🕷️ **Reine Araignée** (désert) | **Crache une toile** : paralysie de 3 secondes ! |
 
-## 🏜️ Le désert de l'est
+## 🏜️ Le désert de l'est et le grand sud
 
 Un vaste **désert** s'étend à l'est du royaume (et au sud-est) : dunes de sable,
-cactus épars, **8 slimes supplémentaires**, **6 araignées** rapides et leur redoutable
+cactus épars, **slimes**, **araignées** rapides et leur redoutable
 **Reine Araignée** (180 PV de base) qui lance des **toiles paralysantes** :
 si elle vous touche, vous êtes **collé pendant 3 secondes** !
+
+La carte s'est encore agrandie (**128 × 100 cases**) :
+- 🏜️ le **désert lointain de l'est** (gnomes, slimes, araignées, coffre de gemme) le long de la grande route du désert,
+- 🌲 le **grand sud** : une immense forêt profonde sous le Boss Ogre, avec de nouveaux ogres, loups, un villageois perdu (quête → +2 défense) et un coffre,
+- 🛣️ de nouvelles **routes** relient le village au grand sud et au désert lointain.
 
 ## 🐉 Les gardiens du château
 
@@ -155,12 +160,13 @@ et épiques !
 ## 🛠️ Technique
 
 - HTML5 Canvas, JavaScript vanilla (aucune dépendance, aucun build)
-- Carte de 112 × 88 cases : village, forêt, lac avec pont (trésor sur la rive est !),
+- Carte de 128 × 100 cases : village, forêt, lac avec pont (trésor sur la rive est !),
   grotte de la sorcière, château du dragon gardé par 2 dragons, territoires sauvages,
   la **forêt profonde du sud** avec sa clairière du Boss Ogre,
   les **grandes terres** de l'est et du sud (gnomes et villageois perdus),
-  le **désert de l'est** (slimes, araignées, Reine Araignée),
+  le **désert de l'est** étendu et le **désert lointain** (slimes, araignées, Reine Araignée),
+  le **grand sud** boisé (ogres, loups, villageois perdu),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
 - Systèmes : dialogues, quêtes (récompenses renforcées : +5 attaque / +2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
-  éclairage progressif (torche), effets sonores (Web Audio) — version 5.4
+  éclairage progressif (torche), effets sonores (Web Audio) — version 5.5
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
