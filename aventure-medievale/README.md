@@ -78,10 +78,12 @@ et le **talisman esquive 50 % de leurs orbes** !
 ## 👑 La 11ᵉ quête : la Couronne du Roi
 
 Après la victoire sur le Roi Sorcier, une dernière épreuve attend Sire Gauvain :
-les **chevaliers du royaume** contestent sa gloire ! Un **passage secret de
-20 blocs**, dissimulé **entre les arbres** au nord des grandes terres de l'ouest,
-descend jusqu'aux confins du grand sud. Là, derrière les arbres, s'ouvre la
-**cour cachée d'un château** — une enceinte close où campent **5 chevaliers
+les **chevaliers du royaume** contestent sa gloire ! Le **Roi Aldric** vous le dira
+lui-même : pour devenir **chevalier du Roi**, vous devez **défier les chevaliers du royaume**.
+Un **passage secret de 36 blocs**, dissimulé **entre les arbres** au nord des grandes
+terres de l'ouest, descend et **sort carrément des frontières de la carte habituelle**
+(la carte a été étendue à 128 × 114 cases). Là, dans une forêt inconnue au-delà des
+limites du royaume, s'ouvre la **cour cachée d'un château** — une enceinte close où campent **5 chevaliers
 rivaux** en armure bleu acier et le redoutable **Champion du Roi** en or
 (qui charge, épée au clair !). Battez-les tous et le roi Aldric vous remettra
 **la couronne** : 👑 **vous deviendrez Roi du royaume !**
@@ -197,8 +199,9 @@ Exemple : restez sur le **5** → vous commencez le niveau 5 (La Licorne Perdue)
 ## 🛠️ Technique
 
 - HTML5 Canvas, JavaScript vanilla (aucune dépendance, aucun build)
-- Carte de 128 × 100 cases : village, forêt, lac avec pont (trésor sur la rive est !),
-  grotte de la sorcière, château du dragon gardé par 2 dragons, territoires sauvages,
+- Carte de 128 × 114 cases (le passage secret sort des anciennes frontières au sud !) :
+  village, forêt, lac avec pont (trésor sur la rive est !),
+  grotte de la sorcière, **grand château agrandi avec ses étals de paysans**, château du dragon gardé par 2 dragons, territoires sauvages,
   la **forêt profonde du sud** avec sa clairière du Boss Ogre,
   les **grandes terres** de l'est et du sud (gnomes et villageois perdus),
   le **désert de l'est** étendu et le **désert lointain** (slimes, araignées, Reine Araignée),
@@ -208,5 +211,5 @@ Exemple : restez sur le **5** → vous commencez le niveau 5 (La Licorne Perdue)
   la **salle du cheat code** (torches et chiffres 2-11, cachée derrière la princesse),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
 - Systèmes : dialogues, quêtes (récompenses renforcées : +5 attaque / +2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
-  éclairage progressif (torche), effets sonores (Web Audio) — version 5.10
+  éclairage progressif (torche), effets sonores (Web Audio) — version 5.11
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie

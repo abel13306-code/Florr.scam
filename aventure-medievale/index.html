@@ -29,7 +29,7 @@
 <script>
 "use strict";
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-const TILE=32, MAPW=128, MAPH=100, VW=960, VH=540;
+const TILE=32, MAPW=128, MAPH=114, VW=960, VH=540;
 let state='title', tick=0;
 
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
@@ -50,10 +50,10 @@ const LEVELS=[
  {title:"L'Assaut du Château",brief:["Roi Aldric : Des Skarls, guerriers d'élite du Roi Sorcier, ont investi notre château !","Repoussez-les et abattez leur chef dans la cour !"]},
  {title:"Le Dragon de Glace",brief:["Roi Aldric : Un dragon de glace, frère du premier, fond sur le château !","Ses flammes givrées sont redoutables... soyez rapide et précis, Sire Gauvain !"]},
  {title:"La Bataille Finale",brief:["Roi Aldric : Le Roi Sorcier, maître de Morgane, arrive pour venger ses serviteurs !","C'est la bataille finale, Sire Gauvain. Le sort du royaume est entre vos mains !"]},
- {title:"La Couronne du Roi",brief:["Roi Aldric : Sire Gauvain, les chevaliers du royaume contestent votre gloire !","Ils se sont réfugiés dans une cour cachée au grand sud...","Trouvez le passage secret entre les arbres, près de la route du sud,","et vainquez-les tous dans la cour : la couronne sera à vous !"]},
+ {title:"La Couronne du Roi",brief:["Roi Aldric : Sire Gauvain, pour devenir chevalier du Roi, vous devez défier les chevaliers du royaume !","Ils campent dans une cour cachée AU-DELÀ DES FRONTIÈRES du royaume...","Prenez le passage secret entre les arbres : il sort du royaume par le grand sud,","et vainquez-les tous dans la cour cachée : la couronne sera à vous !"]},
 ];
 
-const SOLID = c => c==='T'||c==='~'||c==='#'||c==='H'||c==='R'||c==='G';
+const SOLID = c => c==='T'||c==='~'||c==='#'||c==='H'||c==='R'||c==='G'||c==='M';
 const HOSTILE = ['bandit','wolf','wolfchief','gor','skarl','banditchief','gorchief','skarlchief','ogre','ogrechef','gnome','spider','spiderqueen','ghostknight','rivalknight','rivalchief'];
 const FOGZONE={x0:4,y0:79,x1:39,y1:89};
 const inFog=(px,py)=>px>=FOGZONE.x0*TILE&&px<(FOGZONE.x1+1)*TILE&&py>=FOGZONE.y0*TILE&&py<(FOGZONE.y1+1)*TILE;
@@ -76,7 +76,8 @@ function buildMap(){
   const house=(x,y)=>{for(let j=0;j<3;j++)for(let i=0;i<4;i++)map[y+j][x+i]='H';map[y+2][x+1]='D';};
   house(15,23); house(27,22); house(20,31); house(28,30);
   map[27][22]='R'; map[24][20]='R';
-  for(let y=12;y<=27;y++)map[y][24]='P';
+  for(let y=15;y<=27;y++)map[y][24]='P';
+  for(let x=25;x<=29;x++)map[15][x]='P';
   for(let x=25;x<=34;x++)map[27][x]='P';
   for(let x=12;x<=23;x++)map[26][x]='P';
   for(let x=9;x<=14;x++)map[19][x]='P';
@@ -95,11 +96,12 @@ function buildMap(){
   map[15][12]='C';
   map[15][11]='C';map[16][11]='C';
   for(let y=17;y<=19;y++)for(let x=9;x<=15;x++)if(map[y][x]==='T')map[y][x]='.';
-  for(let y=4;y<=11;y++)for(let x=16;x<=34;x++){
-    if(y===4||y===11||x===16||x===34)map[y][x]='#';else map[y][x]='F';
+  for(let y=3;y<=14;y++)for(let x=12;x<=46;x++){
+    if(y===3||y===14||x===12||x===46)map[y][x]='#';else map[y][x]='F';
   }
-  map[11][24]='G'; map[11][25]='G';
-  for(let x=17;x<=33;x++)map[3][x]='#';
+  map[14][28]='G'; map[14][29]='G';
+  [14,15,16,19,20,21,37,38,39,42,43,44].forEach(x=>{map[4][x]='M';});
+  [[5,13],[6,13],[8,13],[5,45],[6,45],[8,45]].forEach(p=>{map[p[0]][p[1]]='M';});
   for(let x=30;x<=45;x++)for(let y=6;y<=20;y++){
     if(map[y][x]==='.'&&rng()<.22)map[y][x]='T';
   }
@@ -135,18 +137,20 @@ function buildMap(){
   for(let y=62;y<=97;y++)for(let x=80;x<=125;x++)if(map[y][x]==='.'||map[y][x]==='T')map[y][x]='S';
   for(let y=62;y<=97;y++)for(let x=80;x<=125;x++)if(map[y][x]==='S'&&rng()<.06)map[y][x]='T';
   for(let y=88;y<=97;y++)for(let x=4;x<=79;x++)if(map[y][x]==='.'&&rng()<.2)map[y][x]='T';
+  for(let y=98;y<=111;y++)for(let x=2;x<=125;x++)if(map[y][x]==='.'&&rng()<.35)map[y][x]='T';
   for(let y=4;y<=97;y++)map[y][112]='P';
   for(let x=4;x<=125;x++)map[91][x]='P';
   for(let y=62;y<=97;y++)map[y][100]='P';
   for(let y=79;y<=89;y++)for(let x=4;x<=39;x++)if(map[y][x]==='.'&&rng()<.12)map[y][x]='T';
-  for(let y=69;y<=88;y++){map[y][21]='.';if(map[y][20]!=='~')map[y][20]='T';if(map[y][22]!=='~')map[y][22]='T';}
-  for(let y=92;y<=97;y++)for(let x=44;x<=59;x++)map[y][x]='#';
-  for(let y=93;y<=96;y++)for(let x=45;x<=58;x++)map[y][x]='F';
-  for(let x=24;x<=43;x++){map[94][x]='.';if(map[93][x]!=='~')map[93][x]='T';if(map[95][x]!=='~')map[95][x]='T';}
-  map[94][44]='.';
-  map[92][23]='.';map[93][23]='.';map[94][23]='.';
-  map[92][22]='T';map[93][22]='T';map[94][22]='T';map[92][24]='T';
-  map[89][21]='.';map[90][21]='.';
+  for(let y=69;y<=104;y++){map[y][21]='.';if(map[y][20]!=='~')map[y][20]='T';if(map[y][22]!=='~')map[y][22]='T';}
+  for(let y=104;y<=111;y++)for(let x=44;x<=59;x++)map[y][x]='#';
+  for(let y=105;y<=110;y++)for(let x=45;x<=58;x++)map[y][x]='F';
+  for(let x=24;x<=43;x++){map[108][x]='.';if(map[107][x]!=='~')map[107][x]='T';if(map[109][x]!=='~')map[109][x]='T';}
+  map[108][44]='.';
+  map[105][22]='.';map[105][23]='.';
+  map[106][23]='.';map[107][23]='.';map[108][23]='.';
+  map[106][22]='T';map[107][22]='T';map[108][22]='T';map[106][24]='T';
+  map[105][21]='.';map[106][21]='.';
   map[68][20]='T';map[68][22]='T';
   for(let y=81;y<=84;y++)for(let x=8;x<=13;x++)map[y][x]='~';
   map[83][16]='~';map[83][17]='~';map[84][16]='~';
@@ -171,7 +175,7 @@ function levelText(n){
     'Escortez la licorne jusqu\'au Roi','Abattez le chef des Gors (grotte ouest)',
     'Retrouvez les 5 fragments d\'étoile','Abattez le chef des Skarls (château)',
     'Terrassez le Dragon de Glace (château)','Vainquez le Roi Sorcier (château)',
-    'Trouvez le passage secret (grand sud) et battez les 6 chevaliers rivaux dans la cour cachée !'][n-1];
+    'Prenez le passage secret (il sort du royaume, grand sud) et battez les 6 chevaliers rivaux dans la cour cachée !'][n-1];
 }
 
 function spawnLevel(n){
@@ -180,6 +184,7 @@ function spawnLevel(n){
   entities.push(mk('king',24*TILE-8,24*TILE,{solidNpc:true,w:28,h:28}));
   entities.push(mk('villager',18*TILE,28*TILE+8,{solidNpc:true}));
   entities.push(mk('princess',24.5*TILE,5*TILE+4,{solidNpc:true}));
+  [[15,5],[20,5],[38,5],[43,5],[13,9],[45,9]].forEach(p=>entities.push(mk('villager',p[0]*TILE+3,p[1]*TILE+3,{solidNpc:true})));
   const m=1+(n-1)*0.18;
   const E=(t,x,y,hp,dmg,xp,spd,o)=>entities.push(mk(t,x*TILE,y*TILE,
     Object.assign({hp:Math.round(hp*1.5*m),maxHp:Math.round(hp*1.5*m),dmg:Math.round(dmg*m),
@@ -231,8 +236,8 @@ function spawnLevel(n){
     [[17,8],[32,8],[25,4]].forEach(p=>E('wolf',p[0],p[1],12,4,12,1.6));
   }
   if(n===11){
-    [[48,94],[52,95],[55,94],[50,93],[56,96]].forEach(p=>E('rivalknight',p[0],p[1],55,9,50,1.15,{w:26,h:28}));
-    E('rivalchief',53,93,150,12,200,1.2,{w:30,h:30,chiefAtk:true});
+    [[48,106],[52,107],[55,106],[50,105],[56,108]].forEach(p=>E('rivalknight',p[0],p[1],55,9,50,1.15,{w:26,h:28}));
+    E('rivalchief',53,105,150,12,200,1.2,{w:30,h:30,chiefAtk:true});
   }
   [[45.5,30.5],[17.5,20.5],[51.5,30.5],[30.5,38.5]].forEach(p=>
     items.push(Object.assign({kind:'chest',loot:'potion',opened:false},freeSpot(p[0]*TILE,p[1]*TILE))));
@@ -297,7 +302,7 @@ function startLevel(n){
   if(keep){player.atk=keep.atk;player.def=keep.def;player.level=keep.lvl;player.xp=keep.xp;player.xpNext=keep.xpNext;
     player.maxHp=keep.maxHp;player.hp=player.maxHp;player.potions=5;player.hasSword=keep.hasSword;
     player.hasCrossbow=keep.hasCrossbow;player.hasTalisman=keep.hasTalisman;player.hasEnchant=keep.hasEnchant;}
-  if(n>1){mainQuest=3;map[11][24]='P';map[11][25]='P';}
+  if(n>1){mainQuest=3;map[14][28]='P';map[14][29]='P';}
   toast('— Niveau '+n+'/10 : '+LEVELS[n-1].title+' —');
   toast('Quête : '+levelText(n));
 }
@@ -551,7 +556,9 @@ function talkKing(){
       "Le château est au nord. Méfiez-vous des flammes du dragon...",
       "On dit qu'une ÉPÉE enchantée est cachée dans la grotte de la sorcière."]);
   } else {
-    openDialog(["Roi Aldric : Vous êtes un héros, Sire Gauvain ! Le royaume vous doit tout !"]);
+    openDialog(["Roi Aldric : Vous êtes un héros, Sire Gauvain ! Le royaume vous doit tout !",
+      "Roi Aldric : Mais un honneur reste à conquérir : défiez les chevaliers du royaume",
+      "au-delà des frontières du sud, pour devenir chevalier du Roi... puis Roi !"]);
   }
 }
 function talkVillager(){
@@ -990,6 +997,7 @@ function drawWorld(){
       if(t==='S')base='#d9b36c';
       if(t==='P'||t==='B')base='#c2a26a';
       if(t==='F')base='#9b8f80';
+      if(t==='M')base='#8a5a2b';
       if(t==='C')base='#5c5650';
       ctx.fillStyle=base; ctx.fillRect(sx,sy,TILE,TILE);
       const h=hash2(x*3,y*7);
@@ -1032,6 +1040,14 @@ function drawWorld(){
       }
       if(t==='F'){
         ctx.strokeStyle='rgba(0,0,0,.08)';ctx.strokeRect(sx+.5,sy+.5,TILE-1,TILE-1);
+      }
+      if(t==='M'){
+        ctx.fillStyle='#6d4520';ctx.fillRect(sx+2,sy+10,TILE-4,19);
+        ctx.fillStyle='#a9744a';ctx.fillRect(sx+2,sy+14,TILE-4,5);
+        ctx.fillStyle='#c94f4f';ctx.fillRect(sx-1,sy+2,TILE+2,8);
+        ctx.fillStyle='#f0e8d8';for(let i=0;i<4;i++)ctx.fillRect(sx+i*8+2,sy+2,4,8);
+        ctx.fillStyle='#ffd75e';ctx.fillRect(sx+5,sy+20,9,6);
+        ctx.fillStyle='#7dbf6a';ctx.fillRect(sx+19,sy+20,8,6);
       }
       if(t==='X'){
         ctx.fillStyle='#7d7f86';ctx.fillRect(sx,sy,TILE,TILE);
@@ -1572,7 +1588,7 @@ function drawTitle(){
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
   ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
   ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
-  ctx.fillText('Version 5.10 (cheat : bloc manquant derrière la princesse, salle aux torches, chiffres 2-11 = saut de niveau) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
+  ctx.fillText('Version 5.11 (château agrandi aux étals de paysans, passage secret hors des frontières) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 
