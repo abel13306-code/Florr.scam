@@ -433,7 +433,7 @@ function damageEnemy(e,dmg){
         s.count++; floater(v.x+13,v.y-12,'('+s.count+'/'+s.need+')','#9ecfff');
         if(s.count>=s.need){
           s.given=true; toast('Villageois perdu : Merci infiniment, chevalier !'); gainXp(30);
-          if(s.reward==='talisman'){player.hasTalisman=true;toast('Vous recevez le TALISMAN ! Gardez-le précieusement.');}
+          if(s.reward==='talisman'){player.hasTalisman=true;toast('Vous recevez le TALISMAN ! Il esquive 50 % des projectiles.');}
           if(s.reward==='enchant'){player.hasEnchant=true;player.atk+=5;toast("Vous recevez l'ENCHANTEMENT ! (+5 attaque)");}
           if(s.reward==='crossbow'){player.hasCrossbow=true;toast("Vous recevez l'ARBALETE ! Appuyez sur C pour tirer.");}
           if(s.reward==='potionx3'){player.potions+=3;toast('Vous recevez 3 potions de soin !');}
@@ -611,7 +611,7 @@ function sqGoal(s){
 }
 function talkLostVillager(v){
   const s=v.sq;
-  const rewardTxt={talisman:'un TALISMAN (objet de quête)',enchant:'un ENCHANTEMENT (+5 attaque)',crossbow:'une ARBALETE (touche C pour tirer)',
+  const rewardTxt={talisman:'un TALISMAN (esquive 50 % des projectiles)',enchant:'un ENCHANTEMENT (+5 attaque)',crossbow:'une ARBALETE (touche C pour tirer)',
     potionx3:'3 potions de soin',maxhp:'un charme de vitalité (+6 PV max)',atk:'un charme de puissance (+5 attaque)',def:'un charme protecteur (+2 défense)'}[s.reward];
   if(s.given){openDialog(['Villageois perdu : Merci encore, brave chevalier !']);return;}
   if(!s.accepted){
@@ -802,6 +802,7 @@ function update(dt){
     f.x+=f.vx*dt/16; f.y+=f.vy*dt/16; f.t-=dt;
     if(SOLID(tileAt(f.x,f.y))){burst(f.x,f.y,'#ff7f2a',6);fireballs.splice(i,1);continue;}
     if(Math.hypot(f.x-(player.x+12),f.y-(player.y+13))<f.r+10){
+      if(player.hasTalisman&&Math.random()<0.5){floater(player.x+12,player.y-10,'Esquivé !','#9ecfff');burst(f.x,f.y,'#9ecfff',6);fireballs.splice(i,1);continue;}
       hurtPlayer(f.dmg);
       if(f.ice){player.frozenT=2000;toast('❄ Vous êtes gelé pendant 2 secondes !');floater(player.x+12,player.y-10,'GELÉ !','#7fd4ff');}
       if(f.web){player.frozenT=3000;toast('🕸 La toile vous colle : paralysé pendant 3 secondes !');floater(player.x+12,player.y-10,'TOILÉ !','#e8e8e8');}
@@ -1398,7 +1399,7 @@ function drawTitle(){
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
   ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
   ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
-  ctx.fillText('Version 5.3 (quêtes : +5 attaque / +2 défense selon l\'objet, 5 potions) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
+  ctx.fillText('Version 5.4 (talisman : esquive 50 % des projectiles, quêtes renforcées, 5 potions) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 

@@ -105,7 +105,7 @@ l'est et du sud. Parlez-leur avec `E` pour accepter leurs **quêtes secondaires*
 
 | Villageois | Quête | Récompense |
 |---|---|---|
-| Terres de l'est (nord) | Éliminer **5 gnomes** | 🧿 **Talisman** : objet de quête (sans bonus de combat) |
+| Terres de l'est (nord) | Éliminer **5 gnomes** | 🧿 **Talisman** : esquive **50 % des projectiles** (boules de feu, glace, couteaux, orbes, toiles…) |
 | Sud profond | Abattre **3 ogres** | ✨ **Enchantement** : **+5 attaque** permanente |
 | Terres de l'est (sud) | Chasser **4 bandits** | 🏹 **Arbalète** : tirez des carreaux avec `C` ! (objet seul) |
 
@@ -113,7 +113,7 @@ Ils vous **remercient** en vous offrant l'objet, qui reste acquis pour toute la
 campagne (même en changeant de niveau). Les quêtes **d'attaque** (enchantement,
 charme de puissance) donnent **+5 attaque** ; les quêtes de **défense** (charme
 protecteur) donnent **+2 défense** ; le **talisman** et l'**arbalète** sont des
-objets purs (aucun bonus de combat).
+objets spéciaux (aucun bonus d'attaque/défense).
 
 💡 Bon à savoir : les monstres vaincus **comptent même si vous n'avez pas encore
 rencontré le villageois** — la récompense vous attend dès votre retour.
@@ -162,5 +162,5 @@ et épiques !
   le **désert de l'est** (slimes, araignées, Reine Araignée),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
 - Systèmes : dialogues, quêtes (récompenses renforcées : +5 attaque / +2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
-  éclairage progressif (torche), effets sonores (Web Audio) — version 5.3
+  éclairage progressif (torche), effets sonores (Web Audio) — version 5.4
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
