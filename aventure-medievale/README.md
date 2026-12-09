@@ -31,7 +31,7 @@ vous réessayez le niveau en cours.
 | 7 | Les Fragments de l'Étoile | Retrouver les **5 fragments d'étoile** |
 | 8 | L'Assaut du Château | Abattre le **chef des Skarls** (château) |
 | 9 | Le Dragon de Glace | Terrasser le **Dragon de Glace** (château) |
-| 10 | La Bataille Finale | Vaincre le **Roi Sorcier** et sauver le royaume |
+| 10 | La Bataille Finale | Vaincre le **Roi Sorcier** — 1 258 PV, 7 rayons d'étoiles, nova d'orbes et **phase de FURIE** en dessous de 40 % de vie ! |
 
 À partir du niveau 2, la porte du château est déjà ouverte : filez droit à votre quête !
 
@@ -76,6 +76,21 @@ Tous les **chefs** ont une attaque supplémentaire :
 | 👹 **Chef des Gors** (niveau 6) | **Charge furieuse** |
 | 🪖 **Chef des Skarls** (niveau 8) | **Lame de fer** projetée |
 | 🧌 **Boss Ogre** (sud) | **Coup de masse dévastateur** (charge) |
+| 🕷️ **Reine Araignée** (désert) | **Crache une toile** : paralysie de 3 secondes ! |
+
+## 🏜️ Le désert de l'est
+
+Un vaste **désert** s'étend à l'est du royaume (et au sud-est) : dunes de sable,
+cactus épars, **8 slimes supplémentaires**, **6 araignées** rapides et leur redoutable
+**Reine Araignée** (180 PV de base) qui lance des **toiles paralysantes** :
+si elle vous touche, vous êtes **collé pendant 3 secondes** !
+
+## 🐉 Les gardiens du château
+
+**Deux dragons gardent la princesse** dans le château à chaque niveau. Ils restent
+calmes tant que vous restez loin, mais approchez-vous d'elle et ils font **exploser
+leurs 5 boules de feu** ! Mieux vaut les affronter (ou les éviter habilement) avant
+de délivrer la princesse.
 
 ## 🐴 Le cheval
 
@@ -107,6 +122,8 @@ campagne (même en changeant de niveau).
 - 🪖 **Skarls** — soldats casqués d'or qui gardent le château
 - 🧌 **Ogres** — brutes à la massue qui rôdent dans la forêt profonde du sud…
 - 🎩 **Gnomes** — petits, rapides et agaçants, dans les terres de l'est et du sud
+- 🕷️ **Araignées** — elles rôdent dans le désert de l'est
+- 👑 **Reine Araignée** — sa toile vous paralyse 3 secondes
 - 👑 **Le Boss Ogre** — un gros ogre couronné protège sa clairière au sud du royaume
 - 🔮 **Morgane la sorcière** — elle lance des boules de feu depuis sa grotte
 - 🐉 **Le Dragon** — il fait maintenant **exploser 5 boules de feu tout autour de lui** !
@@ -132,10 +149,11 @@ et épiques !
 ## 🛠️ Technique
 
 - HTML5 Canvas, JavaScript vanilla (aucune dépendance, aucun build)
-- Carte de 100 × 80 cases : village, forêt, lac avec pont (trésor sur la rive est !),
-  grotte de la sorcière, château du dragon, territoires sauvages à l'est,
+- Carte de 112 × 88 cases : village, forêt, lac avec pont (trésor sur la rive est !),
+  grotte de la sorcière, château du dragon gardé par 2 dragons, territoires sauvages,
   la **forêt profonde du sud** avec sa clairière du Boss Ogre,
   les **grandes terres** de l'est et du sud (gnomes et villageois perdus),
+  le **désert de l'est** (slimes, araignées, Reine Araignée),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
 - Systèmes : dialogues, quêtes, combat, XP/niveaux, coffres, potions,
   éclairage progressif (torche), effets sonores (Web Audio)
