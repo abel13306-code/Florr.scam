@@ -173,6 +173,21 @@ en mieux au fil des niveaux et des quêtes.
 ⚠️ Toutes les créatures ont **1,5× plus de vie** qu'avant : les combats sont plus longs
 et épiques !
 
+## 🔓 Code triche (salle secrète aux torches)
+
+Un **cheat code** est caché dans le château :
+
+1. Derrière la **princesse Aurore** (dans la salle du haut du château) se trouve une
+dalle sombre : **le bloc manquant**. Marchez dessus.
+2. Vous êtes téléporté dans une **salle secrète éclairée par des torches**, avec des
+**nombres dorés écrits au sol** : 2, 3, 4, 5, 6, 7, 8, 9, 10 et 11.
+3. **Restez 5 secondes** immobile sur un chiffre (une barre dorée se remplit au-dessus
+de vous) : vous **sautez directement au niveau indiqué**, quêtes comprises !
+Exemple : restez sur le **5** → vous commencez le niveau 5 (La Licorne Perdue).
+4. Le **portail violet** en bas de la salle vous ramène dans le château à tout moment.
+
+⚠️ Si vous quittez le chiffre avant la fin des 5 secondes, le compteur se remet à zéro.
+
 ## ▶️ Comment jouer
 
 1. Ouvrez le fichier `index.html` dans votre navigateur (double-clic suffit).
@@ -190,7 +205,8 @@ et épiques !
   le **grand sud** boisé (ogres, loups, villageois perdu),
   la **Lande Maudite** brumeuse étendue (12 fantômes de chevaliers),
   le **passage secret** et la **cour cachée du château** (11ᵉ quête),
+  la **salle du cheat code** (torches et chiffres 2-11, cachée derrière la princesse),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
 - Systèmes : dialogues, quêtes (récompenses renforcées : +5 attaque / +2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
-  éclairage progressif (torche), effets sonores (Web Audio) — version 5.9
+  éclairage progressif (torche), effets sonores (Web Audio) — version 5.10
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
