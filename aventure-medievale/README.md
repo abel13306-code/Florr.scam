@@ -23,7 +23,7 @@ vous réessayez le niveau en cours.
 | Niveau | Titre | Quête |
 |---|---|---|
 | 1 | La Princesse enlevée | La chaîne originale : amulette, sorcière, clé, dragon, princesse |
-| 2 | Les Loups Affamés | Chasser **8 loups** autour du village |
+| 2 | Les Loups Affamés | Chasser **8 loups** autour du village — gare au **Roi des Loups** et à ses crocs géants ! |
 | 3 | L'Herbe Médicinale | Récolter **4 herbes lumineuses** et les rapporter à Pierre |
 | 4 | Le Camp de Bandits | Éliminer le **chef des bandits** (forêt est) |
 | 5 | La Licorne Perdue | **Escorter la licorne** jusqu'au Roi |
@@ -47,6 +47,35 @@ vous réessayez le niveau en cours.
 | `ENTRÉE` | Passer au niveau suivant après une victoire |
 
 📱 Sur mobile : boutons tactiles affichés automatiquement.
+
+## 🏠 Les portails des maisons et les salles au trésor
+
+**Touchez la porte d'une maison** : un **portail magique** vous téléporte dans une
+**salle au trésor** cachée (4 salles secrètes) ! Chaque salle contient :
+
+- 🧰 **2 coffres** : potions, **Cœur de vitalité** (+6 PV max), **Gemme de force** (+2 attaque), **Gemme précieuse** (+60 XP)
+- 🙋 Un **villageois réfugié** qui donne une **quête supplémentaire** :
+  chasser des loups (→ 3 potions), terrasser des ogres (+6 PV max),
+  débarrasser sa salle des gnomes (+2 attaque), faire fuir des bandits (+1 défense)
+- 🌀 Un **portail de retour** violet pour ressortir de la maison
+
+## ❄️ Le Dragon de Glace et ses boules de glace
+
+Le Dragon de Glace (niveau 9) tire maintenant une **boule de glace dirigée vers vous** :
+elle fait des dégâts **et vous gèle pendant 2 secondes** (impossible de bouger ou
+d'attaquer). Esquivez-la à tout prix !
+
+## 👑 Les chefs et leurs attaques spéciales
+
+Tous les **chefs** ont une attaque supplémentaire :
+
+| Chef | Attaque spéciale |
+|---|---|
+| 🐺 **Roi des Loups** (niveau 2) | **Crocs géants** : il bondit sur vous à toute vitesse |
+| 🗡️ **Chef des Bandits** (niveau 4) | **Volée de couteaux** en éventail |
+| 👹 **Chef des Gors** (niveau 6) | **Charge furieuse** |
+| 🪖 **Chef des Skarls** (niveau 8) | **Lame de fer** projetée |
+| 🧌 **Boss Ogre** (sud) | **Coup de masse dévastateur** (charge) |
 
 ## 🐴 Le cheval
 
@@ -73,6 +102,7 @@ campagne (même en changeant de niveau).
 - 🟢 **Slimes** — faibles mais nombreux, parfaits pour gagner de l'expérience
 - 🗡️ **Bandits** — ils patrouillent dans la forêt de l'est
 - 🐺 **Loups** — rapides, ils chassent en meute autour du village
+- 👑 **Le Roi des Loups** — un loup couronné aux crocs géants qui bondit sur sa proie
 - 👹 **Gors** — créatures cornues des cavernes, lentes mais coriaces
 - 🪖 **Skarls** — soldats casqués d'or qui gardent le château
 - 🧌 **Ogres** — brutes à la massue qui rôdent dans la forêt profonde du sud…
@@ -90,6 +120,9 @@ des points de vie et de l'attaque. L'**amulette** rendue à Pierre donne des bon
 l'**épée enchantée** augmente vos dégâts (+3 attaque). Votre torche éclaire de mieux
 en mieux au fil des niveaux et des quêtes.
 
+⚠️ Toutes les créatures ont **1,5× plus de vie** qu'avant : les combats sont plus longs
+et épiques !
+
 ## ▶️ Comment jouer
 
 1. Ouvrez le fichier `index.html` dans votre navigateur (double-clic suffit).
@@ -99,10 +132,11 @@ en mieux au fil des niveaux et des quêtes.
 ## 🛠️ Technique
 
 - HTML5 Canvas, JavaScript vanilla (aucune dépendance, aucun build)
-- Carte de 88 × 64 cases : village, forêt, lac avec pont (trésor sur la rive est !),
+- Carte de 100 × 80 cases : village, forêt, lac avec pont (trésor sur la rive est !),
   grotte de la sorcière, château du dragon, territoires sauvages à l'est,
   la **forêt profonde du sud** avec sa clairière du Boss Ogre,
-  et les **grandes terres** de l'est et du sud (gnomes et villageois perdus)
+  les **grandes terres** de l'est et du sud (gnomes et villageois perdus),
+  et **4 salles au trésor secrètes** accessibles par les portails des maisons
 - Systèmes : dialogues, quêtes, combat, XP/niveaux, coffres, potions,
   éclairage progressif (torche), effets sonores (Web Audio)
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
