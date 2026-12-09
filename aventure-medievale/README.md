@@ -16,9 +16,9 @@ trouvez des trésors et délivrez la princesse !
 ## 🎺 La campagne des 10 niveaux (inspirée des quêtes d'Andor Junior)
 
 Le royaume se traverse maintenant en **10 niveaux**, chacun avec sa propre quête.
-Après chaque victoire, vous **avancez d'un niveau** ; vos points de vie, votre attaque,
-votre épée et vos potions sont **conservés** d'un niveau à l'autre. En cas de défaite,
-vous réessayez le niveau en cours.
+Après chaque victoire, vous **avancez d'un niveau** ; vos points de vie, votre attaque
+et votre épée sont **conservés** d'un niveau à l'autre. Vous commencez chaque niveau
+avec **5 potions de soin**. En cas de défaite, vous réessayez le niveau en cours.
 
 | Niveau | Titre | Quête |
 |---|---|---|
@@ -56,7 +56,8 @@ vous réessayez le niveau en cours.
 - 🧰 **2 coffres** : potions, **Cœur de vitalité** (+6 PV max), **Gemme de force** (+2 attaque), **Gemme précieuse** (+60 XP)
 - 🙋 Un **villageois réfugié** qui donne une **quête supplémentaire** :
   chasser des loups (→ 3 potions), terrasser des ogres (+6 PV max),
-  débarrasser sa salle des gnomes (+2 attaque), faire fuir des bandits (+1 défense)
+  débarrasser sa salle des gnomes, faire fuir des bandits — **toutes** ces quêtes
+  rapportent **+5 attaque et +2 défense** en plus de l'objet !
 - 🌀 Un **portail de retour** violet pour ressortir de la maison
 
 ## ❄️ Le Dragon de Glace et ses boules de glace
@@ -105,12 +106,16 @@ l'est et du sud. Parlez-leur avec `E` pour accepter leurs **quêtes secondaires*
 
 | Villageois | Quête | Récompense |
 |---|---|---|
-| Terres de l'est (nord) | Éliminer **5 gnomes** | 🧿 **Talisman** : +2 défense permanente |
-| Sud profond | Abattre **3 ogres** | ✨ **Enchantement** : +3 attaque permanente |
-| Terres de l'est (sud) | Chasser **4 bandits** | 🏹 **Arbalète** : tirez des carreaux avec `C` ! |
+| Terres de l'est (nord) | Éliminer **5 gnomes** | 🧿 **Talisman** : +5 attaque, +2 défense permanents |
+| Sud profond | Abattre **3 ogres** | ✨ **Enchantement** : +5 attaque, +2 défense permanents |
+| Terres de l'est (sud) | Chasser **4 bandits** | 🏹 **Arbalète** : tirez des carreaux avec `C` ! (+5 attaque, +2 défense) |
 
 Ils vous **remercient** en vous offrant l'objet, qui reste acquis pour toute la
-campagne (même en changeant de niveau).
+campagne (même en changeant de niveau). **Toutes** les quêtes secondaires donnent
+**+5 attaque et +2 défense** — et les bonus se **cumulent** entre quêtes !
+
+💡 Bon à savoir : les monstres vaincus **comptent même si vous n'avez pas encore
+rencontré le villageois** — la récompense vous attend dès votre retour.
 
 ## 👹 Ennemis
 
@@ -155,6 +160,6 @@ et épiques !
   les **grandes terres** de l'est et du sud (gnomes et villageois perdus),
   le **désert de l'est** (slimes, araignées, Reine Araignée),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
-- Systèmes : dialogues, quêtes, combat, XP/niveaux, coffres, potions,
-  éclairage progressif (torche), effets sonores (Web Audio)
+- Systèmes : dialogues, quêtes (+5 attaque/+2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
+  éclairage progressif (torche), effets sonores (Web Audio) — version 5.1
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
