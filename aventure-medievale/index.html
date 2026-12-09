@@ -53,7 +53,9 @@ const LEVELS=[
 ];
 
 const SOLID = c => c==='T'||c==='~'||c==='#'||c==='H'||c==='R'||c==='G';
-const HOSTILE = ['bandit','wolf','wolfchief','gor','skarl','banditchief','gorchief','skarlchief','ogre','ogrechef','gnome','spider','spiderqueen'];
+const HOSTILE = ['bandit','wolf','wolfchief','gor','skarl','banditchief','gorchief','skarlchief','ogre','ogrechef','gnome','spider','spiderqueen','ghostknight'];
+const FOGZONE={x0:4,y0:79,x1:23,y1:86};
+const inFog=(px,py)=>px>=FOGZONE.x0*TILE&&px<(FOGZONE.x1+1)*TILE&&py>=FOGZONE.y0*TILE&&py<(FOGZONE.y1+1)*TILE;
 const DOORS = [[16,25],[28,24],[21,33],[29,32]];
 const ROOMS = [[5,67],[25,67],[45,67],[65,67]];
 
@@ -133,6 +135,10 @@ function buildMap(){
   for(let y=4;y<=97;y++)map[y][112]='P';
   for(let x=4;x<=125;x++)map[91][x]='P';
   for(let y=62;y<=97;y++)map[y][100]='P';
+  for(let y=79;y<=86;y++)for(let x=4;x<=23;x++)if(map[y][x]==='.'&&rng()<.12)map[y][x]='T';
+  for(let y=81;y<=84;y++)for(let x=8;x<=13;x++)map[y][x]='~';
+  map[83][16]='~';map[83][17]='~';map[84][16]='~';
+  for(let y=87;y<=90;y++)map[y][12]='P';
 }
 
 function mk(t,x,y,o){return Object.assign({type:t,x,y,w:26,h:26,hp:10,maxHp:10,dmg:3,spd:1,dir:'down',
@@ -237,6 +243,7 @@ function spawnLevel(n){
   [[101,10],[105,14],[103,20],[107,24],[100,28],[106,30],[102,36],[108,40]].forEach(p=>E('slime',p[0],p[1],8,3,8,.7));
   [[100,8],[104,12],[107,18],[101,24],[105,32],[103,42]].forEach(p=>E('spider',p[0],p[1],20,5,18,1.5,{w:22,h:18}));
   E('spiderqueen',104,46,120,8,100,1.1,{w:36,h:30,chiefAtk:true,spT:3000});
+  [[7,81],[11,86],[17,81],[21,85],[14,80]].forEach(p=>E('ghostknight',p[0],p[1],28,6,22,.75,{w:24,h:28,soulT:2600}));
   [[14,92],[22,93],[30,92],[38,94],[46,92]].forEach(p=>E('ogre',p[0],p[1],45,8,35,.85,{w:32,h:30}));
   [[18,90],[26,95],[44,90]].forEach(p=>E('wolf',p[0],p[1],12,4,12,1.6));
   [[88,66],[92,70],[97,74],[88,78],[95,82],[102,88],[110,92],[118,86],[120,94],[112,80]].forEach(p=>E('slime',p[0],p[1],8,3,8,.7));
@@ -315,7 +322,7 @@ function resetGame(){
   player={x:ps.x,y:ps.y,w:24,h:26,hp:22,maxHp:22,atk:6,def:0,level:1,xp:0,
     xpNext:25,potions:5,hasKey:false,hasAmulet:false,hasSword:false,dir:'up',
     invT:0,swingT:0,swingDir:'down',swingId:0,spd:2.3,alive:true,witchMet:false,
-    mounted:false,boltT:0,hasCrossbow:false,hasTalisman:false,hasEnchant:false,frozenT:0};
+    mounted:false,boltT:0,hasCrossbow:false,hasTalisman:false,hasEnchant:false,frozenT:0,fogMet:false};
   mainQuest=0; sideQuest=0; dialog=null; failReason=null;
   toast("Utilisez ZQSD / WASD / flèches pour marcher. ESPACE : attaquer. E : action.");
 }
@@ -653,6 +660,11 @@ function webShoot(e){
   fireballs.push({x:e.x+e.w/2,y:e.y+e.h/2,vx:Math.cos(a)*4.0,vy:Math.sin(a)*4.0,t:3000,dmg:5,r:9,web:true});
   sfx.fire();
 }
+function soulShoot(e){
+  const a=Math.atan2(player.y-e.y,player.x-e.x);
+  fireballs.push({x:e.x+e.w/2,y:e.y+e.h/2,vx:Math.cos(a)*3.4,vy:Math.sin(a)*3.4,t:3000,dmg:6,r:7,soul:true});
+  sfx.fire();
+}
 function chiefSpecial(e){
   const a=Math.atan2(player.y-e.y,player.x-e.x);
   if(e.type==='spiderqueen'){
@@ -748,8 +760,13 @@ function update(dt){
     if(HOSTILE.includes(e.type)){
       if(d<TILE*7&&d>30){
         const a=Math.atan2(player.y-e.y,player.x-e.x);
-        moveEntity(e,Math.cos(a)*e.spd,Math.sin(a)*e.spd);
+        const gs=e.type==='ghostknight'&&!inFog(e.x,e.y)?1.25:1;
+        moveEntity(e,Math.cos(a)*e.spd*gs,Math.sin(a)*e.spd*gs);
         e.dir=Math.abs(Math.cos(a))>Math.abs(Math.sin(a))?(Math.cos(a)>0?'right':'left'):(Math.sin(a)>0?'down':'up');
+      }
+      if(e.type==='ghostknight'){
+        e.soulT=(e.soulT==null?2600:e.soulT)-dt;
+        if(e.soulT<=0&&d<TILE*6&&d>40){soulShoot(e);e.soulT=3400;}
       }
     }
     if(e.chiefAtk){
@@ -819,7 +836,8 @@ function update(dt){
       hurtPlayer(f.dmg);
       if(f.ice){player.frozenT=2000;toast('❄ Vous êtes gelé pendant 2 secondes !');floater(player.x+12,player.y-10,'GELÉ !','#7fd4ff');}
       if(f.web){player.frozenT=2000;toast('🕸 La toile vous colle : paralysé pendant 2 secondes !');floater(player.x+12,player.y-10,'TOILÉ !','#e8e8e8');}
-      burst(f.x,f.y,f.ice?'#7fd4ff':'#ff7f2a',8);fireballs.splice(i,1);continue;
+      if(f.soul){floater(player.x+12,player.y-10,'Âme glaciale !','#9ecfff');}
+      burst(f.x,f.y,f.ice?'#7fd4ff':(f.soul?'#9ecfff':'#ff7f2a'),8);fireballs.splice(i,1);continue;
     }
     if(f.t<=0)fireballs.splice(i,1);
   }
@@ -1056,6 +1074,9 @@ function drawWorld(){
     }else if(f.orb){
       ctx.fillStyle='#9b59d0';ctx.beginPath();ctx.arc(sx,sy,f.r,0,7);ctx.fill();
       ctx.fillStyle='#e0b3ff';ctx.beginPath();ctx.arc(sx,sy,f.r*.5,0,7);ctx.fill();
+    }else if(f.soul){
+      ctx.fillStyle='rgba(158,207,255,.85)';ctx.beginPath();ctx.arc(sx,sy,f.r,0,7);ctx.fill();
+      ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(sx,sy,f.r*.45,0,7);ctx.fill();
     }else{
       ctx.fillStyle='#ff7f2a';ctx.beginPath();ctx.arc(sx,sy,f.r,0,7);ctx.fill();
       ctx.fillStyle='#ffd75e';ctx.beginPath();ctx.arc(sx,sy,f.r*.5,0,7);ctx.fill();
@@ -1068,6 +1089,32 @@ function drawWorld(){
     ctx.beginPath();ctx.moveTo(sx-b.vx*2,sy-b.vy*2);ctx.lineTo(sx,sy);ctx.stroke();ctx.lineWidth=1;
   }
 
+  {
+    const zx0=FOGZONE.x0*TILE-camera.x,zy0=FOGZONE.y0*TILE-camera.y;
+    const zw=(FOGZONE.x1-FOGZONE.x0+1)*TILE,zh=(FOGZONE.y1-FOGZONE.y0+1)*TILE;
+    if(zx0<VW&&zy0<VH&&zx0+zw>0&&zy0+zh>0){
+      ctx.save();ctx.beginPath();ctx.rect(zx0,zy0,zw,zh);ctx.clip();
+      ctx.fillStyle='rgba(190,200,215,.22)';ctx.fillRect(zx0,zy0,zw,zh);
+      for(let i=0;i<12;i++){
+        const drift=Math.sin(tick/2600+i*1.7)*30, rise=(tick*.012*(1+(i%3)))%(zh+160)-80;
+        const fx=zx0+((i*127+drift)%zw+zw)%zw, fy=zy0+zh-rise;
+        ctx.fillStyle='rgba(215,222,235,'+(0.10+0.06*(i%3))+')';
+        ctx.beginPath();ctx.ellipse(fx,fy,60+(i%4)*22,26+(i%3)*12,0,0,7);ctx.fill();
+      }
+      if(inFog(player.x+12,player.y+13)){
+        const px=player.x+12-camera.x,py=player.y+13-camera.y;
+        const g=ctx.createRadialGradient(px,py,20,px,py,190);
+        g.addColorStop(0,'rgba(210,218,232,0)');
+        g.addColorStop(1,'rgba(190,200,218,.5)');
+        ctx.fillStyle=g;ctx.fillRect(zx0,zy0,zw,zh);
+      }
+      ctx.restore();
+      if(inFog(player.x+12,player.y+13)&&!player.fogMet){
+        player.fogMet=true;
+        toast('🌫 Vous entrez dans la Lande Maudite… des fantômes de chevaliers hantent ces lieux !');
+      }
+    }
+  }
   drawKnight(player.x-camera.x,player.y-camera.y,player.invT>0&&Math.floor(tick/80)%2===0);
   if(player.frozenT>0){
     ctx.fillStyle='rgba(127,212,255,.45)';
@@ -1237,6 +1284,25 @@ function drawCreature(e,sx,sy){
     ctx.strokeStyle='#8a5a2b';ctx.lineWidth=4;
     ctx.beginPath();ctx.moveTo(sx+26,sy+4);ctx.lineTo(sx+30,sy+24);ctx.stroke();ctx.lineWidth=1;
     ctx.fillStyle='#6e4b2a';ctx.beginPath();ctx.arc(sx+30,sy+3,5,0,7);ctx.fill();
+  }
+  if(t==='ghostknight'){
+    const fl=Math.sin(e.anim/420)*3;
+    ctx.globalAlpha=.5+.18*Math.sin(e.anim/300);
+    ctx.fillStyle='rgba(158,207,255,.25)';
+    ctx.beginPath();ctx.arc(sx+13,sy+16+fl,17,0,7);ctx.fill();
+    ctx.fillStyle=e.hitT>0?'#fff':'#cfe3f7';
+    ctx.beginPath();ctx.moveTo(sx+4,sy+24+fl);
+    ctx.quadraticCurveTo(sx+13,sy+14+fl,sx+22,sy+24+fl);
+    ctx.lineTo(sx+22,sy+10+fl);ctx.lineTo(sx+4,sy+10+fl);ctx.closePath();ctx.fill();
+    ctx.beginPath();ctx.arc(sx+13,sy+8+fl,7,0,7);ctx.fill();
+    ctx.fillStyle=e.hitT>0?'#fff':'#8fb3d9';
+    ctx.fillRect(sx+6,sy+2+fl,14,6);
+    ctx.fillStyle='#0a1420';ctx.fillRect(sx+9,sy+4+fl,3,3);ctx.fillRect(sx+15,sy+4+fl,3,3);
+    ctx.fillStyle=e.hitT>0?'#fff':'#e8f2ff';
+    ctx.fillRect(sx+6,sy+12+fl,12,2);
+    ctx.strokeStyle='#bcd7f0';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(sx+24,sy+10+fl);ctx.lineTo(sx+28,sy+22+fl);ctx.stroke();ctx.lineWidth=1;
+    ctx.globalAlpha=1;
   }
   if(t==='skarl'){
     ctx.fillStyle=e.hitT>0?'#fff':'#5a2a35';
@@ -1412,7 +1478,7 @@ function drawTitle(){
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
   ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
   ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
-  ctx.fillText('Version 5.6 (Reine Araignée : tir 3 s, toile 2 s, carte 128×100, talisman 50 %, 5 potions) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
+  ctx.fillText('Version 5.7 (lande maudite et fantômes de chevaliers, carte 128×100, talisman 50 %, 5 potions) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 

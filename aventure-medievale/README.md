@@ -65,6 +65,15 @@ Le Dragon de Glace (niveau 9) tire maintenant une **boule de glace dirigée vers
 elle fait des dégâts **et vous gèle pendant 2 secondes** (impossible de bouger ou
 d'attaquer). Esquivez-la à tout prix !
 
+## 👻 La Lande Maudite
+
+Au sud-ouest du royaume s'étend la **Lande Maudite** : une zone enveloppée d'un
+**brouillard permanent et tourbillonnant**, parsemée d'étangs noirs. Cinq
+**fantômes de chevaliers** translucides y dérivent — approchez-vous et ils vous
+poursuivent (plus vite qu'ailleurs !) et crachent des **orbes d'âme glaciale**.
+Sortez du brouillard ou foncez au corps à corps : ils sont tuables à l'épée,
+et le **talisman esquive 50 % de leurs orbes** !
+
 ## 👑 Les chefs et leurs attaques spéciales
 
 Tous les **chefs** ont une attaque supplémentaire :
@@ -135,6 +144,7 @@ rencontré le villageois** — la récompense vous attend dès votre retour.
 - 🎩 **Gnomes** — petits, rapides et agaçants, dans les terres de l'est et du sud
 - 🕷️ **Araignées** — elles rôdent dans le désert de l'est
 - 👑 **Reine Araignée** — sa toile vous paralyse 2 secondes
+- 👻 **Fantômes de chevaliers** — ils hantent la Lande Maudite et crachent des **orbes d'âme glaciale**
 - 👑 **Le Boss Ogre** — un gros ogre couronné protège sa clairière au sud du royaume
 - 🔮 **Morgane la sorcière** — elle lance des boules de feu depuis sa grotte
 - 🐉 **Le Dragon** — il fait maintenant **exploser 5 boules de feu tout autour de lui** !
@@ -166,7 +176,8 @@ et épiques !
   les **grandes terres** de l'est et du sud (gnomes et villageois perdus),
   le **désert de l'est** étendu et le **désert lointain** (slimes, araignées, Reine Araignée),
   le **grand sud** boisé (ogres, loups, villageois perdu),
+  la **Lande Maudite** brumeuse (fantômes de chevaliers),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
 - Systèmes : dialogues, quêtes (récompenses renforcées : +5 attaque / +2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
-  éclairage progressif (torche), effets sonores (Web Audio) — version 5.6
+  éclairage progressif (torche), effets sonores (Web Audio) — version 5.7
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
