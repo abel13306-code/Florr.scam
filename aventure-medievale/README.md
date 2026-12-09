@@ -41,11 +41,32 @@ vous réessayez le niveau en cours.
 |---|---|
 | `ZQSD` / `WASD` / `Flèches` | Se déplacer |
 | `ESPACE` | Attaquer à l'épée |
-| `E` | Parler aux PNJ / ouvrir les coffres |
+| `E` | Parler aux PNJ / ouvrir les coffres / monter ou descendre du cheval |
+| `C` | Tirer un carreau d'arbalète (une fois l'arbalète obtenue) |
 | `P` | Boire une potion de soin |
 | `ENTRÉE` | Passer au niveau suivant après une victoire |
 
 📱 Sur mobile : boutons tactiles affichés automatiquement.
+
+## 🐴 Le cheval
+
+Un **cheval** vous attend près du village (et à chaque niveau). Approchez-vous et
+appuyez sur `E` pour **monter en selle** : vous allez **presque deux fois plus vite**
+! Appuyez à nouveau sur `E` pour descendre.
+
+## 🙋 Les villageois perdus et leurs récompenses
+
+Trois **villageois perdus** (marqués d'un « ! ») errent dans les terres sauvages de
+l'est et du sud. Parlez-leur avec `E` pour accepter leurs **quêtes secondaires** :
+
+| Villageois | Quête | Récompense |
+|---|---|---|
+| Terres de l'est (nord) | Éliminer **5 gnomes** | 🧿 **Talisman** : +2 défense permanente |
+| Sud profond | Abattre **3 ogres** | ✨ **Enchantement** : +3 attaque permanente |
+| Terres de l'est (sud) | Chasser **4 bandits** | 🏹 **Arbalète** : tirez des carreaux avec `C` ! |
+
+Ils vous **remercient** en vous offrant l'objet, qui reste acquis pour toute la
+campagne (même en changeant de niveau).
 
 ## 👹 Ennemis
 
@@ -55,6 +76,7 @@ vous réessayez le niveau en cours.
 - 👹 **Gors** — créatures cornues des cavernes, lentes mais coriaces
 - 🪖 **Skarls** — soldats casqués d'or qui gardent le château
 - 🧌 **Ogres** — brutes à la massue qui rôdent dans la forêt profonde du sud…
+- 🎩 **Gnomes** — petits, rapides et agaçants, dans les terres de l'est et du sud
 - 👑 **Le Boss Ogre** — un gros ogre couronné protège sa clairière au sud du royaume
 - 🔮 **Morgane la sorcière** — elle lance des boules de feu depuis sa grotte
 - 🐉 **Le Dragon** — il fait maintenant **exploser 5 boules de feu tout autour de lui** !
@@ -77,9 +99,10 @@ en mieux au fil des niveaux et des quêtes.
 ## 🛠️ Technique
 
 - HTML5 Canvas, JavaScript vanilla (aucune dépendance, aucun build)
-- Carte de 74 × 54 cases : village, forêt, lac avec pont (trésor sur la rive est !),
-  grotte de la sorcière, château du dragon, nouveaux territoires sauvages à l'est,
-  et la **forêt profonde du sud** avec sa clairière du Boss Ogre
+- Carte de 88 × 64 cases : village, forêt, lac avec pont (trésor sur la rive est !),
+  grotte de la sorcière, château du dragon, territoires sauvages à l'est,
+  la **forêt profonde du sud** avec sa clairière du Boss Ogre,
+  et les **grandes terres** de l'est et du sud (gnomes et villageois perdus)
 - Systèmes : dialogues, quêtes, combat, XP/niveaux, coffres, potions,
   éclairage progressif (torche), effets sonores (Web Audio)
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie

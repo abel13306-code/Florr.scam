@@ -29,13 +29,13 @@
 <script>
 "use strict";
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-const TILE=32, MAPW=74, MAPH=54, VW=960, VH=540;
+const TILE=32, MAPW=88, MAPH=64, VW=960, VH=540;
 let state='title', tick=0;
 
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
 const rng = mulberry32(20240614);
 
-let map=[], entities=[], items=[], fireballs=[], floaters=[], toasts=[], particles=[];
+let map=[], entities=[], items=[], fireballs=[], bolts=[], floaters=[], toasts=[], particles=[];
 let player, mainQuest=0, sideQuest=0, dialog=null, camera={x:0,y:0};
 let level=1, quest=null, caveDark=false, failReason=null;
 
@@ -53,7 +53,7 @@ const LEVELS=[
 ];
 
 const SOLID = c => c==='T'||c==='~'||c==='#'||c==='H'||c==='R'||c==='G';
-const HOSTILE = ['bandit','wolf','gor','skarl','banditchief','gorchief','skarlchief','ogre','ogrechef'];
+const HOSTILE = ['bandit','wolf','gor','skarl','banditchief','gorchief','skarlchief','ogre','ogrechef','gnome'];
 
 function buildMap(){
   map=[]; for(let y=0;y<MAPH;y++){map.push([]);for(let x=0;x<MAPW;x++)map[y].push('.');}
@@ -100,15 +100,19 @@ function buildMap(){
   for(let y=20;y<=33;y++)for(let x=4;x<=14;x++)if(map[y][x]==='.'&&rng()<.1)map[y][x]='T';
   for(let y=8;y<=30;y++)for(let x=48;x<=57;x++)if(map[y][x]==='.'&&rng()<.16)map[y][x]='T';
   for(let y=35;y<=41;y++)for(let x=4;x<=57;x++)if(map[y][x]==='.'&&rng()<.12)map[y][x]='T';
-  for(let x=25;x<=68;x++)map[34][x]='P';
+  for(let x=25;x<=84;x++)map[34][x]='P';
   for(let y=28;y<=34;y++)map[y][50]='P';
   for(let y=34;y<=46;y++)map[y][21]='P';
   for(let y=8;y<=40;y++)for(let x=58;x<=71;x++)if(map[y][x]==='.'&&rng()<.16)map[y][x]='T';
-  for(let x=46;x<=68;x++)map[20][x]='P';
+  for(let x=46;x<=84;x++)map[20][x]='P';
   for(let y=20;y<=34;y++)map[y][64]='P';
+  for(let y=20;y<=34;y++)map[y][80]='P';
+  for(let y=8;y<=44;y++)for(let x=72;x<=85;x++)if(map[y][x]==='.'&&rng()<.16)map[y][x]='T';
   for(let y=44;y<=51;y++)for(let x=4;x<=69;x++)if(map[y][x]==='.'&&rng()<.2)map[y][x]='T';
-  for(let y=34;y<=50;y++)map[y][36]='P';
+  for(let y=34;y<=58;y++)map[y][36]='P';
   for(let y=45;y<=50;y++)for(let x=33;x<=40;x++)if(map[y][x]==='T')map[y][x]='.';
+  for(let y=52;y<=61;y++)for(let x=4;x<=85;x++)if(map[y][x]==='.'&&rng()<.2)map[y][x]='T';
+  for(let y=54;y<=59;y++)for(let x=27;x<=34;x++)if(map[y][x]==='T')map[y][x]='.';
 }
 
 function mk(t,x,y,o){return Object.assign({type:t,x,y,w:26,h:26,hp:10,maxHp:10,dmg:3,spd:1,dir:'down',
@@ -128,7 +132,7 @@ function levelText(n){
 }
 
 function spawnLevel(n){
-  entities=[];items=[];fireballs=[];particles=[];floaters=[];toasts=[];
+  entities=[];items=[];fireballs=[];bolts=[];particles=[];floaters=[];toasts=[];
   caveDark=false;
   entities.push(mk('king',24*TILE-8,24*TILE,{solidNpc:true,w:28,h:28}));
   entities.push(mk('villager',18*TILE,28*TILE+8,{solidNpc:true}));
@@ -189,6 +193,12 @@ function spawnLevel(n){
   [[33,45],[39,45],[34,49],[39,49]].forEach(p=>E('ogre',p[0],p[1],45,8,35,.85,{w:32,h:30}));
   E('ogrechef',36,47,160,10,120,.95,{w:40,h:36});
   items.push(Object.assign({kind:'chest',loot:'potion',opened:false},freeSpot(36.5*TILE,45.5*TILE)));
+  entities.push(mk('horse',25.5*TILE,31.5*TILE,{solidNpc:true,dmg:0,w:34,h:26}));
+  [[74,12],[78,26],[83,40],[72,20]].forEach(p=>E('gnome',p[0],p[1],18,4,10,1.45,{w:18,h:18}));
+  [[30,55],[26,58],[34,57],[38,55],[31,60]].forEach(p=>E('gnome',p[0],p[1],18,4,10,1.45,{w:18,h:18}));
+  entities.push(mk('lostvill',76*TILE,13*TILE,{solidNpc:true,w:26,h:26,sq:{need:5,target:'gnome',count:0,accepted:false,given:false,reward:'talisman'}}));
+  entities.push(mk('lostvill',30*TILE,56*TILE,{solidNpc:true,w:26,h:26,sq:{need:3,target:'ogre',count:0,accepted:false,given:false,reward:'enchant'}}));
+  entities.push(mk('lostvill',80*TILE,32*TILE,{solidNpc:true,w:26,h:26,sq:{need:4,target:'bandit',count:0,accepted:false,given:false,reward:'crossbow'}}));
   for(const e of entities){const s=findFreeSpawn(e.x,e.y,e.w,e.h);e.x=s.x;e.y=s.y;}
   quest={text:levelText(n),kills:0,need:0,target:null,collected:0,collectNeed:0,needTurnIn:false,turnedIn:false,done:false};
   if(n===2){quest.target='wolf';quest.need=8;}
@@ -203,11 +213,13 @@ function spawnLevel(n){
 
 function startLevel(n){
   level=n;
-  const keep=player?{atk:player.atk,lvl:player.level,xp:player.xp,xpNext:player.xpNext,
-    maxHp:player.maxHp,potions:player.potions,hasSword:player.hasSword}:null;
+  const keep=player?{atk:player.atk,def:player.def,lvl:player.level,xp:player.xp,xpNext:player.xpNext,
+    maxHp:player.maxHp,potions:player.potions,hasSword:player.hasSword,
+    hasCrossbow:player.hasCrossbow,hasTalisman:player.hasTalisman,hasEnchant:player.hasEnchant}:null;
   resetGame();
-  if(keep){player.atk=keep.atk;player.level=keep.lvl;player.xp=keep.xp;player.xpNext=keep.xpNext;
-    player.maxHp=keep.maxHp;player.hp=player.maxHp;player.potions=keep.potions;player.hasSword=keep.hasSword;}
+  if(keep){player.atk=keep.atk;player.def=keep.def;player.level=keep.lvl;player.xp=keep.xp;player.xpNext=keep.xpNext;
+    player.maxHp=keep.maxHp;player.hp=player.maxHp;player.potions=keep.potions;player.hasSword=keep.hasSword;
+    player.hasCrossbow=keep.hasCrossbow;player.hasTalisman=keep.hasTalisman;player.hasEnchant=keep.hasEnchant;}
   if(n>1){mainQuest=3;map[11][24]='P';map[11][25]='P';}
   toast('— Niveau '+n+'/10 : '+LEVELS[n-1].title+' —');
   toast('Quête : '+levelText(n));
@@ -254,7 +266,8 @@ function resetGame(){
   const ps=findFreeSpawn(22*TILE,26*TILE,24,26);
   player={x:ps.x,y:ps.y,w:24,h:26,hp:22,maxHp:22,atk:6,def:0,level:1,xp:0,
     xpNext:25,potions:2,hasKey:false,hasAmulet:false,hasSword:false,dir:'up',
-    invT:0,swingT:0,swingDir:'down',swingId:0,spd:2.3,alive:true,witchMet:false};
+    invT:0,swingT:0,swingDir:'down',swingId:0,spd:2.3,alive:true,witchMet:false,
+    mounted:false,boltT:0,hasCrossbow:false,hasTalisman:false,hasEnchant:false};
   mainQuest=0; sideQuest=0; dialog=null; failReason=null;
   toast("Utilisez ZQSD / WASD / flèches pour marcher. ESPACE : attaquer. E : action.");
 }
@@ -275,6 +288,7 @@ addEventListener('keydown',e=>{
   if(state==='play'){
     if(e.key==='e'||e.key==='E')interact();
     if(e.key==='p'||e.key==='P')drinkPotion();
+    if(e.key==='c'||e.key==='C')shootBolt();
   }
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
@@ -375,6 +389,19 @@ function damageEnemy(e,dmg){
       if(level===6){caveDark=false;toast("Le chef des Gors est vaincu : la grotte s'illumine !");}
       floater(e.x,e.y-10,'Objectif accompli !','#ffd75e');
       checkWin();
+    }
+    for(const v of entities){
+      if(v.type!=='lostvill'||v.dead)continue;
+      const s=v.sq;
+      if(s.accepted&&!s.given&&s.target===e.type){
+        s.count++; floater(v.x+13,v.y-12,'('+s.count+'/'+s.need+')','#9ecfff');
+        if(s.count>=s.need){
+          s.given=true; toast('Villageois perdu : Merci infiniment, chevalier !'); gainXp(30);
+          if(s.reward==='talisman'){player.hasTalisman=true;player.def+=2;toast('Vous recevez le TALISMAN ! (+2 défense)');}
+          if(s.reward==='enchant'){player.hasEnchant=true;player.atk+=3;toast("Vous recevez l'ENCHANTEMENT ! (+3 attaque)");}
+          if(s.reward==='crossbow'){player.hasCrossbow=true;toast("Vous recevez l'ARBALETE ! Appuyez sur C pour tirer un carreau.");}
+        }
+      }
     }
   }
 }
@@ -507,6 +534,11 @@ function interact(){
     if(npc.type==='king')talkKing();
     else if(npc.type==='villager')talkVillager();
     else if(npc.type==='princess')talkPrincess();
+    else if(npc.type==='lostvill')talkLostVillager(npc);
+    else if(npc.type==='horse'){
+      if(player.mounted){player.mounted=false;toast('Vous descendez du cheval.');}
+      else{player.mounted=true;toast('Vous enfourchez le cheval ! Il va bien plus vite. (E pour descendre)');sfx.pick();}
+    }
     return;
   }
   const it=nearItem();
@@ -525,6 +557,31 @@ function interact(){
   }
 }
 
+function sqGoal(s){
+  return {talisman:'éliminer les '+s.need+' gnomes qui me traquent dans les terres de l\'est et du sud',
+    enchant:'abattre '+s.need+' ogres de la forêt du sud',
+    crossbow:'chasser '+s.need+' bandits'}[s.reward];
+}
+function talkLostVillager(v){
+  const s=v.sq;
+  const rewardTxt={talisman:'un TALISMAN protecteur',enchant:'un ENCHANTEMENT pour votre épée',crossbow:'une ARBALETE'}[s.reward];
+  if(s.given){openDialog(['Villageois perdu : Merci encore, brave chevalier !']);return;}
+  if(!s.accepted){
+    openDialog(['Villageois perdu : Au secours ! Je suis perdu depuis des jours...',
+      'Pouvez-vous '+sqGoal(s)+' ?',
+      'Je vous récompenserai : '+rewardTxt+' !'],
+      ()=>{s.accepted=true;toast('Quête secondaire acceptée !');});
+  }else{
+    openDialog(['Villageois perdu : '+s.count+' / '+s.need+'... Revenez quand ce sera fait !']);
+  }
+}
+function shootBolt(){
+  if(!player.hasCrossbow||player.boltT>0)return;
+  player.boltT=700;
+  const a=angOf(player.dir);
+  bolts.push({x:player.x+12,y:player.y+13,vx:Math.cos(a)*6,vy:Math.sin(a)*6,t:1400});
+  sfx.swing();
+}
 function witchShoot(e){
   const a=Math.atan2(player.y-e.y,player.x-e.x);
   fireballs.push({x:e.x+e.w/2,y:e.y+e.h/2,vx:Math.cos(a)*3.2,vy:Math.sin(a)*3.2,t:2800,dmg:7,r:7});
@@ -561,7 +618,8 @@ function update(dt){
   if(dx&&dy){dx*=.707;dy*=.707;}
   if(dx||dy){
     player.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
-    moveEntity(player,dx*player.spd,dy*player.spd);
+    const ms=player.spd*(player.mounted?1.9:1);
+    moveEntity(player,dx*ms,dy*ms);
   }
 
   if(keys[' '])attack();
@@ -613,6 +671,7 @@ function update(dt){
         }
       }
     }
+    if(e.type==='horse'&&player.mounted){e.x=player.x-5;e.y=player.y-2;}
     if(e.type==='dragon'||e.type==='icedragon'){
       if(d<TILE*11){
         const a=Math.atan2(player.y-e.y,player.x-e.x);
@@ -631,6 +690,19 @@ function update(dt){
     if(SOLID(tileAt(f.x,f.y))){burst(f.x,f.y,'#ff7f2a',6);fireballs.splice(i,1);continue;}
     if(Math.hypot(f.x-(player.x+12),f.y-(player.y+13))<f.r+10){hurtPlayer(f.dmg);burst(f.x,f.y,'#ff7f2a',8);fireballs.splice(i,1);continue;}
     if(f.t<=0)fireballs.splice(i,1);
+  }
+
+  if(player.boltT>0)player.boltT-=dt;
+  for(let i=bolts.length-1;i>=0;i--){
+    const b=bolts[i];
+    b.x+=b.vx*dt/16; b.y+=b.vy*dt/16; b.t-=dt;
+    if(b.t<=0||SOLID(tileAt(b.x,b.y))){burst(b.x,b.y,'#c9a227',4);bolts.splice(i,1);continue;}
+    for(const e of entities){
+      if(e.dead||e.solidNpc||e.type==='licorne')continue;
+      if(Math.hypot(b.x-(e.x+e.w/2),b.y-(e.y+e.h/2))<e.w/2+8){
+        damageEnemy(e,player.atk+2);burst(b.x,b.y,'#ffd75e',6);bolts.splice(i,1);break;
+      }
+    }
   }
 
   if(player.swingT>130){
@@ -826,6 +898,12 @@ function drawWorld(){
     ctx.fillStyle='#ffd75e';ctx.beginPath();ctx.arc(sx,sy,f.r*.5,0,7);ctx.fill();
   }
 
+  for(const b of bolts){
+    const sx=b.x-camera.x,sy=b.y-camera.y;
+    ctx.strokeStyle='#c9a227';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(sx-b.vx*2,sy-b.vy*2);ctx.lineTo(sx,sy);ctx.stroke();ctx.lineWidth=1;
+  }
+
   drawKnight(player.x-camera.x,player.y-camera.y,player.invT>0&&Math.floor(tick/80)%2===0);
 
   for(const p of particles){
@@ -1007,6 +1085,33 @@ function drawCreature(e,sx,sy){
     ctx.beginPath();ctx.moveTo(sx+34,sy-10);ctx.lineTo(sx+30,sy+26);ctx.stroke();ctx.lineWidth=1;
     ctx.fillStyle='#9ecfff';ctx.beginPath();ctx.arc(sx+34,sy-12,4+Math.sin(e.anim/200)*1.5,0,7);ctx.fill();
   }
+  if(t==='horse'){
+    ctx.fillStyle=e.hitT>0?'#fff':'#7a4b1f';
+    ctx.fillRect(sx+4,sy+8,24,12);
+    ctx.fillStyle='#5b3a17';
+    ctx.fillRect(sx+5,sy+18,4,8);ctx.fillRect(sx+12,sy+18,4,8);ctx.fillRect(sx+22,sy+18,4,8);
+    ctx.beginPath();ctx.arc(sx+28,sy+7,6,0,7);ctx.fill();
+    ctx.fillStyle='#2b2b2b';ctx.fillRect(sx+3,sy+7,2,11);
+    ctx.fillStyle='#4a2f14';ctx.fillRect(sx+26,sy+1,3,7);
+    ctx.fillStyle='#1c1c1c';ctx.fillRect(sx+30,sy+6,2,2);
+  }
+  if(t==='gnome'){
+    ctx.fillStyle=e.hitT>0?'#fff':'#3f7d4e';
+    ctx.fillRect(sx+4,sy+8,10,10);
+    ctx.fillStyle='#e8c39e';ctx.beginPath();ctx.arc(sx+9,sy+6,4,0,7);ctx.fill();
+    ctx.fillStyle='#d43a2f';ctx.beginPath();ctx.moveTo(sx+3,sy+4);ctx.lineTo(sx+9,sy-6);ctx.lineTo(sx+15,sy+4);ctx.fill();
+    ctx.fillStyle='#dddddd';ctx.fillRect(sx+6,sy+8,6,4);
+    ctx.fillStyle='#222';ctx.fillRect(sx+7,sy+5,1,2);ctx.fillRect(sx+11,sy+5,1,2);
+  }
+  if(t==='lostvill'){
+    ctx.fillStyle='#8a7a5a';ctx.fillRect(sx+5,sy+9,14,14);
+    ctx.fillStyle='#e8c39e';ctx.beginPath();ctx.arc(sx+12,sy+6,5,0,7);ctx.fill();
+    ctx.fillStyle='#5a4a30';ctx.fillRect(sx+7,sy+1,10,3);
+    if(!e.sq.given){
+      ctx.fillStyle='#ff4b3e';ctx.font='bold 15px Segoe UI';
+      ctx.fillText('!',sx+9,sy-6+Math.sin(e.anim/200)*2);ctx.font='15px Segoe UI';
+    }
+  }
   if(t==='licorne'){
     ctx.fillStyle=e.hitT>0?'#fff':'#fdfdff';
     ctx.beginPath();ctx.ellipse(sx+15,sy+16,14,8,0,0,7);ctx.fill();
@@ -1037,7 +1142,7 @@ function drawHud(){
   ctx.fillStyle='#2b2b4a';ctx.fillRect(18,38,200,10);
   ctx.fillStyle='#ffd75e';ctx.fillRect(18,38,200*player.xp/player.xpNext,10);
   ctx.fillStyle='#fff';ctx.font='bold 11px Segoe UI';
-  ctx.fillText('Niv. '+player.level+'   Att. '+player.atk+(player.hasSword?' ⚔':'')+'   Potions : '+player.potions+' (P)',18,62);
+  ctx.fillText('Niv. '+player.level+'   Att. '+player.atk+(player.hasSword?' ⚔':'')+(player.hasEnchant?' ✨':'')+(player.hasTalisman?' 🧿':'')+(player.hasCrossbow?' 🏹 (C)':'')+(player.mounted?' 🐴':'')+'   Potions : '+player.potions+' (P)',18,62);
   const q= level>1?questText()
     : mainQuest===0?'Parlez au Roi Aldric (E)'
     : mainQuest===1?'Tuez la sorcière Morgane (grotte à l’ouest)'
@@ -1103,7 +1208,7 @@ function drawTitle(){
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
   ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
   ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
-  ctx.fillText('Version 2.1 (10 niveaux) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
+  ctx.fillText('Version 3.0 (cheval, gnomes, villageois perdus) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 
