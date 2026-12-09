@@ -174,7 +174,7 @@ function spawnLevel(n){
     E('skarlchief',25,7,120,11,100,1.05,{w:34,h:32});
   }
   if(n===9){
-    E('icedragon',25,7,140,14,150,1.1,{w:52,h:40,shootT:0,fspd:4.2,fdmg:12,shootInt:1500});
+    E('icedragon',25,7,260,14,150,1.1,{w:52,h:40,shootT:0,fspd:4.2,fdmg:12,shootInt:950});
     [[19,6],[30,6],[25,9]].forEach(p=>E('gor',p[0],p[1],30,7,25,.8));
   }
   if(n===10){
@@ -313,6 +313,14 @@ function tileAt(px,py){
   const x=Math.floor(px/TILE), y=Math.floor(py/TILE);
   if(x<0||y<0||x>=MAPW||y>=MAPH)return 'T';
   return map[y][x];
+}
+function lineBlocked(x0,y0,x1,y1){
+  const d=Math.hypot(x1-x0,y1-y0),steps=Math.max(1,Math.ceil(d/8));
+  for(let i=1;i<=steps;i++){
+    const t=i/steps;
+    if(SOLID(tileAt(x0+(x1-x0)*t,y0+(y1-y0)*t)))return true;
+  }
+  return false;
 }
 function rectFree(x,y,w,h){
   const pts=[[x+2,y+2],[x+w-2,y+2],[x+2,y+h-2],[x+w-2,y+h-2],[x+w/2,y+h/2]];
@@ -629,7 +637,7 @@ function update(dt){
     const reach=42, px=player.x+12+Math.cos(angOf(player.swingDir))*reach, py=player.y+13+Math.sin(angOf(player.swingDir))*reach;
     for(const e of entities){
       if(e.dead||e.solidNpc||e.type==='licorne'||e.swingId===player.swingId)continue;
-      if(Math.hypot(px-(e.x+e.w/2),py-(e.y+e.h/2))<e.w/2+16){
+      if(Math.hypot(px-(e.x+e.w/2),py-(e.y+e.h/2))<e.w/2+16&&!lineBlocked(player.x+12,player.y+13,px,py)){
         e.swingId=player.swingId; damageEnemy(e,player.atk+Math.floor(rng()*3));
       }
     }
