@@ -76,14 +76,14 @@ Tous les **chefs** ont une attaque supplémentaire :
 | 👹 **Chef des Gors** (niveau 6) | **Charge furieuse** |
 | 🪖 **Chef des Skarls** (niveau 8) | **Lame de fer** projetée |
 | 🧌 **Boss Ogre** (sud) | **Coup de masse dévastateur** (charge) |
-| 🕷️ **Reine Araignée** (désert) | **Crache une toile** : paralysie de 3 secondes ! |
+| 🕷️ **Reine Araignée** (désert) | **Crache une toile** : paralysie de 2 secondes ! |
 
 ## 🏜️ Le désert de l'est et le grand sud
 
 Un vaste **désert** s'étend à l'est du royaume (et au sud-est) : dunes de sable,
 cactus épars, **slimes**, **araignées** rapides et leur redoutable
 **Reine Araignée** (180 PV de base) qui lance des **toiles paralysantes** :
-si elle vous touche, vous êtes **collé pendant 3 secondes** !
+si elle vous touche, vous êtes **collé pendant 2 secondes** !
 
 La carte s'est encore agrandie (**128 × 100 cases**) :
 - 🏜️ le **désert lointain de l'est** (gnomes, slimes, araignées, coffre de gemme) le long de la grande route du désert,
@@ -134,7 +134,7 @@ rencontré le villageois** — la récompense vous attend dès votre retour.
 - 🧌 **Ogres** — brutes à la massue qui rôdent dans la forêt profonde du sud…
 - 🎩 **Gnomes** — petits, rapides et agaçants, dans les terres de l'est et du sud
 - 🕷️ **Araignées** — elles rôdent dans le désert de l'est
-- 👑 **Reine Araignée** — sa toile vous paralyse 3 secondes
+- 👑 **Reine Araignée** — sa toile vous paralyse 2 secondes
 - 👑 **Le Boss Ogre** — un gros ogre couronné protège sa clairière au sud du royaume
 - 🔮 **Morgane la sorcière** — elle lance des boules de feu depuis sa grotte
 - 🐉 **Le Dragon** — il fait maintenant **exploser 5 boules de feu tout autour de lui** !
@@ -168,5 +168,5 @@ et épiques !
   le **grand sud** boisé (ogres, loups, villageois perdu),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
 - Systèmes : dialogues, quêtes (récompenses renforcées : +5 attaque / +2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
-  éclairage progressif (torche), effets sonores (Web Audio) — version 5.5
+  éclairage progressif (torche), effets sonores (Web Audio) — version 5.6
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
