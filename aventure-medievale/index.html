@@ -37,7 +37,7 @@ const rng = mulberry32(20240614);
 
 let map=[], entities=[], items=[], fireballs=[], bolts=[], floaters=[], toasts=[], particles=[];
 let player, mainQuest=0, sideQuest=0, dialog=null, camera={x:0,y:0};
-let level=1, quest=null, caveDark=false, failReason=null;
+let level=1, quest=null, caveDark=false, failReason=null, becameKing=false;
 
 const LEVELS=[
  {title:"La Princesse enlevée",brief:["Roi Aldric : Morgane la sorcière et son dragon ont enlevé la princesse Aurore !","Tuez la sorcière dans sa grotte (ouest) pour prendre la Clé du Château,","puis terrassez le dragon et délivrez la princesse !"]},
@@ -50,11 +50,12 @@ const LEVELS=[
  {title:"L'Assaut du Château",brief:["Roi Aldric : Des Skarls, guerriers d'élite du Roi Sorcier, ont investi notre château !","Repoussez-les et abattez leur chef dans la cour !"]},
  {title:"Le Dragon de Glace",brief:["Roi Aldric : Un dragon de glace, frère du premier, fond sur le château !","Ses flammes givrées sont redoutables... soyez rapide et précis, Sire Gauvain !"]},
  {title:"La Bataille Finale",brief:["Roi Aldric : Le Roi Sorcier, maître de Morgane, arrive pour venger ses serviteurs !","C'est la bataille finale, Sire Gauvain. Le sort du royaume est entre vos mains !"]},
+ {title:"La Couronne du Roi",brief:["Roi Aldric : Sire Gauvain, les chevaliers du royaume contestent votre gloire !","Ils se sont réfugiés dans une cour cachée au grand sud...","Trouvez le passage secret entre les arbres, près de la route du sud,","et vainquez-les tous dans la cour : la couronne sera à vous !"]},
 ];
 
 const SOLID = c => c==='T'||c==='~'||c==='#'||c==='H'||c==='R'||c==='G';
-const HOSTILE = ['bandit','wolf','wolfchief','gor','skarl','banditchief','gorchief','skarlchief','ogre','ogrechef','gnome','spider','spiderqueen','ghostknight'];
-const FOGZONE={x0:4,y0:79,x1:23,y1:86};
+const HOSTILE = ['bandit','wolf','wolfchief','gor','skarl','banditchief','gorchief','skarlchief','ogre','ogrechef','gnome','spider','spiderqueen','ghostknight','rivalknight','rivalchief'];
+const FOGZONE={x0:4,y0:79,x1:39,y1:89};
 const inFog=(px,py)=>px>=FOGZONE.x0*TILE&&px<(FOGZONE.x1+1)*TILE&&py>=FOGZONE.y0*TILE&&py<(FOGZONE.y1+1)*TILE;
 const DOORS = [[16,25],[28,24],[21,33],[29,32]];
 const ROOMS = [[5,67],[25,67],[45,67],[65,67]];
@@ -135,7 +136,16 @@ function buildMap(){
   for(let y=4;y<=97;y++)map[y][112]='P';
   for(let x=4;x<=125;x++)map[91][x]='P';
   for(let y=62;y<=97;y++)map[y][100]='P';
-  for(let y=79;y<=86;y++)for(let x=4;x<=23;x++)if(map[y][x]==='.'&&rng()<.12)map[y][x]='T';
+  for(let y=79;y<=89;y++)for(let x=4;x<=39;x++)if(map[y][x]==='.'&&rng()<.12)map[y][x]='T';
+  for(let y=69;y<=88;y++){map[y][21]='.';if(map[y][20]!=='~')map[y][20]='T';if(map[y][22]!=='~')map[y][22]='T';}
+  for(let y=92;y<=97;y++)for(let x=44;x<=59;x++)map[y][x]='#';
+  for(let y=93;y<=96;y++)for(let x=45;x<=58;x++)map[y][x]='F';
+  for(let x=24;x<=43;x++){map[94][x]='.';if(map[93][x]!=='~')map[93][x]='T';if(map[95][x]!=='~')map[95][x]='T';}
+  map[94][44]='.';
+  map[92][23]='.';map[93][23]='.';map[94][23]='.';
+  map[92][22]='T';map[93][22]='T';map[94][22]='T';map[92][24]='T';
+  map[89][21]='.';map[90][21]='.';
+  map[68][20]='T';map[68][22]='T';
   for(let y=81;y<=84;y++)for(let x=8;x<=13;x++)map[y][x]='~';
   map[83][16]='~';map[83][17]='~';map[84][16]='~';
   for(let y=87;y<=90;y++)map[y][12]='P';
@@ -154,7 +164,8 @@ function levelText(n){
     'Récoltez 4 herbes luminées et rapportez-les à Pierre','Éliminez le chef des bandits (forêt est)',
     'Escortez la licorne jusqu\'au Roi','Abattez le chef des Gors (grotte ouest)',
     'Retrouvez les 5 fragments d\'étoile','Abattez le chef des Skarls (château)',
-    'Terrassez le Dragon de Glace (château)','Vainquez le Roi Sorcier (château)'][n-1];
+    'Terrassez le Dragon de Glace (château)','Vainquez le Roi Sorcier (château)',
+    'Trouvez le passage secret (grand sud) et battez les 6 chevaliers rivaux dans la cour cachée !'][n-1];
 }
 
 function spawnLevel(n){
@@ -213,6 +224,10 @@ function spawnLevel(n){
     [[19,6],[30,6],[21,9],[29,9]].forEach(p=>E('gor',p[0],p[1],30,7,25,.8));
     [[17,8],[32,8],[25,4]].forEach(p=>E('wolf',p[0],p[1],12,4,12,1.6));
   }
+  if(n===11){
+    [[48,94],[52,95],[55,94],[50,93],[56,96]].forEach(p=>E('rivalknight',p[0],p[1],55,9,50,1.15,{w:26,h:28}));
+    E('rivalchief',53,93,150,12,200,1.2,{w:30,h:30,chiefAtk:true});
+  }
   [[45.5,30.5],[17.5,20.5],[51.5,30.5],[30.5,38.5]].forEach(p=>
     items.push(Object.assign({kind:'chest',loot:'potion',opened:false},freeSpot(p[0]*TILE,p[1]*TILE))));
   [[60,12],[66,18],[62,26],[68,32]].forEach(p=>E('wolf',p[0],p[1],12,4,12,1.6));
@@ -243,8 +258,8 @@ function spawnLevel(n){
   [[101,10],[105,14],[103,20],[107,24],[100,28],[106,30],[102,36],[108,40]].forEach(p=>E('slime',p[0],p[1],8,3,8,.7));
   [[100,8],[104,12],[107,18],[101,24],[105,32],[103,42]].forEach(p=>E('spider',p[0],p[1],20,5,18,1.5,{w:22,h:18}));
   E('spiderqueen',104,46,120,8,100,1.1,{w:36,h:30,chiefAtk:true,spT:3000});
-  [[7,81],[11,86],[17,81],[21,85],[14,80]].forEach(p=>E('ghostknight',p[0],p[1],28,6,22,.75,{w:24,h:28,soulT:2600}));
-  [[14,92],[22,93],[30,92],[38,94],[46,92]].forEach(p=>E('ogre',p[0],p[1],45,8,35,.85,{w:32,h:30}));
+  [[6,80],[10,86],[15,81],[19,85],[23,80],[26,84],[29,81],[32,86],[35,83],[27,88],[20,88],[37,80]].forEach(p=>E('ghostknight',p[0],p[1],28,6,22,.75,{w:24,h:28,soulT:2600}));
+  [[14,92],[22,93],[30,92],[38,94],[40,92]].forEach(p=>E('ogre',p[0],p[1],45,8,35,.85,{w:32,h:30}));
   [[18,90],[26,95],[44,90]].forEach(p=>E('wolf',p[0],p[1],12,4,12,1.6));
   [[88,66],[92,70],[97,74],[88,78],[95,82],[102,88],[110,92],[118,86],[120,94],[112,80]].forEach(p=>E('slime',p[0],p[1],8,3,8,.7));
   [[85,64],[90,76],[100,70],[110,76],[115,90],[120,70]].forEach(p=>E('spider',p[0],p[1],20,5,18,1.5,{w:22,h:18}));
@@ -264,6 +279,7 @@ function spawnLevel(n){
   if(n===8){quest.target='skarlchief';quest.need=1;}
   if(n===9){quest.target='icedragon';quest.need=1;}
   if(n===10){quest.target='sorcererking';quest.need=1;}
+  if(n===11){quest.target='rivalknight';quest.need=6;}
 }
 
 function startLevel(n){
@@ -284,6 +300,7 @@ function finishLevel(){
   if(state!=='play')return;
   if(quest)quest.done=true;
   if(level===6)caveDark=false;
+  if(level===11)becameKing=true;
   state='victory';sfx.level();
 }
 
@@ -316,7 +333,7 @@ function findFreeSpawn(px,py,w,h){
 }
 
 function resetGame(){
-  buildMap(); spawnEntities();
+  buildMap(); spawnEntities(); becameKing=false;
   for(const e of entities){const s=findFreeSpawn(e.x,e.y,e.w,e.h);e.x=s.x;e.y=s.y;}
   const ps=findFreeSpawn(22*TILE,26*TILE,24,26);
   player={x:ps.x,y:ps.y,w:24,h:26,hp:22,maxHp:22,atk:6,def:0,level:1,xp:0,
@@ -336,7 +353,7 @@ addEventListener('keydown',e=>{
   if(state==='title'&&(e.key==='Enter'||e.key===' ')){level=1;state='play';resetGame();return;}
   if(state==='gameover'&&e.key==='Enter'){startLevel(level);state='play';return;}
   if(state==='victory'&&e.key==='Enter'){
-    if(level<10){startLevel(level+1);state='play';}else{level=1;state='title';}
+    if(level<11){startLevel(level+1);state='play';}else{level=1;state='title';}
     return;
   }
   if(state==='dialog'){ if(e.key==='e'||e.key==='E'||e.key==='Enter'||e.key===' '){advanceDialog();} return;}
@@ -439,7 +456,7 @@ function damageEnemy(e,dmg){
     if(e.type==='dragon'){
       toast("Le dragon est vaincu ! La princesse vous attend au fond du château.");
     }
-    const qt=e.type==='wolfchief'?'wolf':e.type;
+    const qt=e.type==='wolfchief'?'wolf':(e.type==='rivalchief'?'rivalknight':e.type);
     if(quest&&quest.target===qt){
       quest.kills++;
       if(level===6){caveDark=false;toast("Le chef des Gors est vaincu : la grotte s'illumine !");}
@@ -679,6 +696,7 @@ function chiefSpecial(e){
   }else{
     e.dashVx=Math.cos(a)*4.6; e.dashVy=Math.sin(a)*4.6; e.dashT=450;
     toast(e.type==='wolfchief'?'Le Roi des Loups bondit, crocs géants en avant !'
+      :e.type==='rivalchief'?'Le Champion du Roi charge, épée au clair !'
       :e.type==='gorchief'?'Le chef des Gors charge furieusement !'
       :'Le Boss Ogre dévaste tout sur son passage !');
     sfx.swing();
@@ -1304,6 +1322,24 @@ function drawCreature(e,sx,sy){
     ctx.beginPath();ctx.moveTo(sx+24,sy+10+fl);ctx.lineTo(sx+28,sy+22+fl);ctx.stroke();ctx.lineWidth=1;
     ctx.globalAlpha=1;
   }
+  if(t==='rivalknight'||t==='rivalchief'){
+    const chief=t==='rivalchief';
+    const fl=Math.sin(e.anim/300)*1.5;
+    ctx.fillStyle=e.hitT>0?'#fff':(chief?'#8a6d1f':'#2e4a6b');
+    ctx.fillRect(sx+5,sy+10+fl,16,16);
+    ctx.fillStyle=e.hitT>0?'#fff':(chief?'#d4af37':'#7f95ad');
+    ctx.fillRect(sx+6,sy+2+fl,14,5);
+    ctx.beginPath();ctx.moveTo(sx+6,sy+2+fl);ctx.lineTo(sx+3,sy-3+fl);ctx.lineTo(sx+8,sy+0+fl);ctx.fill();
+    ctx.beginPath();ctx.moveTo(sx+20,sy+2+fl);ctx.lineTo(sx+23,sy-3+fl);ctx.lineTo(sx+18,sy+0+fl);ctx.fill();
+    if(chief){ctx.fillStyle='#ffd75e';ctx.fillRect(sx+8,sy-3+fl,10,3);ctx.fillRect(sx+8,sy-6+fl,2,4);ctx.fillRect(sx+12,sy-7+fl,2,5);ctx.fillRect(sx+16,sy-6+fl,2,4);}
+    ctx.fillStyle='#ffd75e';ctx.fillRect(sx+9,sy+7+fl,2,2);ctx.fillRect(sx+15,sy+7+fl,2,2);
+    ctx.fillStyle=e.hitT>0?'#fff':(chief?'#e8d9a0':'#b8c6d9');
+    ctx.fillRect(sx+7,sy+13+fl,12,2);
+    ctx.strokeStyle=chief?'#ffd75e':'#dfe6ee';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(sx+24,sy+8+fl);ctx.lineTo(sx+28,sy+22+fl);ctx.stroke();ctx.lineWidth=1;
+    ctx.fillStyle=e.hitT>0?'#fff':(chief?'#6b5416':'#22364d');
+    ctx.fillRect(sx+7,sy+26,4,4);ctx.fillRect(sx+15,sy+26,4,4);
+  }
   if(t==='skarl'){
     ctx.fillStyle=e.hitT>0?'#fff':'#5a2a35';
     ctx.fillRect(sx+5,sy+8,15,16);
@@ -1478,7 +1514,7 @@ function drawTitle(){
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
   ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
   ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
-  ctx.fillText('Version 5.7 (lande maudite et fantômes de chevaliers, carte 128×100, talisman 50 %, 5 potions) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
+  ctx.fillText('Version 5.9 (11e quête : la Couronne du Roi, passage secret et cour cachée, lande 12 fantômes) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 
@@ -1506,11 +1542,16 @@ function drawVictory(){
     ctx.fillRect((h*VW+tick*.03*(1+h))%VW,(h*997)%VH,2,2);
   }
   const final=level>=10;
+  const king=becameKing&&level>=11;
   ctx.textAlign='center';
   ctx.fillStyle='#ffd75e';ctx.font='bold 44px Georgia';
-  ctx.fillText(final?'🏆 LE ROYAUME EST SAUVÉ ! 🏆':'✦ Niveau '+level+' terminé ! ✦',VW/2,160);
+  ctx.fillText(king?'👑 SIRE GAUVAIN, VOUS ÊTES ROI ! 👑':(final?'🏆 LE ROYAUME EST SAUVÉ ! 🏆':'✦ Niveau '+level+' terminé ! ✦'),VW/2,160);
   ctx.fillStyle='#fff';ctx.font='20px Georgia';
-  if(final){
+  if(king){
+    ctx.fillText('Les six chevaliers rivaux se sont inclinés dans la cour secrète.',VW/2,225);
+    ctx.fillText('Le roi Aldric vous remet la couronne : le royaume tout entier',VW/2,255);
+    ctx.fillText('acclame son nouveau souverain. Rèignez avec sagesse, Sire !',VW/2,285);
+  } else if(final){
     ctx.fillText('Le Roi Sorcier est vaincu, et avec lui toutes les légendes du mal.',VW/2,225);
     ctx.fillText('La princesse Aurore est libre, le royaume est en paix :',VW/2,255);
     ctx.fillText('Sire Gauvain, votre légende traversera les siècles !',VW/2,285);
@@ -1520,7 +1561,7 @@ function drawVictory(){
   }
   ctx.fillStyle='#d4af37';ctx.font='bold 20px Segoe UI';
   if(Math.floor(tick/500)%2===0)
-    ctx.fillText(final?'Appuyez sur ENTRÉE pour revenir au menu':'Appuyez sur ENTRÉE pour le niveau '+(level+1)+' : '+LEVELS[level].title,VW/2,350);
+    ctx.fillText((final||king)?'Appuyez sur ENTRÉE pour revenir au menu':'Appuyez sur ENTRÉE pour le niveau '+(level+1)+' : '+LEVELS[level].title,VW/2,350);
   ctx.textAlign='left';
 }
 
