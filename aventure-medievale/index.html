@@ -37,7 +37,7 @@ const rng = mulberry32(20240614);
 
 let map=[], entities=[], items=[], fireballs=[], bolts=[], floaters=[], toasts=[], particles=[];
 let player, mainQuest=0, sideQuest=0, dialog=null, camera={x:0,y:0};
-let level=1, quest=null, caveDark=false, failReason=null, becameKing=false;
+let level=1, quest=null, caveDark=false, failReason=null, becameKing=false, cheatT=0;
 
 const LEVELS=[
  {title:"La Princesse enlevée",brief:["Roi Aldric : Morgane la sorcière et son dragon ont enlevé la princesse Aurore !","Tuez la sorcière dans sa grotte (ouest) pour prendre la Clé du Château,","puis terrassez le dragon et délivrez la princesse !"]},
@@ -57,6 +57,8 @@ const SOLID = c => c==='T'||c==='~'||c==='#'||c==='H'||c==='R'||c==='G';
 const HOSTILE = ['bandit','wolf','wolfchief','gor','skarl','banditchief','gorchief','skarlchief','ogre','ogrechef','gnome','spider','spiderqueen','ghostknight','rivalknight','rivalchief'];
 const FOGZONE={x0:4,y0:79,x1:39,y1:89};
 const inFog=(px,py)=>px>=FOGZONE.x0*TILE&&px<(FOGZONE.x1+1)*TILE&&py>=FOGZONE.y0*TILE&&py<(FOGZONE.y1+1)*TILE;
+const CHEATROOM={x0:42,y0:79,x1:57,y1:86};
+const CHEATNUMS=[2,3,4,5,6,7,8,9,10,11].map((n,i)=>({n,x:44+i,y:82}));
 const DOORS = [[16,25],[28,24],[21,33],[29,32]];
 const ROOMS = [[5,67],[25,67],[45,67],[65,67]];
 
@@ -149,6 +151,10 @@ function buildMap(){
   for(let y=81;y<=84;y++)for(let x=8;x<=13;x++)map[y][x]='~';
   map[83][16]='~';map[83][17]='~';map[84][16]='~';
   for(let y=87;y<=90;y++)map[y][12]='P';
+  map[5][25]='X';
+  for(let y=79;y<=86;y++)for(let x=42;x<=57;x++)map[y][x]='#';
+  for(let y=80;y<=85;y++)for(let x=43;x<=56;x++)map[y][x]='F';
+  map[86][49]='Y';
 }
 
 function mk(t,x,y,o){return Object.assign({type:t,x,y,w:26,h:26,hp:10,maxHp:10,dmg:3,spd:1,dir:'down',
@@ -339,7 +345,7 @@ function resetGame(){
   player={x:ps.x,y:ps.y,w:24,h:26,hp:22,maxHp:22,atk:6,def:0,level:1,xp:0,
     xpNext:25,potions:5,hasKey:false,hasAmulet:false,hasSword:false,dir:'up',
     invT:0,swingT:0,swingDir:'down',swingId:0,spd:2.3,alive:true,witchMet:false,
-    mounted:false,boltT:0,hasCrossbow:false,hasTalisman:false,hasEnchant:false,frozenT:0,fogMet:false};
+    mounted:false,boltT:0,hasCrossbow:false,hasTalisman:false,hasEnchant:false,frozenT:0,fogMet:false,cheatMet:false};
   mainQuest=0; sideQuest=0; dialog=null; failReason=null;
   toast("Utilisez ZQSD / WASD / flèches pour marcher. ESPACE : attaquer. E : action.");
 }
@@ -763,6 +769,26 @@ function update(dt){
     player.x=d[0]*TILE+3; player.y=(d[1]+1)*TILE+3;
     toast('Vous ressortez de la maison.'); sfx.pick();
   }
+  const ctile=map[pty]&&map[pty][ptx];
+  if(ctile==='X'&&!player.cheatMet){
+    player.cheatMet=true; cheatT=0;
+    player.x=48*TILE; player.y=80*TILE;
+    toast('Salle secrète : restez 5 secondes sur un chiffre pour sauter au niveau indiqué (2 à 11) !'); sfx.pick();
+  }
+  if(ctile==='Y'&&player.cheatMet){
+    player.cheatMet=false; cheatT=0;
+    player.x=25*TILE+3; player.y=7*TILE;
+    toast('Vous regagnez la salle du château.'); sfx.pick();
+  }
+  const cn=player.cheatMet?CHEATNUMS.find(c=>c.x===ptx&&c.y===pty):null;
+  if(cn){
+    cheatT+=dt;
+    if(cheatT>=5000){
+      const n=cn.n; cheatT=0;
+      toast('⚡ Cheat activé : saut au niveau '+n+' !');
+      startLevel(n); state='play';
+    }
+  }else cheatT=0;
 
   if(keys[' '])attack();
 
@@ -1007,6 +1033,11 @@ function drawWorld(){
       if(t==='F'){
         ctx.strokeStyle='rgba(0,0,0,.08)';ctx.strokeRect(sx+.5,sy+.5,TILE-1,TILE-1);
       }
+      if(t==='X'){
+        ctx.fillStyle='#7d7f86';ctx.fillRect(sx,sy,TILE,TILE);
+        ctx.fillStyle='#0d0b09';ctx.fillRect(sx+3,sy+3,TILE-6,TILE-6);
+        ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(sx+7,sy+7,TILE-14,TILE-14);
+      }
       if(t==='H'){
         ctx.fillStyle='#a9744a';ctx.fillRect(sx,sy,TILE,TILE);
         ctx.fillStyle='rgba(0,0,0,.2)';ctx.fillRect(sx,sy+TILE-6,TILE,6);
@@ -1020,7 +1051,7 @@ function drawWorld(){
         ctx.beginPath();ctx.arc(sx+16,sy+16,9,0,7);ctx.fill();
         ctx.fillStyle='#e0b3ff';ctx.beginPath();ctx.arc(sx+16,sy+16,4,0,7);ctx.fill();
       }
-      if(t==='O'){
+      if(t==='O'||t==='Y'){
         ctx.fillStyle='#3a2a5a';ctx.fillRect(sx,sy,TILE,TILE);
         const pg=0.5+Math.sin(tick/200)*0.3;
         ctx.fillStyle='rgba(150,80,255,'+pg.toFixed(2)+')';
@@ -1034,6 +1065,33 @@ function drawWorld(){
         ctx.lineWidth=1;
       }
     }
+  }
+
+  if(CHEATROOM.x1>=x0-1&&CHEATROOM.x0<=x0+VW/TILE+1&&CHEATROOM.y1>=y0-1&&CHEATROOM.y0<=y0+VH/TILE+1){
+    for(const c of CHEATNUMS){
+      const sx=c.x*TILE-camera.x, sy=c.y*TILE-camera.y;
+      const gl=0.6+Math.sin(tick/300+c.n)*0.25;
+      ctx.fillStyle='rgba(255,215,0,'+(0.16*gl).toFixed(2)+')';
+      ctx.beginPath();ctx.arc(sx+16,sy+16,14,0,7);ctx.fill();
+      ctx.font='bold 20px Georgia';ctx.textAlign='center';
+      ctx.fillStyle='#ffd700';ctx.fillText(c.n,sx+16,sy+23);
+      ctx.textAlign='left';ctx.font='10px sans-serif';
+    }
+    for(const tx of [45,49,53]){
+      const sx=tx*TILE-camera.x, sy=CHEATROOM.y0*TILE-camera.y;
+      const fl=0.75+Math.sin(tick/140+tx*2)*0.25;
+      ctx.fillStyle='#6d4520';ctx.fillRect(sx+14,sy+12,4,14);
+      ctx.fillStyle='rgba(255,150,50,'+(0.22*fl).toFixed(2)+')';
+      ctx.beginPath();ctx.arc(sx+16,sy+10,24,0,7);ctx.fill();
+      ctx.fillStyle='#ff9a2e';ctx.beginPath();ctx.arc(sx+16,sy+8,5,0,7);ctx.fill();
+      ctx.fillStyle='#ffe08a';ctx.beginPath();ctx.arc(sx+16,sy+7,2.5,0,7);ctx.fill();
+    }
+  }
+  if(cheatT>0){
+    const sx=player.x+12-camera.x, sy=player.y-camera.y-12;
+    ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(sx-24,sy,48,7);
+    ctx.fillStyle='#ffd700';ctx.fillRect(sx-23,sy+1,46*Math.min(1,cheatT/5000),5);
+    ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(sx-24.5,sy-.5,49,8);
   }
 
   for(const it of items){
@@ -1514,7 +1572,7 @@ function drawTitle(){
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
   ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
   ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
-  ctx.fillText('Version 5.9 (11e quête : la Couronne du Roi, passage secret et cour cachée, lande 12 fantômes) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
+  ctx.fillText('Version 5.10 (cheat : bloc manquant derrière la princesse, salle aux torches, chiffres 2-11 = saut de niveau) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 
