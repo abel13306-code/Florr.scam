@@ -236,7 +236,7 @@ function spawnLevel(n){
   });
   [[101,10],[105,14],[103,20],[107,24],[100,28],[106,30],[102,36],[108,40]].forEach(p=>E('slime',p[0],p[1],8,3,8,.7));
   [[100,8],[104,12],[107,18],[101,24],[105,32],[103,42]].forEach(p=>E('spider',p[0],p[1],20,5,18,1.5,{w:22,h:18}));
-  E('spiderqueen',104,46,120,8,100,1.1,{w:36,h:30,chiefAtk:true});
+  E('spiderqueen',104,46,120,8,100,1.1,{w:36,h:30,chiefAtk:true,spT:3000});
   [[14,92],[22,93],[30,92],[38,94],[46,92]].forEach(p=>E('ogre',p[0],p[1],45,8,35,.85,{w:32,h:30}));
   [[18,90],[26,95],[44,90]].forEach(p=>E('wolf',p[0],p[1],12,4,12,1.6));
   [[88,66],[92,70],[97,74],[88,78],[95,82],[102,88],[110,92],[118,86],[120,94],[112,80]].forEach(p=>E('slime',p[0],p[1],8,3,8,.7));
@@ -754,7 +754,7 @@ function update(dt){
     }
     if(e.chiefAtk){
       if(e.dashT>0){e.dashT-=dt;moveEntity(e,e.dashVx,e.dashVy);}
-      else{e.spT=(e.spT||2400)-dt;if(e.spT<=0&&d<TILE*9&&d>60){chiefSpecial(e);e.spT=2600;}}
+      else{e.spT=(e.spT||2400)-dt;if(e.spT<=0&&d<TILE*9&&d>60){chiefSpecial(e);e.spT=e.type==='spiderqueen'?3000:2600;}}
     }
     if(e.type==='witch'||e.type==='sorcererking'){
       if(d<TILE*8){
@@ -818,7 +818,7 @@ function update(dt){
       if(player.hasTalisman&&Math.random()<0.5){floater(player.x+12,player.y-10,'Esquivé !','#9ecfff');burst(f.x,f.y,'#9ecfff',6);fireballs.splice(i,1);continue;}
       hurtPlayer(f.dmg);
       if(f.ice){player.frozenT=2000;toast('❄ Vous êtes gelé pendant 2 secondes !');floater(player.x+12,player.y-10,'GELÉ !','#7fd4ff');}
-      if(f.web){player.frozenT=3000;toast('🕸 La toile vous colle : paralysé pendant 3 secondes !');floater(player.x+12,player.y-10,'TOILÉ !','#e8e8e8');}
+      if(f.web){player.frozenT=2000;toast('🕸 La toile vous colle : paralysé pendant 2 secondes !');floater(player.x+12,player.y-10,'TOILÉ !','#e8e8e8');}
       burst(f.x,f.y,f.ice?'#7fd4ff':'#ff7f2a',8);fireballs.splice(i,1);continue;
     }
     if(f.t<=0)fireballs.splice(i,1);
@@ -1412,7 +1412,7 @@ function drawTitle(){
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
   ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
   ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
-  ctx.fillText('Version 5.5 (carte 128×100 : grand sud et désert lointain, talisman esquive 50 %, 5 potions) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
+  ctx.fillText('Version 5.6 (Reine Araignée : tir 3 s, toile 2 s, carte 128×100, talisman 50 %, 5 potions) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 
