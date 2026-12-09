@@ -32,6 +32,7 @@ avec **5 potions de soin**. En cas de défaite, vous réessayez le niveau en cou
 | 8 | L'Assaut du Château | Abattre le **chef des Skarls** (château) |
 | 9 | Le Dragon de Glace | Terrasser le **Dragon de Glace** (château) |
 | 10 | La Bataille Finale | Vaincre le **Roi Sorcier** — 1 258 PV, 7 rayons d'étoiles, nova d'orbes et **phase de FURIE** en dessous de 40 % de vie ! |
+| 11 | La Couronne du Roi | Trouver le **passage secret** entre les arbres (grand sud) et battre les **6 chevaliers rivaux** dans la cour cachée pour **devenir Roi** ! |
 
 À partir du niveau 2, la porte du château est déjà ouverte : filez droit à votre quête !
 
@@ -67,12 +68,23 @@ d'attaquer). Esquivez-la à tout prix !
 
 ## 👻 La Lande Maudite
 
-Au sud-ouest du royaume s'étend la **Lande Maudite** : une zone enveloppée d'un
-**brouillard permanent et tourbillonnant**, parsemée d'étangs noirs. Cinq
-**fantômes de chevaliers** translucides y dérivent — approchez-vous et ils vous
+Au sud-ouest du royaume s'étend la **Lande Maudite** : une vaste zone (36 × 11 cases)
+enveloppée d'un **brouillard permanent et tourbillonnant**, parsemée d'étangs noirs.
+**Douze fantômes de chevaliers** translucides y dérivent — approchez-vous et ils vous
 poursuivent (plus vite qu'ailleurs !) et crachent des **orbes d'âme glaciale**.
 Sortez du brouillard ou foncez au corps à corps : ils sont tuables à l'épée,
 et le **talisman esquive 50 % de leurs orbes** !
+
+## 👑 La 11ᵉ quête : la Couronne du Roi
+
+Après la victoire sur le Roi Sorcier, une dernière épreuve attend Sire Gauvain :
+les **chevaliers du royaume** contestent sa gloire ! Un **passage secret de
+20 blocs**, dissimulé **entre les arbres** au nord des grandes terres de l'ouest,
+descend jusqu'aux confins du grand sud. Là, derrière les arbres, s'ouvre la
+**cour cachée d'un château** — une enceinte close où campent **5 chevaliers
+rivaux** en armure bleu acier et le redoutable **Champion du Roi** en or
+(qui charge, épée au clair !). Battez-les tous et le roi Aldric vous remettra
+**la couronne** : 👑 **vous deviendrez Roi du royaume !**
 
 ## 👑 Les chefs et leurs attaques spéciales
 
@@ -176,8 +188,9 @@ et épiques !
   les **grandes terres** de l'est et du sud (gnomes et villageois perdus),
   le **désert de l'est** étendu et le **désert lointain** (slimes, araignées, Reine Araignée),
   le **grand sud** boisé (ogres, loups, villageois perdu),
-  la **Lande Maudite** brumeuse (fantômes de chevaliers),
+  la **Lande Maudite** brumeuse étendue (12 fantômes de chevaliers),
+  le **passage secret** et la **cour cachée du château** (11ᵉ quête),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
 - Systèmes : dialogues, quêtes (récompenses renforcées : +5 attaque / +2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
-  éclairage progressif (torche), effets sonores (Web Audio) — version 5.7
+  éclairage progressif (torche), effets sonores (Web Audio) — version 5.9
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
