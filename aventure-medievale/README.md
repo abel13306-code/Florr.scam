@@ -56,8 +56,7 @@ avec **5 potions de soin**. En cas de défaite, vous réessayez le niveau en cou
 - 🧰 **2 coffres** : potions, **Cœur de vitalité** (+6 PV max), **Gemme de force** (+2 attaque), **Gemme précieuse** (+60 XP)
 - 🙋 Un **villageois réfugié** qui donne une **quête supplémentaire** :
   chasser des loups (→ 3 potions), terrasser des ogres (+6 PV max),
-  débarrasser sa salle des gnomes, faire fuir des bandits — **toutes** ces quêtes
-  rapportent **+5 attaque et +2 défense** en plus de l'objet !
+  débarrasser sa salle des gnomes (**+5 attaque**), faire fuir des bandits (**+2 défense**)
 - 🌀 Un **portail de retour** violet pour ressortir de la maison
 
 ## ❄️ Le Dragon de Glace et ses boules de glace
@@ -106,13 +105,15 @@ l'est et du sud. Parlez-leur avec `E` pour accepter leurs **quêtes secondaires*
 
 | Villageois | Quête | Récompense |
 |---|---|---|
-| Terres de l'est (nord) | Éliminer **5 gnomes** | 🧿 **Talisman** : +5 attaque, +2 défense permanents |
-| Sud profond | Abattre **3 ogres** | ✨ **Enchantement** : +5 attaque, +2 défense permanents |
-| Terres de l'est (sud) | Chasser **4 bandits** | 🏹 **Arbalète** : tirez des carreaux avec `C` ! (+5 attaque, +2 défense) |
+| Terres de l'est (nord) | Éliminer **5 gnomes** | 🧿 **Talisman** : objet de quête (sans bonus de combat) |
+| Sud profond | Abattre **3 ogres** | ✨ **Enchantement** : **+5 attaque** permanente |
+| Terres de l'est (sud) | Chasser **4 bandits** | 🏹 **Arbalète** : tirez des carreaux avec `C` ! (objet seul) |
 
 Ils vous **remercient** en vous offrant l'objet, qui reste acquis pour toute la
-campagne (même en changeant de niveau). **Toutes** les quêtes secondaires donnent
-**+5 attaque et +2 défense** — et les bonus se **cumulent** entre quêtes !
+campagne (même en changeant de niveau). Les quêtes **d'attaque** (enchantement,
+charme de puissance) donnent **+5 attaque** ; les quêtes de **défense** (charme
+protecteur) donnent **+2 défense** ; le **talisman** et l'**arbalète** sont des
+objets purs (aucun bonus de combat).
 
 💡 Bon à savoir : les monstres vaincus **comptent même si vous n'avez pas encore
 rencontré le villageois** — la récompense vous attend dès votre retour.
@@ -160,6 +161,6 @@ et épiques !
   les **grandes terres** de l'est et du sud (gnomes et villageois perdus),
   le **désert de l'est** (slimes, araignées, Reine Araignée),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
-- Systèmes : dialogues, quêtes (+5 attaque/+2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
-  éclairage progressif (torche), effets sonores (Web Audio) — version 5.1
+- Systèmes : dialogues, quêtes (récompenses renforcées : +5 attaque / +2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
+  éclairage progressif (torche), effets sonores (Web Audio) — version 5.3
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
