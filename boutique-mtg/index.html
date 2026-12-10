@@ -1580,8 +1580,10 @@ setInterval(() => {
 }, 30000);
 
 document.addEventListener('keydown', e => {
-  if (e.ctrlKey && e.altKey && (e.key === 'c' || e.key === 'C')) {
+  const cPressed = e.code === 'KeyC' || String(e.key || '').toLowerCase() === 'c';
+  if ((e.ctrlKey || e.metaKey) && e.altKey && cPressed) {
     e.preventDefault();
+    e.stopPropagation();
     state.infiniteBudget = !state.infiniteBudget;
     saveState();
     showToast(state.infiniteBudget ? '♾️ CHEAT ACTIVÉ : budget illimité !' : 'Cheat désactivé — budget normal.');
