@@ -370,6 +370,32 @@
   .pool-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #6b5a1e, var(--gold)); transition: width .3s; }
   .legal-ok { color: #7ddf8a; }
   .legal-no { color: #ffb347; }
+  .modal-overlay {
+    position: fixed; inset: 0; background: rgba(10,8,18,.88);
+    display: none; align-items: center; justify-content: center;
+    z-index: 200; padding: 20px;
+  }
+  .modal-overlay.show { display: flex; }
+  .modal-box {
+    background: var(--panel2); border: 1px solid var(--gold); border-radius: 16px;
+    max-width: 720px; width: 100%; max-height: 90vh; overflow-y: auto;
+    display: flex; gap: 18px; padding: 22px; position: relative;
+  }
+  .modal-img { flex: 0 0 260px; }
+  .modal-img img { width: 100%; border-radius: 10px; display: block; }
+  .modal-info { flex: 1; min-width: 0; }
+  .modal-info h3 { color: var(--gold); font-size: 1.2rem; margin-bottom: 6px; }
+  .m-cost { font-family: 'Courier New', monospace; font-weight: bold; color: var(--text); margin-bottom: 4px; }
+  .m-type { font-style: italic; color: var(--muted); margin-bottom: 8px; }
+  .m-rarity { font-size: .75rem; color: var(--muted); margin-bottom: 10px; }
+  .m-oracle { font-size: .85rem; line-height: 1.5; background: rgba(0,0,0,.35); border-radius: 8px; padding: 10px; white-space: pre-wrap; }
+  .m-pt { margin-top: 10px; font-weight: bold; color: var(--gold); text-align: right; font-size: 1.05rem; }
+  .m-flavor { margin-top: 10px; font-size: .78rem; font-style: italic; color: var(--muted); border-left: 3px solid #3a3150; padding-left: 10px; }
+  .modal-close { position: absolute; top: 10px; right: 12px; background: transparent; border: 1px solid #3a3150; color: var(--muted); width: 30px; height: 30px; border-radius: 8px; cursor: pointer; font-size: .95rem; }
+  .modal-close:hover { color: var(--text); border-color: var(--gold); }
+  .modal-loading { color: var(--muted); padding: 30px; text-align: center; width: 100%; }
+  .binder-actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+  @media (max-width: 620px) { .modal-box { flex-direction: column; align-items: center; } .modal-img { flex: none; max-width: 280px; } }
   @media (max-width: 700px) { .binder-layout, .deck-layout { flex-direction: column; } .set-nav { width: 100%; flex-direction: row; flex-wrap: wrap; } .set-chip { flex: 1 1 45%; } .cart, .deck-panel { width: 100%; position: static; } }
 </style>
 </head>
@@ -433,6 +459,10 @@
   <div class="page" id="page-binder">
     <div id="binder-content"></div>
     <button class="btn-secondary" id="reset-btn">🗑️ Réinitialiser la sauvegarde</button>
+  </div>
+
+  <div class="modal-overlay" id="modal-overlay">
+    <div class="modal-box" id="modal-box"></div>
   </div>
 
   <div class="toast" id="toast"></div>
@@ -1045,7 +1075,10 @@ function showCards(cards, p, cs) {
         </div>
       </div>
     `;
-    slot.addEventListener('click', () => slot.classList.add('revealed'));
+    slot.addEventListener('click', () => {
+      if (slot.classList.contains('revealed')) openCardDetail(c);
+      else slot.classList.add('revealed');
+    });
     grid.appendChild(slot);
     setTimeout(() => slot.classList.add('revealed'), 400 + i * 350);
   });
@@ -1101,7 +1134,7 @@ function renderBinder() {
   const locked = SETS.slice(released.length).map(s =>
     `<div class="set-chip locked"><span class="si">🔒</span><span><div class="sn">${s.code}</div><div class="sd">${s.name}</div></span></div>`
   ).join('');
-  const cards = Object.values(state.collection).filter(c => c.set === binderSet);
+  const cards = Object.entries(state.collection).filter(([, c]) => c.set === binderSet).map(([id, c]) => Object.assign({ id }, c));
   let body = '';
   if (!cards.length) {
     body = `<p class="empty-msg">Aucune carte de cette édition dans ton classeur. Ouvre des packs de ${SETS.find(s => s.code === binderSet).name} !</p>`;
@@ -1119,7 +1152,7 @@ function renderBinder() {
         <div class="cost-group"><span class="cost-badge">Coût ${cost}</span><span class="cost-line"></span></div>
         <div class="binder-grid">
           ${byCost[cost].map(c => `
-            <div class="col-card">
+            <div class="col-card" data-cid="${c.id}" style="cursor:pointer">
               ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy" onerror="imgError(this)">` : '<div class="card-placeholder">' + c.name + '</div>'}
               <span class="col-cmc">${c.cmc}</span>
               ${c.isLegendary ? '<span class="col-leg">👑</span>' : ''}
@@ -1149,6 +1182,7 @@ function renderBinder() {
         <span style="color:var(--common)">⚫ Commune (symbole noir)</span> • <span style="color:var(--uncommon)">⚪ Peu commune</span> • <span style="color:var(--rare)">🟡 Légende = rareté (or)</span> • <span style="color:var(--mythic)">🟢 Mystique = rareté (turquoise)</span> • <span style="color:#ffd700">👑 Légendaire = type de carte (vrais personnages, autres jeux, de n'importe quelle rareté) — la Légende n'est pas la Légendaire !</span></div>
       </div>
       <div class="sub">📅 Nouvelle édition dans ${daysLeft} jour${daysLeft > 1 ? 's' : ''} : <b style="color:var(--gold)">${cs.icon} ${SETS[(SETS.indexOf(cs) + 1) % SETS.length].name}</b></div>
+      <div class="binder-actions"><button class="scene-btn" id="binder-to-deck-btn" style="padding:8px 16px">🃏 Faire un deck avec cette édition</button></div>
     </div>
     <div class="binder-layout">
       <div class="set-nav">${nav}${locked ? '<div style="font-size:.65rem;color:var(--muted);padding:4px">Éditions à venir :</div>' : ''}${locked}</div>
@@ -1158,15 +1192,40 @@ function renderBinder() {
   cont.querySelectorAll('.set-chip[data-set]').forEach(ch => {
     ch.addEventListener('click', () => { binderSet = ch.dataset.set; renderBinder(); });
   });
+  cont.querySelectorAll('.col-card[data-cid]').forEach(el => {
+    el.addEventListener('click', () => {
+      const c = state.collection[el.dataset.cid];
+      if (c) openCardDetail(Object.assign({ id: el.dataset.cid }, c));
+    });
+  });
+  document.getElementById('binder-to-deck-btn').addEventListener('click', () => switchTab('decks'));
 }
 
 const BASICS = [
-  { id: 'basic:W', name: 'Plaine', colors: ['W'], icon: '⚪' },
-  { id: 'basic:U', name: 'Île', colors: ['U'], icon: '🔵' },
-  { id: 'basic:B', name: 'Marais', colors: ['B'], icon: '🟣' },
-  { id: 'basic:R', name: 'Montagne', colors: ['R'], icon: '🔴' },
-  { id: 'basic:G', name: 'Forêt', colors: ['G'], icon: '🟢' }
+  { id: 'basic:W', name: 'Plaine', en: 'Plains', colors: ['W'], icon: '⚪' },
+  { id: 'basic:U', name: 'Île', en: 'Island', colors: ['U'], icon: '🔵' },
+  { id: 'basic:B', name: 'Marais', en: 'Swamp', colors: ['B'], icon: '🟣' },
+  { id: 'basic:R', name: 'Montagne', en: 'Mountain', colors: ['R'], icon: '🔴' },
+  { id: 'basic:G', name: 'Forêt', en: 'Forest', colors: ['G'], icon: '🟢' }
 ];
+let basicImgs = {};
+let basicsLoaded = false;
+
+async function loadBasicImages() {
+  if (basicsLoaded) return;
+  basicsLoaded = true;
+  for (const b of BASICS) {
+    try {
+      const res = await fetch(NAMED_API + 'exact=' + b.en);
+      if (res.ok) {
+        const c = await res.json();
+        if (c.image_uris) basicImgs[b.id] = c.image_uris.normal;
+      }
+    } catch (e) {}
+    await sleep(100);
+  }
+  if (document.getElementById('page-decks').classList.contains('active')) renderDecks();
+}
 const DECK_MIN = 60, COPIES_MAX = 4;
 
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
@@ -1178,6 +1237,45 @@ function imgError(img) {
   ph.textContent = img.alt || 'Carte';
   img.replaceWith(ph);
 }
+
+const NAMED_API = 'https://api.scryfall.com/cards/named?';
+
+async function openCardDetail(card) {
+  const overlay = document.getElementById('modal-overlay');
+  const box = document.getElementById('modal-box');
+  overlay.classList.add('show');
+  box.innerHTML = '<div class="modal-loading">Zoom sur la carte…</div>';
+  let d = null;
+  const params = new URLSearchParams();
+  params.set('exact', card.en || card.name);
+  if (card.set && !card.isBasic) params.set('set', String(card.set).toLowerCase());
+  try {
+    const res = await fetch(NAMED_API + params.toString());
+    if (res.ok) d = await res.json();
+  } catch (e) {}
+  const faces = d && d.card_faces ? d.card_faces : null;
+  const img = d ? (d.image_uris ? d.image_uris.large : (faces && faces[0] && faces[0].image_uris ? faces[0].image_uris.large : card.image)) : card.image;
+  const mana = d ? (d.mana_cost || (faces ? faces.map(f => f.mana_cost).filter(Boolean).join(' // ') : '')) : (card.manaCost || '');
+  const typeLine = d ? (d.type_line || (faces ? faces.map(f => f.type_line).filter(Boolean).join(' // ') : '')) : '';
+  const oracle = d ? (d.oracle_text || (faces ? faces.map(f => f.oracle_text).filter(Boolean).join('\n//\n') : '') || 'Pas de texte d\'aptitude.') : 'Capacités indisponibles (hors-ligne).';
+  const pt = d ? (d.power ? d.power + '/' + d.toughness : (faces && faces[0].power ? faces.map(f => (f.power || '?') + '/' + (f.toughness || '?')).join(' // ') : '')) : '';
+  box.innerHTML = `
+    <button class="modal-close" id="modal-close-btn">✕</button>
+    <div class="modal-img">${img ? `<img src="${img}" alt="${escapeHtml(card.name)}" onerror="imgError(this)">` : '<div class="card-placeholder">' + escapeHtml(card.name) + '</div>'}</div>
+    <div class="modal-info">
+      <h3>${escapeHtml(card.name)}</h3>
+      <div class="m-cost">${escapeHtml(mana || '—')}</div>
+      <div class="m-type">${escapeHtml(typeLine || (card.isBasic ? 'Terrain de base' : (card.isLegendary ? 'Carte légendaire' : '')))}</div>
+      <div class="m-rarity">${card.isBasic ? 'Terrain de base (illimité)' : `Rareté : ${rarityFr(card.rarity) || '?'}${card.isLegendary ? ' • 👑 Légendaire' : ''}`} • ${card.setIcon ? card.setIcon + ' ' : ''}${escapeHtml(card.setName || card.set || '')}</div>
+      <div class="m-oracle">${escapeHtml(oracle)}</div>
+      ${pt ? `<div class="m-pt">${escapeHtml(pt)}</div>` : ''}
+      ${d && d.flavor_text ? `<div class="m-flavor">${escapeHtml(d.flavor_text)}</div>` : ''}
+    </div>
+  `;
+  document.getElementById('modal-close-btn').addEventListener('click', closeCardDetail);
+}
+
+function closeCardDetail() { document.getElementById('modal-overlay').classList.remove('show'); }
 
 function ensureDecks() {
   if (!state.decks || typeof state.decks !== 'object') state.decks = {};
@@ -1227,7 +1325,8 @@ function renderDecks() {
     return;
   }
   const deck = state.decks[state.activeDeck];
-  const owned = Object.values(state.collection);
+  loadBasicImages();
+  const owned = Object.entries(state.collection).map(([id, c]) => Object.assign({ id }, c));
   let browse = '';
   if (!owned.length) {
     browse = '<p class="empty-msg">Ouvre d\'abord des packs : les cartes de ton classeur serviront à remplir le deck. Les terrains de base sont toujours disponibles !</p>';
@@ -1248,7 +1347,7 @@ function renderDecks() {
                 const inDeck = deckCopies(deck, c.id);
                 const maxed = inDeck >= Math.min(COPIES_MAX, c.count);
                 return `
-                <div class="col-card">
+                <div class="col-card" data-cid="${c.id}" style="cursor:pointer">
                   ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy" onerror="imgError(this)">` : '<div class="card-placeholder">' + c.name + '</div>'}
                   <span class="col-cmc">${c.cmc}</span>
                   ${c.isLegendary ? '<span class="col-leg">👑</span>' : ''}
@@ -1272,14 +1371,16 @@ function renderDecks() {
       <div class="binder-grid">
         ${BASICS.map(b => {
           const inDeck = deckCopies(deck, b.id);
+          const img = basicImgs[b.id];
           return `
-          <div class="col-card">
-            <div class="card-placeholder" style="padding:34px 10px;font-size:1.6rem">${b.icon}<br><span style="font-size:.72rem">${b.name}</span></div>
-            <div class="col-name">Terrain de base</div>
+          <div class="col-card" data-bid="${b.id}" style="cursor:pointer">
+            ${img ? `<img src="${img}" alt="${b.name}" loading="lazy" onerror="imgError(this)">` : `<div class="card-placeholder" style="padding:34px 10px;font-size:1.6rem">${b.icon}<br><span style="font-size:.72rem">${b.name}</span></div>`}
+            <div class="col-name">${b.name} — terrain de base</div>
             <div class="deck-controls">
               <button data-dec="${b.id}" ${inDeck ? '' : 'disabled'}>−</button>
               <span class="dc">${inDeck} dans le deck</span>
               <button data-inc="${b.id}">+</button>
+              <button data-inc5="${b.id}" title="Ajouter 5">+5</button>
             </div>
           </div>`;
         }).join('')}
@@ -1352,6 +1453,23 @@ function renderDecks() {
     if (d.cards[cid] <= 0) delete d.cards[cid];
     saveState();
     renderDecks();
+  }));
+  cont.querySelectorAll('[data-inc5]').forEach(b => b.addEventListener('click', () => {
+    const cid = b.dataset.inc5;
+    const d = state.decks[state.activeDeck];
+    d.cards[cid] = (d.cards[cid] || 0) + 5;
+    saveState();
+    renderDecks();
+  }));
+  cont.querySelectorAll('.col-card[data-cid]').forEach(el => el.addEventListener('click', e => {
+    if (e.target.closest('.deck-controls')) return;
+    const c = state.collection[el.dataset.cid];
+    if (c) openCardDetail(Object.assign({ id: el.dataset.cid }, c));
+  }));
+  cont.querySelectorAll('.col-card[data-bid]').forEach(el => el.addEventListener('click', e => {
+    if (e.target.closest('.deck-controls')) return;
+    const b = BASICS.find(x => x.id === el.dataset.bid);
+    if (b) openCardDetail({ name: b.name, en: b.en, isBasic: true });
   }));
   document.getElementById('rename-deck-btn').addEventListener('click', () => {
     const n = prompt('Nouveau nom du deck ?', deck.name);
