@@ -487,14 +487,15 @@ const UB_SETS = [
   { code: 'AVP', name: 'Avatar, le dernier maître de l\'air', icon: '🌬️' }
 ];
 const LEGENDARY_CHANCE = 0.4;
+const LEGENDARY_COMMON_CHANCE = 0.1;
 
 function buildSpecs(groups, setOverride) {
   const cs = setOverride || currentSet();
   const specs = [];
   groups.forEach(g => {
     for (let i = 0; i < g.n; i++) {
-      const legendary = g.legendary && (g.forceLegendary || Math.random() < LEGENDARY_CHANCE);
-      specs.push({ rarity: g.rarity, set: cs, legendary });
+      const chance = g.forceLegendary ? 1 : ((g.rarity === 'rare' || g.rarity === 'mythic') ? LEGENDARY_CHANCE : LEGENDARY_COMMON_CHANCE);
+      specs.push({ rarity: g.rarity, set: cs, legendary: Math.random() < chance });
     }
   });
   shuffle(specs);
@@ -1141,7 +1142,7 @@ function renderBinder() {
       <div>
         <h3>📖 Classeur — ${setName.icon} ${setName.name}</h3>
         <div class="sub">${cards.length} carte${cards.length > 1 ? 's' : ''} unique${cards.length > 1 ? 's' : ''} dans cette édition<br>
-        <span style="color:var(--common)">⚫ Commune (symbole noir)</span> • <span style="color:var(--uncommon)">⚪ Peu commune</span> • <span style="color:var(--rare)">🟡 Légende = rareté (or)</span> • <span style="color:var(--mythic)">🟢 Mystique = rareté (turquoise)</span> • <span style="color:#ffd700">👑 Légendaire = type de carte (vrais personnages, autres jeux) — la Légende n'est pas la Légendaire !</span></div>
+        <span style="color:var(--common)">⚫ Commune (symbole noir)</span> • <span style="color:var(--uncommon)">⚪ Peu commune</span> • <span style="color:var(--rare)">🟡 Légende = rareté (or)</span> • <span style="color:var(--mythic)">🟢 Mystique = rareté (turquoise)</span> • <span style="color:#ffd700">👑 Légendaire = type de carte (vrais personnages, autres jeux, de n'importe quelle rareté) — la Légende n'est pas la Légendaire !</span></div>
       </div>
       <div class="sub">📅 Nouvelle édition dans ${daysLeft} jour${daysLeft > 1 ? 's' : ''} : <b style="color:var(--gold)">${cs.icon} ${SETS[(SETS.indexOf(cs) + 1) % SETS.length].name}</b></div>
     </div>
