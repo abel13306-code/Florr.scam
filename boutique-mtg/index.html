@@ -265,6 +265,11 @@
     background: rgba(0,0,0,.85); font-size: .8rem;
     padding: 2px 6px; border-radius: 8px;
   }
+  .col-set {
+    position: absolute; top: 32px; right: 6px;
+    background: rgba(0,0,0,.85); color: #c9b8f0; font-size: .58rem;
+    padding: 2px 6px; border-radius: 6px;
+  }
   .rarity-badge {
     position: absolute; top: 6px; left: 6px;
     font-size: .6rem; font-weight: bold; text-transform: uppercase;
@@ -695,6 +700,7 @@ let state = loadState();
 let cart = {};
 let buyQueue = [];
 let binderSet = null;
+let deckFilter = 'all';
 
 const JOURNEY_STEPS = [
   {
@@ -1372,7 +1378,25 @@ function renderDecks() {
   }
   const deck = state.decks[state.activeDeck];
   loadBasicImages();
-  const owned = Object.entries(state.collection).map(([id, c]) => Object.assign({ id }, c));
+  const ownedAll = Object.entries(state.collection).map(([id, c]) => Object.assign({ id }, c));
+  const owned = deckFilter === 'all' ? ownedAll : ownedAll.filter(c => c.set === deckFilter);
+  const setOrder = code => {
+    const i = SETS.findIndex(s => s.code === code);
+    if (i >= 0) return i;
+    const j = UB_SETS.findIndex(s => s.code === code);
+    return j >= 0 ? 100 + j : 200;
+  };
+  const presentSets = [...new Set(ownedAll.map(c => c.set))].sort((a, b) => setOrder(a) - setOrder(b));
+  const filterChips = `
+    <div class="deck-chips">
+      <div class="set-chip ${deckFilter === 'all' ? 'active' : ''}" data-dset="all"><span class="si">🌈</span><span><div class="sn">Toutes les éditions</div><div class="sd">Mélange complet — ${ownedAll.length} carte${ownedAll.length > 1 ? 's' : ''}</div></span></div>
+      ${presentSets.map(code => {
+        const meta = SETS.find(s => s.code === code) || UB_SETS.find(s => s.code === code) || { icon: '🃏', name: code };
+        const n = ownedAll.filter(c => c.set === code).length;
+        return `<div class="set-chip ${deckFilter === code ? 'active' : ''}" data-dset="${code}"><span class="si">${meta.icon}</span><span><div class="sn">${meta.code}</div><div class="sd">${meta.name}</div></span><span class="cnt">${n}</span></div>`;
+      }).join('')}
+    </div>
+  `;
   let browse = '';
   if (!owned.length) {
     browse = '<p class="empty-msg">Ouvre d\'abord des packs : les cartes de ton classeur serviront à remplir le deck. Les terrains de base sont toujours disponibles !</p>';
@@ -1398,6 +1422,7 @@ function renderDecks() {
                   <span class="col-cmc">${c.cmc}</span>
                   ${c.isLegendary ? '<span class="col-leg">👑</span>' : ''}
                   <span class="col-count">×${c.count}</span>
+                  <span class="col-set">${c.setIcon || ''} ${c.set}</span>
                   <div class="col-name">${c.name}</div>
                   <div class="deck-controls">
                     <button data-dec="${c.id}" ${inDeck ? '' : 'disabled'}>−</button>
@@ -1464,10 +1489,14 @@ function renderDecks() {
       </div>
       <p class="sell-note">Règles : 60 cartes minimum, max 4 exemplaires par carte (terrains de base illimités).</p>
     </div>`;
-  cont.innerHTML = html + `<div class="deck-layout"><div class="deck-main">${browse}${basicsHtml}</div>${panel}</div>`;
+  cont.innerHTML = html + filterChips + `<div class="deck-layout"><div class="deck-main">${browse}${basicsHtml}</div>${panel}</div>`;
   cont.querySelectorAll('[data-deck]').forEach(ch => ch.addEventListener('click', () => {
     state.activeDeck = ch.dataset.deck;
     saveState();
+    renderDecks();
+  }));
+  cont.querySelectorAll('[data-dset]').forEach(ch => ch.addEventListener('click', () => {
+    deckFilter = ch.dataset.dset;
     renderDecks();
   }));
   document.getElementById('new-deck-btn').addEventListener('click', () => {
