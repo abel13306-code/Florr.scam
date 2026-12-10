@@ -694,7 +694,7 @@ const JOURNEY_STEPS = [
   {
     id: 'home', icon: '🏠',
     title: 'Chez toi',
-    text: s => `Un nouveau jour se lève ! Budget de chasse : ${fmt(s.budget)}. Et ce mois-ci, c'est l'édition « ${currentSet().name} » qui trône à la boutique !`,
+    text: s => `Un nouveau jour se lève ! Budget de chasse : ${budgetLabel(s)}. Et ce mois-ci, c'est l'édition « ${currentSet().name} » qui trône à la boutique !`,
     buttons: () => [{ label: '🚪 Sortir de chez soi', action: 'goto:street' }]
   },
   {
@@ -745,7 +745,7 @@ const JOURNEY_STEPS = [
   {
     id: 'hello', icon: '👋',
     title: 'Bonjour !',
-    text: s => `« Bonjour et bienvenue à la Tour du Planeswalker ! » répond Maya. « Aujourd'hui tu as ${fmt(s.budget)}. L'édition ${currentSet().name} vient d'arriver${prereleaseOpen() ? ' et les Boîtes Prerelease partent vite !' : '. Choisis bien…' } »`,
+    text: s => `« Bonjour et bienvenue à la Tour du Planeswalker ! » répond Maya. « Aujourd'hui tu as ${budgetLabel(s)}. L'édition ${currentSet().name} vient d'arriver${prereleaseOpen() ? ' et les Boîtes Prerelease partent vite !' : '. Choisis bien…' } »`,
     buttons: () => [{ label: '🏪 Voir les packs en vente', action: 'goto:shop' }]
   }
 ];
@@ -788,6 +788,7 @@ function nextReleaseDate() {
 }
 
 function fmt(n) { return n.toFixed(2).replace('.', ',') + ' €'; }
+function budgetLabel(s) { return s.infiniteBudget ? '♾️ (illimité !)' : fmt(s.budget); }
 function showToast(msg) {
   const t = document.getElementById('toast');
   t.textContent = msg;
@@ -799,7 +800,7 @@ function cartCount() { return Object.values(cart).reduce((s, n) => s + n, 0); }
 function cartTotal() { return PACK_TYPES.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0); }
 
 function renderTopbar() {
-  document.getElementById('budget-value').textContent = fmt(state.budget);
+  document.getElementById('budget-value').textContent = state.infiniteBudget ? '♾️' : fmt(state.budget);
   const cs = currentSet();
   document.getElementById('edition-value').textContent = `${cs.icon} ${cs.code}`;
   document.getElementById('packs-value').textContent = state.packsOpened;
@@ -852,7 +853,9 @@ function journeyAction(action) {
   let [cmd, arg] = action.split(':');
   if (cmd === 'goto') {
     if (arg === 'tram') {
-      if (state.budget < TRAM_TICKET) {
+      if (state.infiniteBudget) {
+        state.history.push('🎫 Ticket de tram offert par le cheat (∞)');
+      } else if (state.budget < TRAM_TICKET) {
         showToast('Pas assez pour le ticket ! Tu vas devoir marcher…');
         arg = 'walk';
       } else {
@@ -918,7 +921,7 @@ function renderShop() {
     const el = document.createElement('div');
     el.className = 'pack-card' + (p.limited ? ' limited' : '');
     const qty = cart[p.id] || 0;
-    const afford = state.budget >= p.price;
+    const afford = state.infiniteBudget || state.budget >= p.price;
     el.innerHTML = `
       <div class="pack-art">${p.icon}</div>
       <div class="pack-name">${p.name}</div>
@@ -939,8 +942,9 @@ function renderCart() {
   const panel = document.getElementById('cart-panel');
   if (!panel) return;
   const total = cartTotal();
-  const remaining = Math.round((state.budget - total) * 100) / 100;
   const count = cartCount();
+  const inf = state.infiniteBudget;
+  const remaining = inf ? Infinity : Math.round((state.budget - total) * 100) / 100;
   let lines = '';
   PACK_TYPES.forEach(p => {
     if (cart[p.id]) lines += `<div class="cart-line"><span>${p.icon} ${p.name} <span class="q">×${cart[p.id]}</span></span><span>${fmt(cart[p.id] * p.price)}</span></div>`;
@@ -949,9 +953,9 @@ function renderCart() {
     <h3>🧺 Ton panier</h3>
     ${count ? lines : '<div class="cart-empty">Panier vide — choisis tes packs !</div>'}
     <div class="cart-total"><span>Total (${count} article${count > 1 ? 's' : ''})</span><span class="money">${fmt(total)}</span></div>
-    <div class="cart-remaining ${remaining < 0 ? 'negative' : ''}">Reste après achat : ${fmt(Math.max(remaining, 0))}${remaining < 0 ? ' — dépasse ton budget !' : ''}</div>
+    <div class="cart-remaining ${!inf && remaining < 0 ? 'negative' : ''}">Reste après achat : ${inf ? '♾️' : fmt(Math.max(remaining, 0))}${!inf && remaining < 0 ? ' — dépasse ton budget !' : ''}</div>
     <div class="cart-actions">
-      <button class="cart-btn" id="buy-btn" ${count && remaining >= 0 ? '' : 'disabled'}>💳 Acheter et ouvrir</button>
+      <button class="cart-btn" id="buy-btn" ${count && (inf || remaining >= 0) ? '' : 'disabled'}>💳 Acheter et ouvrir</button>
       <button class="cart-btn clear" id="clear-btn" ${count ? '' : 'disabled'}>Vider le panier</button>
     </div>
   `;
@@ -961,11 +965,12 @@ function renderCart() {
 
 function buyCart() {
   const total = cartTotal();
-  if (!cartCount() || total > state.budget) return;
-  state.budget = Math.round((state.budget - total) * 100) / 100;
+  if (!cartCount()) return;
+  if (!state.infiniteBudget && total > state.budget) return;
+  if (!state.infiniteBudget) state.budget = Math.round((state.budget - total) * 100) / 100;
   state.packsOpened += cartCount();
   const summary = PACK_TYPES.filter(p => cart[p.id]).map(p => `${cart[p.id]}× ${p.name}`).join(', ');
-  state.history.push(`🛒 Acheté : ${summary} (−${fmt(total)})`);
+  state.history.push(`🛒 Acheté : ${summary} (−${fmt(total)}${state.infiniteBudget ? ' — cheat ∞' : ''})`);
   buyQueue = [];
   PACK_TYPES.forEach(p => { for (let i = 0; i < (cart[p.id] || 0); i++) buyQueue.push(p); });
   shuffle(buyQueue);
@@ -1544,11 +1549,49 @@ setInterval(() => {
   }
 }, 30000);
 
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.altKey && (e.key === 'c' || e.key === 'C')) {
+    e.preventDefault();
+    state.infiniteBudget = !state.infiniteBudget;
+    saveState();
+    showToast(state.infiniteBudget ? '♾️ CHEAT ACTIVÉ : budget illimité !' : 'Cheat désactivé — budget normal.');
+    renderTopbar();
+    renderShop();
+  }
+});
+
+async function repairCollectionImages() {
+  const broken = Object.entries(state.collection).filter(([, c]) => !c.image && !c.repairTried && c.set);
+  for (const [id, c] of broken) {
+    c.repairTried = true;
+    try {
+      const params = new URLSearchParams();
+      params.set('exact', c.name);
+      params.set('set', String(c.set).toLowerCase());
+      let res = await fetch(NAMED_API + params.toString());
+      if (!res.ok) res = await fetch(NAMED_API + 'exact=' + encodeURIComponent(c.name));
+      if (res.ok) {
+        const d = await res.json();
+        const img = d.image_uris ? d.image_uris.normal : (d.card_faces && d.card_faces[0] && d.card_faces[0].image_uris ? d.card_faces[0].image_uris.normal : null);
+        if (img) {
+          c.image = img;
+          saveState();
+          if (document.getElementById('page-binder').classList.contains('active')) renderBinder();
+          if (document.getElementById('page-decks').classList.contains('active')) renderDecks();
+        }
+      }
+    } catch (e) {}
+    await sleep(200);
+  }
+  saveState();
+}
+
 renderTopbar();
 renderJourney();
 renderShop();
 updateCountdown();
 ensurePool();
+repairCollectionImages();
 </script>
 </body>
 </html>
