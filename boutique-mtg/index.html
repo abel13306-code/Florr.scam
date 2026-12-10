@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Boutique MTG — Chasse aux Packs</title>
+<style>
+  :root {
+    --bg: #12101a;
+    --panel: #1d1929;
+    --panel2: #262036;
+    --gold: #d4af37;
+    --text: #ece7f2;
+    --muted: #9a91ad;
+    --common: #9aa0a6;
+    --uncommon: #6fc3df;
+    --rare: #d4af37;
+    --mythic: #ff7a3c;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: radial-gradient(ellipse at top, #1e1830 0%, var(--bg) 60%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 20px;
+  }
+  h1 {
+    font-size: 1.6rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-shadow: 0 0 18px rgba(212,175,55,.35);
+    margin-bottom: 4px;
+    text-align: center;
+  }
+  .subtitle { color: var(--muted); font-size: .85rem; margin-bottom: 18px; text-align: center; }
+  .topbar {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: var(--panel);
+    border: 1px solid #3a3150;
+    border-radius: 12px;
+    padding: 10px 18px;
+    text-align: center;
+    min-width: 130px;
+  }
+  .stat .label { font-size: .7rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .stat .value { font-size: 1.3rem; font-weight: bold; color: var(--gold); }
+  .stat .value.money { color: #7ddf8a; }
+  .tabs { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; justify-content: center; }
+  .tab-btn {
+    background: var(--panel);
+    color: var(--muted);
+    border: 1px solid #3a3150;
+    border-radius: 10px 10px 0 0;
+    padding: 10px 22px;
+    cursor: pointer;
+    font-size: .95rem;
+    font-weight: 600;
+  }
+  .tab-btn.active { color: var(--gold); border-bottom: 2px solid var(--gold); background: var(--panel2); }
+  .page { display: none; width: 100%; max-width: 900px; }
+  .page.active { display: block; }
+
+  .journey-scene {
+    background: linear-gradient(160deg, var(--panel2), var(--panel));
+    border: 1px solid #3a3150;
+    border-radius: 16px;
+    padding: 34px 26px;
+    text-align: center;
+    min-height: 340px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 16px;
+  }
+  .scene-icon { font-size: 4.5rem; animation: float 2.4s ease-in-out infinite; }
+  @keyframes float { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+  .scene-title { font-size: 1.25rem; font-weight: bold; color: var(--gold); }
+  .scene-text { color: var(--muted); max-width: 520px; line-height: 1.55; font-size: .95rem; }
+  .scene-choices { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .scene-btn {
+    background: linear-gradient(180deg, #6b5a1e, #4a3d12);
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-weight: bold;
+    padding: 12px 26px;
+    border-radius: 10px;
+    cursor: pointer;
+    font-size: .95rem;
+    transition: transform .12s;
+  }
+  .scene-btn:hover { transform: translateY(-2px); background: var(--gold); color: #1a1405; }
+  .scene-btn.ghost {
+    background: transparent;
+    border-color: #3a3150;
+    color: var(--muted);
+  }
+  .scene-btn.ghost:hover { background: var(--panel2); color: var(--text); }
+  .scene-btn:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+  .journey-progress { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; justify-content: center; }
+  .jdot { width: 10px; height: 10px; border-radius: 50%; background: #3a3150; }
+  .jdot.done { background: var(--gold); }
+  .scene-log {
+    margin-top: 10px; font-size: .78rem; color: var(--muted);
+    max-height: 90px; overflow-y: auto; width: 100%; max-width: 520px;
+    text-align: left; line-height: 1.6;
+  }
+  .scene-log div { padding: 2px 0; border-bottom: 1px dashed #2c2540; }
+
+  .shop-closed {
+    background: linear-gradient(160deg, var(--panel2), var(--panel));
+    border: 1px solid #3a3150;
+    border-radius: 16px;
+    padding: 40px 20px;
+    text-align: center;
+  }
+  .shop-closed .big { font-size: 3.5rem; margin-bottom: 12px; }
+  .shop-closed p { color: var(--muted); margin-bottom: 18px; }
+
+  .shop-layout { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+  .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 16px; flex: 1; min-width: 300px; }
+  .pack-card {
+    background: linear-gradient(160deg, var(--panel2), var(--panel));
+    border: 1px solid #3a3150;
+    border-radius: 14px;
+    padding: 20px;
+    text-align: center;
+    transition: transform .15s, box-shadow .15s;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .pack-card:hover { transform: translateY(-4px); box-shadow: 0 8px 24px rgba(0,0,0,.5); }
+  .pack-art { font-size: 3rem; }
+  .pack-name { font-size: 1.1rem; font-weight: bold; color: var(--gold); }
+  .pack-desc { font-size: .82rem; color: var(--muted); flex-grow: 1; }
+  .pack-price { font-size: 1.2rem; font-weight: bold; color: #7ddf8a; }
+  .pack-qty { font-size: .75rem; color: var(--gold); min-height: 1em; }
+  .add-btn {
+    background: transparent;
+    border: 1px solid var(--gold);
+    color: var(--gold);
+    font-weight: bold;
+    padding: 10px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: .95rem;
+  }
+  .add-btn:hover:not(:disabled) { background: var(--gold); color: #1a1405; }
+  .add-btn:disabled { opacity: .4; cursor: not-allowed; border-color: #3a3150; color: var(--muted); }
+  .cart {
+    background: var(--panel);
+    border: 1px solid #3a3150;
+    border-radius: 14px;
+    padding: 18px;
+    width: 260px;
+    position: sticky;
+    top: 20px;
+  }
+  .cart h3 { color: var(--gold); font-size: 1rem; margin-bottom: 12px; }
+  .cart-line { display: flex; justify-content: space-between; font-size: .82rem; color: var(--muted); padding: 5px 0; border-bottom: 1px dashed #2c2540; }
+  .cart-line .q { color: var(--text); font-weight: bold; }
+  .cart-empty { color: var(--muted); font-size: .8rem; font-style: italic; padding: 8px 0; }
+  .cart-total { display: flex; justify-content: space-between; font-weight: bold; margin-top: 10px; font-size: .95rem; }
+  .cart-total .money { color: #7ddf8a; }
+  .cart-remaining { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+  .cart-remaining.negative { color: #ff6b6b; }
+  .cart-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .cart-btn {
+    padding: 10px; border-radius: 8px; font-weight: bold; cursor: pointer; font-size: .9rem;
+    background: linear-gradient(180deg, #6b5a1e, #4a3d12);
+    border: 1px solid var(--gold); color: var(--gold);
+  }
+  .cart-btn:hover:not(:disabled) { background: var(--gold); color: #1a1405; }
+  .cart-btn:disabled { opacity: .4; cursor: not-allowed; }
+  .cart-btn.clear { background: transparent; border-color: #3a3150; color: var(--muted); }
+  .cart-btn.clear:hover { color: #ff6b6b; border-color: #ff6b6b; background: transparent; }
+
+  .opening-area { text-align: center; padding: 30px 10px; }
+  .pack-opening { font-size: 6rem; animation: shake .5s infinite; display: inline-block; }
+  @keyframes shake {
+    0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg) translateY(-6px); }
+  }
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+    gap: 14px;
+    margin-top: 20px;
+  }
+  .card-slot { perspective: 800px; }
+  .card-inner {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 5/7;
+    transform-style: preserve-3d;
+    transition: transform .6s;
+    cursor: pointer;
+  }
+  .card-slot.revealed .card-inner { transform: rotateY(180deg); }
+  .card-face {
+    position: absolute;
+    inset: 0;
+    backface-visibility: hidden;
+    border-radius: 10px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .card-back {
+    background: linear-gradient(145deg, #3d2b5e, #1d1230);
+    border: 2px solid #5a4a8a;
+    font-size: 2.6rem;
+  }
+  .card-front {
+    transform: rotateY(180deg);
+    background: var(--panel2);
+    border: 2px solid var(--common);
+  }
+  .card-slot[data-rarity="uncommon"] .card-front { border-color: var(--uncommon); }
+  .card-slot[data-rarity="rare"] .card-front { border-color: var(--rare); box-shadow: 0 0 14px rgba(212,175,55,.4); }
+  .card-slot[data-rarity="mythic"] .card-front { border-color: var(--mythic); box-shadow: 0 0 18px rgba(255,122,60,.5); }
+  .card-front img { width: 100%; height: 100%; object-fit: cover; }
+  .card-placeholder { padding: 10px; text-align: center; font-size: .75rem; color: var(--muted); }
+  .card-name { font-size: .72rem; padding: 6px; background: rgba(0,0,0,.75); position: absolute; bottom: 0; width: 100%; text-align: center; }
+  .rarity-badge {
+    position: absolute; top: 6px; left: 6px;
+    font-size: .6rem; font-weight: bold; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.8);
+  }
+  .rarity-badge.common { color: var(--common); } .rarity-badge.uncommon { color: var(--uncommon); }
+  .rarity-badge.rare { color: var(--rare); } .rarity-badge.mythic { color: var(--mythic); }
+
+  .collection-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .col-card { background: var(--panel); border: 1px solid #3a3150; border-radius: 10px; overflow: hidden; position: relative; }
+  .col-card img { width: 100%; aspect-ratio: 5/7; object-fit: cover; display: block; }
+  .col-count {
+    position: absolute; top: 6px; right: 6px;
+    background: rgba(0,0,0,.85); color: var(--gold);
+    font-weight: bold; font-size: .8rem;
+    padding: 2px 8px; border-radius: 8px;
+  }
+  .col-name { font-size: .7rem; padding: 6px; text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .empty-msg { color: var(--muted); text-align: center; padding: 40px; }
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--panel2); border: 1px solid var(--gold); color: var(--text);
+    padding: 12px 24px; border-radius: 10px; font-weight: 600;
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+    z-index: 100; max-width: 90vw; text-align: center;
+  }
+  .toast.show { opacity: 1; }
+  .history { margin-top: 16px; }
+  .history h3 { color: var(--gold); margin-bottom: 8px; font-size: .95rem; }
+  .history ul { list-style: none; }
+  .history li { font-size: .8rem; color: var(--muted); padding: 4px 0; border-bottom: 1px dashed #3a3150; }
+  .sell-note { font-size: .75rem; color: var(--muted); margin-top: 8px; text-align: center; }
+  .btn-secondary {
+    background: transparent; border: 1px solid #3a3150; color: var(--muted);
+    padding: 8px 16px; border-radius: 8px; cursor: pointer; margin-top: 14px; font-size: .8rem;
+  }
+  .btn-secondary:hover { color: var(--text); border-color: var(--gold); }
+  .elevator-floor {
+    font-size: 3.4rem; font-weight: bold; color: var(--gold);
+    font-family: 'Courier New', monospace;
+    background: #0a0812; border: 3px solid #3a3150; border-radius: 12px;
+    padding: 6px 34px; box-shadow: 0 0 24px rgba(212,175,55,.2) inset;
+  }
+</style>
+</head>
+<body>
+  <h1>🔮 Boutique MTG — Chasse aux Packs</h1>
+  <p class="subtitle">Chaque jour, un nouveau budget. Rejoins la boutique au 17e étage et choisis tes packs !</p>
+
+  <div class="topbar">
+    <div class="stat">
+      <div class="label">Budget du jour</div>
+      <div class="value money" id="budget-value">—</div>
+    </div>
+    <div class="stat">
+      <div class="label">Packs ouverts</div>
+      <div class="value" id="packs-value">0</div>
+    </div>
+    <div class="stat">
+      <div class="label">Cartes uniques</div>
+      <div class="value" id="unique-value">0</div>
+    </div>
+    <div class="stat">
+      <div class="label">Prochain budget dans</div>
+      <div class="value" id="countdown">—</div>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab-btn" data-page="journey">🚶 Trajet</button>
+    <button class="tab-btn" data-page="shop">🏪 Boutique</button>
+    <button class="tab-btn" data-page="opening">✨ Ouverture</button>
+    <button class="tab-btn" data-page="collection">📚 Collection</button>
+  </div>
+
+  <div class="page" id="page-journey">
+    <div class="journey-scene" id="journey-scene"></div>
+  </div>
+
+  <div class="page" id="page-shop">
+    <div id="shop-content"></div>
+    <div class="history">
+      <h3>📜 Historique du jour</h3>
+      <ul id="history-list"></ul>
+    </div>
+  </div>
+
+  <div class="page" id="page-opening">
+    <div class="opening-area" id="opening-area">
+      <p class="empty-msg">Achète des packs à la boutique pour les ouvrir ici !</p>
+    </div>
+  </div>
+
+  <div class="page" id="page-collection">
+    <div id="collection-content"><p class="empty-msg">Ta collection est vide. Ouvre des packs !</p></div>
+    <button class="btn-secondary" id="reset-btn">🗑️ Réinitialiser la sauvegarde</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+const TRAM_TICKET = 2;
+
+const PACKS = [
+  {
+    id: 'standard', name: 'Pack Standard', icon: '🎴', price: 5,
+    desc: '5 cartes. 4 communes, 1 peu commune.',
+    slots: [
+      { rarity: 'common', n: 4 },
+      { rarity: 'uncommon', n: 1 }
+    ]
+  },
+  {
+    id: 'premium', name: 'Pack Premium', icon: '💎', price: 10,
+    desc: '6 cartes. 3 communes, 2 peu communes, 1 rare (10% mythique).',
+    slots: [
+      { rarity: 'common', n: 3 },
+      { rarity: 'uncommon', n: 2 },
+      { rarity: 'rare-or-mythic', n: 1 }
+    ]
+  },
+  {
+    id: 'collector', name: 'Pack Collectionneur', icon: '👑', price: 20,
+    desc: '6 cartes garanties : 3 peu communes, 2 rares, 1 mythique !',
+    slots: [
+      { rarity: 'uncommon', n: 3 },
+      { rarity: 'rare', n: 2 },
+      { rarity: 'mythic', n: 1 }
+    ]
+  },
+  {
+    id: 'mega', name: 'Boîte Méga', icon: '🎁', price: 40,
+    desc: '15 cartes ! Le rêve des chasseurs de mythiques.',
+    slots: [
+      { rarity: 'common', n: 6 },
+      { rarity: 'uncommon', n: 5 },
+      { rarity: 'rare', n: 3 },
+      { rarity: 'mythic', n: 1 }
+    ]
+  }
+];
+
+const SCRYFALL = 'https://api.scryfall.com/cards/random?q=';
+const QUERIES = {
+  'common': 'r:common -t:basic (legal:standard or legal:pioneer)',
+  'uncommon': 'r:uncommon (legal:standard or legal:pioneer)',
+  'rare': 'r:rare (legal:standard or legal:pioneer)',
+  'mythic': 'r:mythic (legal:standard or legal:pioneer)'
+};
+const FALLBACK_CARDS = {
+  common: ['Cobra d\'étain', 'Sentinelle de cristal', 'Griffon de patrolle', 'Lutin des ruelles'],
+  uncommon: ['Sceau de feu ancestral', 'Bannière de guerre', 'Éclaireuse sylvestre'],
+  rare: ['Dragon légendaire', 'Cathédrale de lumière', 'Archimage des tempêtes'],
+  mythic: ['Planeswalker suprême', 'Béhémoth du vide', 'Couronne des éons']
+};
+
+const DAILY_BUDGET_MIN = 15, DAILY_BUDGET_MAX = 30;
+const SELL_RATE = 0.4;
+
+let state = loadState();
+let cart = {};
+let buyQueue = [];
+
+const JOURNEY_STEPS = [
+  {
+    id: 'home', icon: '🏠',
+    title: 'Chez toi',
+    text: s => `Un nouveau jour se lève ! Ton budget de chasseur de packs : ${fmt(s.budget)}. La boutique « La Tour du Planeswalker » t'attend au 17e étage de la grande tour, de l'autre côté de la ville.`,
+    buttons: s => [{ label: '🚪 Sortir de chez soi', action: 'goto:street' }]
+  },
+  {
+    id: 'street', icon: '🚶',
+    title: 'Dans la rue',
+    text: () => 'Tu marches dans la rue. Le soleil brille, les gens vont et viennent. Au bout de la rue : l\'arrêt du tram n°7, qui mène directement à la tour. Tu pourrais aussi y aller à pied…',
+    buttons: () => [
+      { label: '🚋 Prendre le tram (ticket : 2 €)', action: 'goto:tram' },
+      { label: '🚶 Marcher jusqu\'à la tour (gratuit)', action: 'goto:walk' }
+    ]
+  },
+  {
+    id: 'tram', icon: '🚋',
+    title: 'Dans le tram',
+    text: () => 'Tu valides ton ticket (−2,00 €). Le tram n°7 roule doucement. Par la fenêtre, tu aperçois la grande tour qui scintille au loin, comme une immense mana en cristal.',
+    buttons: () => [{ label: '🏢 Descendre à l\'arrêt « Tour du Planeswalker »', action: 'goto:lobby' }]
+  },
+  {
+    id: 'walk', icon: '🚶‍♂️',
+    title: 'La grande traversée',
+    text: () => 'Tu marches à pied sous le soleil. Vingt minutes plus tard, tu arrives enfin devant la tour. Tes pieds te thank, ton portefeuille aussi : tu as économisé 2 € !',
+    buttons: () => [{ label: '🏢 Entrer dans le bâtiment', action: 'goto:lobby' }]
+  },
+  {
+    id: 'lobby', icon: '🏢',
+    title: 'Le hall de la tour',
+    text: () => 'Hall de marbre, garde de sécurité aimable, et au fond : un ascenseur brillant. Un panneau indique : « 17e étage — La Tour du Planeswalker, cartes & packs ».',
+    buttons: () => [{ label: '🛗 Appeler l\'ascenseur', action: 'goto:elevator' }]
+  },
+  {
+    id: 'elevator', icon: '🛗',
+    title: 'Dans l\'ascenseur',
+    text: () => 'Tu entres, les portes se ferment en sifflant. Devant toi : le panneau de boutons. Il faut monter en haut… tout en haut.',
+    buttons: () => [{ label: '🔢 Appuyer sur le bouton 17', action: 'goto:riding' }]
+  },
+  {
+    id: 'riding', icon: '⬆️',
+    title: 'Montée…',
+    text: () => 'DING… 5… 8… 12… 16… Ton cœur bat un peu plus vite à chaque étage. Tu repenses à ton budget et aux mythiques qui t\'attendent.',
+    buttons: () => [{ label: '🚪 Sortir au 17e étage', action: 'goto:floor' }]
+  },
+  {
+    id: 'floor', icon: '🌅',
+    title: '17e étage',
+    text: () => 'Les portes s\'ouvrent sur un éclair doré. Étagères infinies de cartes, l\'odeur du neuf et des boosters scellés alignés. Derrière le comptoir, Maya, la gérante, te sourit.',
+    buttons: () => [
+      { label: '👋 Dire bonjour à Maya', action: 'goto:hello' }
+    ]
+  },
+  {
+    id: 'hello', icon: '👋',
+    title: 'Bonjour !',
+    text: s => `« Bonjour et bienvenue à la Tour du Planeswalker ! » répond Maya. « Aujourd\'hui tu as ${fmt(s.budget)} à dépenser. Les packs sont là — choisis bien, certains sont plus généreux que d'autres… »`,
+    buttons: () => [{ label: '🏪 Voir les packs en vente', action: 'goto:shop' }]
+  }
+];
+
+function todayStr() { return new Date().toDateString(); }
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem('mtg-pack-game') || 'null');
+    if (s) {
+      if (s.date !== todayStr()) {
+        s.date = todayStr();
+        s.budget = randomBudget();
+        s.history = [];
+        s.journeyDone = false;
+        s.stepIndex = 0;
+      }
+      if (s.journeyDone === undefined) s.journeyDone = false;
+      if (s.stepIndex === undefined) s.stepIndex = 0;
+      return s;
+    }
+  } catch (e) {}
+  return { date: todayStr(), budget: randomBudget(), collection: {}, packsOpened: 0, history: [], journeyDone: false, stepIndex: 0 };
+}
+function randomBudget() { return Math.floor(Math.random() * (DAILY_BUDGET_MAX - DAILY_BUDGET_MIN + 1)) + DAILY_BUDGET_MIN; }
+function saveState() { localStorage.setItem('mtg-pack-game', JSON.stringify(state)); }
+
+function fmt(n) { return n.toFixed(2).replace('.', ',') + ' €'; }
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function cartCount() { return Object.values(cart).reduce((s, n) => s + n, 0); }
+function cartTotal() { return PACKS.reduce((s, p) => s + (cart[p.id] || 0) * p.price, 0); }
+
+function renderTopbar() {
+  document.getElementById('budget-value').textContent = fmt(state.budget);
+  document.getElementById('packs-value').textContent = state.packsOpened;
+  document.getElementById('unique-value').textContent = Object.keys(state.collection).length;
+}
+
+function renderJourney() {
+  const scene = document.getElementById('journey-scene');
+  if (state.journeyDone) {
+    scene.innerHTML = `
+      <div class="scene-icon">🏪</div>
+      <div class="scene-title">Tu es arrivé à la boutique !</div>
+      <p class="scene-text">Maya s'occupe de toi. Le trajet est déjà fait aujourd'hui — direction la boutique pour choisir tes packs.</p>
+      <div class="scene-choices">
+        <button class="scene-btn" id="goto-shop-btn">🏪 Aller à la boutique</button>
+        <button class="scene-btn ghost" id="replay-btn">🔁 Rejouer le trajet (pour le plaisir)</button>
+      </div>
+    `;
+    document.getElementById('goto-shop-btn').addEventListener('click', () => switchTab('shop'));
+    document.getElementById('replay-btn').addEventListener('click', () => {
+      state.stepIndex = 0;
+      renderJourney();
+    });
+    return;
+  }
+  const step = JOURNEY_STEPS[state.stepIndex];
+  if (!step) { state.journeyDone = true; saveState(); renderJourney(); return; }
+  scene.innerHTML = `
+    <div class="scene-icon">${step.icon}</div>
+    <div class="scene-title">${step.title}</div>
+    <p class="scene-text">${step.text(state)}</p>
+    <div class="scene-choices" id="scene-choices"></div>
+    <div class="journey-progress">${JOURNEY_STEPS.map((_, i) => `<span class="jdot ${i < state.stepIndex ? 'done' : ''}"></span>`).join('')}</div>
+    <div class="scene-log" id="scene-log"></div>
+  `;
+  const log = document.getElementById('scene-log');
+  (state.history || []).slice(-4).forEach(h => {
+    const d = document.createElement('div');
+    d.textContent = '• ' + h;
+    log.appendChild(d);
+  });
+  const choices = document.getElementById('scene-choices');
+  step.buttons(state).forEach(b => {
+    const btn = document.createElement('button');
+    btn.className = 'scene-btn';
+    btn.textContent = b.label;
+    btn.addEventListener('click', () => journeyAction(b.action));
+    choices.appendChild(btn);
+  });
+}
+
+function journeyAction(action) {
+  const [cmd, arg] = action.split(':');
+  if (cmd === 'goto') {
+    if (arg === 'tram') {
+      if (state.budget < TRAM_TICKET) {
+        showToast('Pas assez pour le ticket ! Tu vas devoir marcher…');
+        arg = 'walk';
+      } else {
+        state.budget = Math.round((state.budget - TRAM_TICKET) * 100) / 100;
+        state.history.push('🎫 Ticket de tram acheté (−2,00 €)');
+      }
+    }
+    if (arg === 'walk' && JOURNEY_STEPS[state.stepIndex].id === 'street') {
+      state.history.push('🚶 Tu as marché jusqu\'à la tour (0 €)');
+    }
+    if (arg === 'shop') {
+      state.journeyDone = true;
+      state.stepIndex = JOURNEY_STEPS.length;
+      saveState();
+      renderTopbar();
+      renderShop();
+      switchTab('shop');
+      showToast('Bienvenue à la Tour du Planeswalker !');
+      return;
+    }
+    const idx = JOURNEY_STEPS.findIndex(s => s.id === arg);
+    if (idx >= 0) {
+      state.stepIndex = idx;
+      saveState();
+      renderTopbar();
+      renderJourney();
+    }
+  }
+}
+
+function renderShop() {
+  const cont = document.getElementById('shop-content');
+  if (!state.journeyDone) {
+    cont.innerHTML = `
+      <div class="shop-closed">
+        <div class="big">🔒</div>
+        <p>La boutique est encore fermée pour toi : tu es chez toi !<br>Fais d'abord le trajet jusqu'au 17e étage.</p>
+        <button class="scene-btn" id="closed-journey-btn">🚶 Commencer le trajet</button>
+      </div>
+    `;
+    document.getElementById('closed-journey-btn').addEventListener('click', () => switchTab('journey'));
+    renderTopbar();
+    return;
+  }
+  cont.innerHTML = `
+    <div class="shop-layout">
+      <div class="shop-grid" id="shop-grid"></div>
+      <div class="cart" id="cart-panel"></div>
+    </div>
+  `;
+  const grid = document.getElementById('shop-grid');
+  PACKS.forEach(p => {
+    const el = document.createElement('div');
+    el.className = 'pack-card';
+    const qty = cart[p.id] || 0;
+    const afford = state.budget >= p.price;
+    el.innerHTML = `
+      <div class="pack-art">${p.icon}</div>
+      <div class="pack-name">${p.name}</div>
+      <div class="pack-desc">${p.desc}</div>
+      <div class="pack-price">${fmt(p.price)}</div>
+      <div class="pack-qty">${qty ? 'Dans le panier : ×' + qty : ''}</div>
+      <button class="add-btn" ${afford ? '' : 'disabled'}>${afford ? '+ Ajouter au panier' : 'Budget insuffisant'}</button>
+    `;
+    el.querySelector('.add-btn').addEventListener('click', () => { cart[p.id] = (cart[p.id] || 0) + 1; renderShop(); });
+    grid.appendChild(el);
+  });
+  renderCart();
+  renderTopbar();
+  renderHistory();
+}
+
+function renderCart() {
+  const panel = document.getElementById('cart-panel');
+  if (!panel) return;
+  const total = cartTotal();
+  const remaining = Math.round((state.budget - total) * 100) / 100;
+  const count = cartCount();
+  let lines = '';
+  PACKS.forEach(p => {
+    if (cart[p.id]) lines += `<div class="cart-line"><span>${p.icon} ${p.name} <span class="q">×${cart[p.id]}</span></span><span>${fmt(cart[p.id] * p.price)}</span></div>`;
+  });
+  panel.innerHTML = `
+    <h3>🧺 Ton panier</h3>
+    ${count ? lines : '<div class="cart-empty">Panier vide — choisis tes packs !</div>'}
+    <div class="cart-total"><span>Total (${count} pack${count > 1 ? 's' : ''})</span><span class="money">${fmt(total)}</span></div>
+    <div class="cart-remaining ${remaining < 0 ? 'negative' : ''}">Reste après achat : ${fmt(Math.max(remaining, 0))}${remaining < 0 ? ' — dépasse ton budget !' : ''}</div>
+    <div class="cart-actions">
+      <button class="cart-btn" id="buy-btn" ${count && remaining >= 0 ? '' : 'disabled'}>💳 Acheter et ouvrir</button>
+      <button class="cart-btn clear" id="clear-btn" ${count ? '' : 'disabled'}>Vider le panier</button>
+    </div>
+  `;
+  document.getElementById('buy-btn').addEventListener('click', buyCart);
+  document.getElementById('clear-btn').addEventListener('click', () => { cart = {}; renderShop(); });
+}
+
+function buyCart() {
+  const total = cartTotal();
+  if (!cartCount() || total > state.budget) return;
+  state.budget = Math.round((state.budget - total) * 100) / 100;
+  state.packsOpened += cartCount();
+  const summary = PACKS.filter(p => cart[p.id]).map(p => `${cart[p.id]}× ${p.name}`).join(', ');
+  state.history.push(`🛒 Acheté : ${summary} (−${fmt(total)})`);
+  buyQueue = [];
+  PACKS.forEach(p => { for (let i = 0; i < (cart[p.id] || 0); i++) buyQueue.push(p); });
+  shuffle(buyQueue);
+  cart = {};
+  saveState();
+  renderShop();
+  nextPackInQueue();
+}
+
+function nextPackInQueue() {
+  if (!buyQueue.length) {
+    document.getElementById('opening-area').innerHTML = '<p class="empty-msg">Tous les packs sont ouverts ! Retourne à la boutique ou regarde ta collection. 🎉</p>';
+    switchTab('shop');
+    renderShop();
+    return;
+  }
+  const p = buyQueue[0];
+  switchTab('opening');
+  const area = document.getElementById('opening-area');
+  area.innerHTML = `<div class="pack-opening">${p.icon}</div><p style="margin-top:14px;color:var(--muted)">Ouverture du ${p.name}${buyQueue.length > 1 ? ` (${buyQueue.length} pack${buyQueue.length > 1 ? 's' : ''} restant${buyQueue.length > 1 ? 's' : ''})` : ''}...</p>`;
+  const slots = [];
+  p.slots.forEach(s => {
+    for (let i = 0; i < s.n; i++) {
+      slots.push(s.rarity === 'rare-or-mythic' ? (Math.random() < 0.1 ? 'mythic' : 'rare') : s.rarity);
+    }
+  });
+  shuffle(slots);
+  Promise.all(slots.map(r => fetchCard(r))).then(cards => {
+    showCards(cards, p);
+  });
+}
+
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
+
+async function fetchCard(rarity) {
+  try {
+    const res = await fetch(SCRYFALL + encodeURIComponent(QUERIES[rarity]));
+    if (!res.ok) throw new Error('scryfall');
+    const c = await res.json();
+    return { name: c.name, image: c.image_uris ? c.image_uris.normal : (c.card_faces && c.card_faces[0].image_uris ? c.card_faces[0].image_uris.normal : null), rarity };
+  } catch (e) {
+    const pool = FALLBACK_CARDS[rarity] || FALLBACK_CARDS.common;
+    const name = pool[Math.floor(Math.random() * pool.length)];
+    return { name, image: null, rarity, fallback: true };
+  }
+}
+
+function showCards(cards, p) {
+  buyQueue.shift();
+  const area = document.getElementById('opening-area');
+  const best = cards.reduce((m, c) => {
+    const order = { common: 0, uncommon: 1, rare: 2, mythic: 3 };
+    return order[c.rarity] > order[m] ? c.rarity : m;
+  }, 'common');
+  const sorted = [...cards].sort((a, b) => {
+    const order = { common: 0, uncommon: 1, rare: 2, mythic: 3 };
+    return order[a.rarity] - order[b.rarity];
+  });
+  area.innerHTML = `
+    <p style="color:var(--gold);font-weight:bold">${p.name} ouvert${best === 'mythic' ? ' — ⚡ MYTHIQUE !' : best === 'rare' ? ' — 🌟 RARE !' : ''}</p>
+    <div class="cards-grid" id="cards-grid"></div>
+    <button class="btn-secondary" id="sell-btn">💰 Revendre le contenu pour ${fmt(cardsValue(cards))}</button>
+    <button class="btn-secondary" id="keep-btn">📚 Garder dans la collection</button>
+    <p class="sell-note">Attention : revendre efface ces cartes (elles ne comptent pas dans la collection).</p>
+  `;
+  const grid = document.getElementById('cards-grid');
+  sorted.forEach((c, i) => {
+    const slot = document.createElement('div');
+    slot.className = 'card-slot';
+    slot.dataset.rarity = c.rarity;
+    slot.innerHTML = `
+      <div class="card-inner">
+        <div class="card-face card-back">🔮</div>
+        <div class="card-face card-front">
+          ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy">` : '<div class="card-placeholder">' + c.name + '</div>'}
+          <span class="rarity-badge ${c.rarity}">${rarityFr(c.rarity)}</span>
+          <div class="card-name">${c.name}</div>
+        </div>
+      </div>
+    `;
+    slot.addEventListener('click', () => slot.classList.add('revealed'));
+    grid.appendChild(slot);
+    setTimeout(() => slot.classList.add('revealed'), 400 + i * 350);
+  });
+  document.getElementById('sell-btn').addEventListener('click', () => {
+    const v = cardsValue(cards);
+    state.budget = Math.round((state.budget + v) * 100) / 100;
+    state.history.push(`💰 Revendu ${sorted.length} cartes pour ${fmt(v)}`);
+    saveState();
+    showToast(`+${fmt(v)} ajoutés au budget du jour !`);
+    nextPackInQueue();
+  });
+  document.getElementById('keep-btn').addEventListener('click', () => {
+    cards.forEach(c => {
+      if (!state.collection[c.name]) state.collection[c.name] = { image: c.image, rarity: c.rarity, count: 0 };
+      state.collection[c.name].count++;
+    });
+    saveState();
+    showToast(`${sorted.length} cartes ajoutées à la collection !`);
+    nextPackInQueue();
+  });
+  renderTopbar();
+  renderHistory();
+}
+
+function cardsValue(cards) {
+  const val = { common: 0.1, uncommon: 0.25, rare: 1, mythic: 3 };
+  return cards.reduce((s, c) => s + val[c.rarity], 0);
+}
+function rarityFr(r) { return { common: 'commune', uncommon: 'peu commune', rare: 'rare', mythic: 'mythique' }[r]; }
+
+function renderCollection() {
+  const cont = document.getElementById('collection-content');
+  const entries = Object.entries(state.collection).sort((a, b) => b[1].count - a[1].count);
+  if (!entries.length) {
+    cont.innerHTML = '<p class="empty-msg">Ta collection est vide. Ouvre des packs !</p>';
+    return;
+  }
+  cont.innerHTML = '<div class="collection-grid" id="col-grid"></div>';
+  const grid = document.getElementById('col-grid');
+  entries.forEach(([name, c]) => {
+    const el = document.createElement('div');
+    el.className = 'col-card';
+    el.innerHTML = `
+      ${c.image ? `<img src="${c.image}" alt="${name}" loading="lazy">` : '<div class="card-placeholder">' + name + '</div>'}
+      <span class="col-count">×${c.count}</span>
+      <div class="col-name">${name}</div>
+    `;
+    grid.appendChild(el);
+  });
+}
+
+function renderHistory() {
+  const hist = document.getElementById('history-list');
+  if (!hist) return;
+  hist.innerHTML = state.history.length
+    ? state.history.slice(-8).reverse().map(h => `<li>${h}</li>`).join('')
+    : '<li>Rien pour le moment aujourd\'hui.</li>';
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.page === name));
+  document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === 'page-' + name));
+  if (name === 'journey') renderJourney();
+  if (name === 'shop') renderShop();
+  if (name === 'collection') renderCollection();
+}
+
+document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.page)));
+
+document.getElementById('reset-btn').addEventListener('click', () => {
+  if (!confirm('Effacer toute la collection et recommencer à zéro ?')) return;
+  localStorage.removeItem('mtg-pack-game');
+  state = loadState();
+  cart = {};
+  renderShop();
+  renderCollection();
+  renderJourney();
+  showToast('Sauvegarde réinitialisée.');
+});
+
+function updateCountdown() {
+  const now = new Date();
+  const midnight = new Date(now);
+  midnight.setHours(24, 0, 0, 0);
+  const diff = midnight - now;
+  const h = Math.floor(diff / 3600000), m = Math.floor((diff % 3600000) / 60000), s = Math.floor((diff % 60000) / 1000);
+  document.getElementById('countdown').textContent = `${h}h ${String(m).padStart(2, '0')}m ${String(s).padStart(2, '0')}s`;
+}
+setInterval(updateCountdown, 1000);
+
+setInterval(() => {
+  if (state.date !== todayStr()) {
+    state = loadState();
+    cart = {};
+    renderShop();
+    renderJourney();
+    showToast('🎁 Nouveau jour, nouveau budget ! Retourne à la boutique.');
+  }
+}, 30000);
+
+renderTopbar();
+renderJourney();
+renderShop();
+updateCountdown();
+</script>
+</body>
+</html>
