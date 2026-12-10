@@ -1128,11 +1128,22 @@ function rarityFr(r) { return { common: 'commune', uncommon: 'peu commune', rare
 function renderBinder() {
   const cont = document.getElementById('binder-content');
   const released = releasedSets();
-  if (!binderSet || !released.some(s => s.code === binderSet)) binderSet = currentSet().code;
+  const binderIsUB = binderSet && UB_SETS.some(s => s.code === binderSet);
+  if (!binderSet || (!released.some(s => s.code === binderSet) && !binderIsUB)) binderSet = currentSet().code;
   const cs = currentSet();
   const next = nextReleaseDate();
   const daysLeft = Math.ceil((next - new Date()) / 86400000);
   const nav = released.map(s => {
+    const n = Object.values(state.collection).filter(c => c.set === s.code).reduce((a, c) => a + c.count, 0);
+    return `
+      <div class="set-chip ${s.code === binderSet ? 'active' : ''}" data-set="${s.code}">
+        <span class="si">${s.icon}</span>
+        <span><div class="sn">${s.code}</div><div class="sd">${s.name}</div></span>
+        ${n ? `<span class="cnt">${n}</span>` : ''}
+      </div>
+    `;
+  }).join('');
+  const ubNav = UB_SETS.map(s => {
     const n = Object.values(state.collection).filter(c => c.set === s.code).reduce((a, c) => a + c.count, 0);
     return `
       <div class="set-chip ${s.code === binderSet ? 'active' : ''}" data-set="${s.code}">
@@ -1148,7 +1159,7 @@ function renderBinder() {
   const cards = Object.entries(state.collection).filter(([, c]) => c.set === binderSet).map(([id, c]) => Object.assign({ id }, c));
   let body = '';
   if (!cards.length) {
-    body = `<p class="empty-msg">Aucune carte de cette édition dans ton classeur. Ouvre des packs de ${SETS.find(s => s.code === binderSet).name} !</p>`;
+    body = `<p class="empty-msg">Aucune carte de cette édition dans ton classeur. ${binderIsUB ? 'Ouvre des Pack Autres Jeux 🌍 en boutique !' : 'Ouvre des packs de ' + (SETS.find(s => s.code === binderSet) || { name: binderSet }).name + ' !'}</p>`;
   } else {
     const groups = {};
     cards.forEach(c => {
@@ -1185,7 +1196,7 @@ function renderBinder() {
       `;
     }).join('');
   }
-  const setName = SETS.find(s => s.code === binderSet);
+  const setName = SETS.find(s => s.code === binderSet) || UB_SETS.find(s => s.code === binderSet) || { icon: '🃏', name: binderSet };
   cont.innerHTML = `
     <div class="binder-header">
       <div>
@@ -1197,7 +1208,7 @@ function renderBinder() {
       <div class="binder-actions"><button class="scene-btn" id="binder-to-deck-btn" style="padding:8px 16px">🃏 Faire un deck avec cette édition</button></div>
     </div>
     <div class="binder-layout">
-      <div class="set-nav">${nav}${locked ? '<div style="font-size:.65rem;color:var(--muted);padding:4px">Éditions à venir :</div>' : ''}${locked}</div>
+      <div class="set-nav">${nav}<div style="font-size:.65rem;color:var(--muted);padding:4px">🌍 Univers Beyond :</div>${ubNav}${locked ? '<div style="font-size:.65rem;color:var(--muted);padding:4px">Éditions à venir :</div>' : ''}${locked}</div>
       <div class="binder-main">${body}</div>
     </div>
   `;
