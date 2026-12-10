@@ -13,9 +13,9 @@
     --text: #ece7f2;
     --muted: #9a91ad;
     --common: #9aa0a6;
-    --uncommon: #6fc3df;
+    --uncommon: #b8c0cc;
     --rare: #d4af37;
-    --mythic: #ff7a3c;
+    --mythic: #2ec4b6;
     --w: #f5efdb; --u: #3b82c4; --b: #a58fea; --r: #d9584f; --g: #38a169;
     --multi: #d4af37; --colorless: #9aa0a6;
   }
@@ -253,6 +253,18 @@
   .card-placeholder { padding: 10px; text-align: center; font-size: .75rem; color: var(--muted); }
   .card-name { font-size: .68rem; padding: 5px; background: rgba(0,0,0,.75); position: absolute; bottom: 0; width: 100%; text-align: center; }
   .card-set { font-size: .6rem; color: #c9b8f0; background: rgba(0,0,0,.75); position: absolute; top: 6px; right: 6px; padding: 2px 6px; border-radius: 6px; }
+  .card-slot[data-rarity="common"] .card-set { color: #000; background: rgba(255,255,255,.92); font-weight: bold; }
+  .card-legend {
+    position: absolute; top: 30px; left: 6px;
+    font-size: .58rem; font-weight: bold; text-transform: uppercase;
+    padding: 2px 7px; border-radius: 6px; background: rgba(0,0,0,.85);
+    color: #ffd700; border: 1px solid #ffd700;
+  }
+  .col-leg {
+    position: absolute; top: 32px; left: 6px;
+    background: rgba(0,0,0,.85); font-size: .8rem;
+    padding: 2px 6px; border-radius: 8px;
+  }
   .rarity-badge {
     position: absolute; top: 6px; left: 6px;
     font-size: .6rem; font-weight: bold; text-transform: uppercase;
@@ -430,45 +442,84 @@ const SETS = [
 const LAUNCH = new Date(2026, 0, 1);
 const PRERELEASE_DAYS = 7;
 
+const UB_SETS = [
+  { code: 'LTR', name: 'Le Seigneur des Anneaux', icon: '💍' },
+  { code: 'WHO', name: 'Doctor Who', icon: '🕰️' },
+  { code: 'FIC', name: 'Fallout', icon: '☢️' },
+  { code: 'ACR', name: 'Assassin\'s Creed', icon: '🗡️' },
+  { code: 'FIN', name: 'Final Fantasy', icon: '⚔️' },
+  { code: 'SPM', name: 'Marvel\'s Spider-Man', icon: '🕷️' },
+  { code: 'AVP', name: 'Avatar, le dernier maître de l\'air', icon: '🌬️' }
+];
+const LEGENDARY_CHANCE = 0.4;
+
+function buildSpecs(groups, setOverride) {
+  const cs = setOverride || currentSet();
+  const specs = [];
+  groups.forEach(g => {
+    for (let i = 0; i < g.n; i++) {
+      const legendary = g.legendary && (g.forceLegendary || Math.random() < LEGENDARY_CHANCE);
+      specs.push({ rarity: g.rarity, set: cs, legendary });
+    }
+  });
+  shuffle(specs);
+  return { specs, set: cs };
+}
+
 const PACK_TYPES = [
   {
     id: 'normal', name: 'Pack Normal', icon: '🎴', price: 5,
-    desc: '5 cartes de l\'édition du mois. 4 communes, 1 peu commune… avec 1 chance sur 8 de rare cachée !',
-    slots: () => {
-      const s = [{ rarity: 'common', n: 4 }, { rarity: 'uncommon', n: 1 }];
-      if (Math.random() < 0.125) s[1] = { rarity: 'rare-or-mythic', n: 1 };
-      return s;
-    }
+    desc: '9 cartes de l\'édition du mois : 1/3 communes (symbole noir), 4/9 peu communes, 1 Légende (or) et 1 Mystique (turquoise).',
+    buildSpecs: () => buildSpecs([
+      { rarity: 'common', n: 3 },
+      { rarity: 'uncommon', n: 4 },
+      { rarity: 'rare', n: 1, legendary: true },
+      { rarity: 'mythic', n: 1, legendary: true }
+    ])
   },
   {
     id: 'elite', name: 'Pack Élite', icon: '💎', price: 12,
-    desc: '6 cartes : 3 communes, 2 peu communes, 1 rare (25% mythique).',
-    slots: () => [
-      { rarity: 'common', n: 3 },
-      { rarity: 'uncommon', n: 2 },
-      { rarity: 'rare-or-mythic', n: 1, mythicChance: 0.25 }
-    ]
+    desc: '12 cartes : 4 communes, 5 peu communes, 2 Légendes (or), 1 Mystique (turquoise). Plus de chances de Légendaires !',
+    buildSpecs: () => buildSpecs([
+      { rarity: 'common', n: 4 },
+      { rarity: 'uncommon', n: 5 },
+      { rarity: 'rare', n: 2, legendary: true },
+      { rarity: 'mythic', n: 1, legendary: true }
+    ])
   },
   {
     id: 'bundle', name: 'Bundle Premium', icon: '🎁', price: 30,
-    desc: '12 cartes ! 6 communes, 3 peu communes, 2 rares et 1 mythique garantie.',
-    slots: () => [
+    desc: '18 cartes ! 6 communes, 8 peu communes, 2 Légendes et 2 Mystiques garanties.',
+    buildSpecs: () => buildSpecs([
       { rarity: 'common', n: 6 },
-      { rarity: 'uncommon', n: 3 },
-      { rarity: 'rare', n: 2 },
-      { rarity: 'mythic', n: 1 }
-    ]
+      { rarity: 'uncommon', n: 8 },
+      { rarity: 'rare', n: 2, legendary: true },
+      { rarity: 'mythic', n: 2, legendary: true }
+    ])
   },
   {
     id: 'prerelease', name: 'Boîte Prerelease', icon: '🏅', price: 25,
     limited: true,
-    desc: 'Exclusivité de la semaine de sortie ! 6 cartes : 2 communes, 2 peu communes, 1 rare et 1 mythique « promo ».',
-    slots: () => [
-      { rarity: 'common', n: 2 },
-      { rarity: 'uncommon', n: 2 },
-      { rarity: 'rare', n: 1 },
-      { rarity: 'mythic', n: 1 }
-    ]
+    desc: 'Exclusivité de la semaine de sortie ! 9 cartes : 3 communes, 3 peu communes, 2 Légendes et 1 Mystique « promo ».',
+    buildSpecs: () => buildSpecs([
+      { rarity: 'common', n: 3 },
+      { rarity: 'uncommon', n: 3 },
+      { rarity: 'rare', n: 2, legendary: true },
+      { rarity: 'mythic', n: 1, legendary: true }
+    ])
+  },
+  {
+    id: 'ub', name: 'Pack Autres Jeux', icon: '🌍', price: 15,
+    ub: true,
+    desc: 'Univers Beyond : les autres jeux et séries (Seigneur des Anneaux, Fallout, Final Fantasy…). 6 cartes : 3 communes, 2 peu communes, 1 Légendaire garanti !',
+    buildSpecs: () => {
+      const ub = UB_SETS[Math.floor(Math.random() * UB_SETS.length)];
+      return buildSpecs([
+        { rarity: 'common', n: 3 },
+        { rarity: 'uncommon', n: 2 },
+        { rarity: 'rare', n: 1, legendary: true, forceLegendary: true }
+      ], ub);
+    }
   }
 ];
 
@@ -786,27 +837,34 @@ function nextPackInQueue() {
     return;
   }
   const p = buyQueue[0];
-  const cs = currentSet();
   switchTab('opening');
   const area = document.getElementById('opening-area');
-  area.innerHTML = `<div class="pack-opening">${p.icon}</div><p style="margin-top:14px;color:var(--muted)">Ouverture du ${p.name} — édition ${cs.icon} ${cs.name}${buyQueue.length > 1 ? ` (${buyQueue.length} restants)` : ''}...</p>`;
-  const slots = [];
-  p.slots().forEach(s => {
-    for (let i = 0; i < s.n; i++) {
-      if (s.rarity === 'rare-or-mythic') slots.push(Math.random() < (s.mythicChance || 0.125) ? 'mythic' : 'rare');
-      else slots.push(s.rarity);
-    }
-  });
-  shuffle(slots);
-  Promise.all(slots.map(r => fetchCard(r, cs.code))).then(cards => {
-    showCards(cards, p, cs);
+  const preview = p.ub ? null : currentSet();
+  area.innerHTML = `<div class="pack-opening">${p.icon}</div><p style="margin-top:14px;color:var(--muted)">Ouverture du ${p.name}${preview ? ` — édition ${preview.icon} ${preview.name}` : ' — autres jeux et séries !'}${buyQueue.length > 1 ? ` (${buyQueue.length} restants)` : ''}...</p>`;
+  const { specs, set } = p.buildSpecs();
+  fetchCardsSequentially(specs).then(cards => {
+    showCards(cards, p, set);
   });
 }
 
 function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } }
 
-async function fetchCard(rarity, setCode) {
-  const q = `e:${setCode} r:${rarity === 'mythic' ? 'mythic' : rarity}`;
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+async function fetchCardsSequentially(specs) {
+  const cards = [];
+  for (const spec of specs) {
+    cards.push(await fetchCard(spec));
+    await sleep(120);
+  }
+  return cards;
+}
+
+async function fetchCard(spec) {
+  const { rarity, set, legendary } = spec;
+  const setCode = set.code;
+  let q = `e:${setCode} r:${rarity}`;
+  if (legendary) q += ' t:legendary';
   try {
     const res = await fetch(SCRYFALL + encodeURIComponent(q));
     if (!res.ok) throw new Error('scryfall');
@@ -817,7 +875,7 @@ async function fetchCard(rarity, setCode) {
       id: `${setCode}:${c.name}`, name: c.name, image: img, rarity,
       cmc: c.cmc != null ? c.cmc : 0,
       manaCost: c.mana_cost || (c.card_faces ? c.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ') : ''),
-      colors, set: setCode, setName: currentSet().name, setIcon: currentSet().icon
+      colors, isLegendary: /legendary/i.test(c.type_line || ''), set: setCode, setName: set.name, setIcon: set.icon
     };
   } catch (e) {
     const pool = FALLBACK_CARDS[rarity] || FALLBACK_CARDS.common;
@@ -826,7 +884,7 @@ async function fetchCard(rarity, setCode) {
       id: `${setCode}:${name}`, name, image: null, rarity,
       cmc: Math.floor(Math.random() * 8) + 1, manaCost: '',
       colors: [['W'], ['U'], ['B'], ['R'], ['G'], ['W', 'U'], []][Math.floor(Math.random() * 7)],
-      set: setCode, setName: currentSet().name, setIcon: currentSet().icon, fallback: true
+      isLegendary: legendary, set: setCode, setName: set.name, setIcon: set.icon, fallback: true
     };
   }
 }
@@ -844,7 +902,7 @@ function showCards(cards, p, cs) {
   const best = cards.reduce((m, c) => order[c.rarity] > order[m] ? c.rarity : m, 'common');
   const sorted = [...cards].sort((a, b) => order[a.rarity] - order[b.rarity]);
   area.innerHTML = `
-    <p style="color:var(--gold);font-weight:bold">${p.icon} ${p.name} — ${cs.name} ouvert${best === 'mythic' ? ' — ⚡ MYTHIQUE !' : best === 'rare' ? ' — 🌟 RARE !' : ''}</p>
+    <p style="color:var(--gold);font-weight:bold">${p.icon} ${p.name} — ${cs.name} ouvert${best === 'mythic' ? ' — ⚡ MYSTIQUE !' : best === 'rare' ? ' — 🌟 LÉGENDE !' : ''}</p>
     <div class="cards-grid" id="cards-grid"></div>
     <button class="btn-secondary" id="sell-btn">💰 Revendre le contenu pour ${fmt(cardsValue(cards))}</button>
     <button class="btn-secondary" id="keep-btn">📚 Ranger dans le classeur</button>
@@ -861,6 +919,7 @@ function showCards(cards, p, cs) {
         <div class="card-face card-front">
           ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy">` : '<div class="card-placeholder">' + c.name + '</div>'}
           <span class="rarity-badge ${c.rarity}">${rarityFr(c.rarity)}</span>
+          ${c.isLegendary ? '<span class="card-legend">👑 Légendaire</span>' : ''}
           <span class="card-set">${c.setIcon} ${c.set}</span>
           <div class="card-name">${c.name}</div>
         </div>
@@ -883,7 +942,8 @@ function showCards(cards, p, cs) {
       if (!state.collection[c.id]) {
         state.collection[c.id] = {
           name: c.name, image: c.image, rarity: c.rarity, count: 0,
-          cmc: c.cmc, colors: c.colors, set: c.set, setName: c.setName, setIcon: c.setIcon
+          cmc: c.cmc, colors: c.colors, isLegendary: c.isLegendary,
+          set: c.set, setName: c.setName, setIcon: c.setIcon
         };
       }
       state.collection[c.id].count++;
@@ -899,7 +959,7 @@ function cardsValue(cards) {
   const val = { common: 0.1, uncommon: 0.25, rare: 1, mythic: 3 };
   return cards.reduce((s, c) => s + val[c.rarity], 0);
 }
-function rarityFr(r) { return { common: 'commune', uncommon: 'peu commune', rare: 'rare', mythic: 'mythique' }[r]; }
+function rarityFr(r) { return { common: 'commune', uncommon: 'peu commune', rare: 'légende', mythic: 'mystique' }[r]; }
 
 function renderBinder() {
   const cont = document.getElementById('binder-content');
@@ -942,6 +1002,7 @@ function renderBinder() {
             <div class="col-card">
               ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy">` : '<div class="card-placeholder">' + c.name + '</div>'}
               <span class="col-cmc">${c.cmc}</span>
+              ${c.isLegendary ? '<span class="col-leg">👑</span>' : ''}
               <span class="col-count">×${c.count}</span>
               <div class="col-name">${c.name}</div>
             </div>
@@ -964,7 +1025,8 @@ function renderBinder() {
     <div class="binder-header">
       <div>
         <h3>📖 Classeur — ${setName.icon} ${setName.name}</h3>
-        <div class="sub">${cards.length} carte${cards.length > 1 ? 's' : ''} unique${cards.length > 1 ? 's' : ''} dans cette édition</div>
+        <div class="sub">${cards.length} carte${cards.length > 1 ? 's' : ''} unique${cards.length > 1 ? 's' : ''} dans cette édition<br>
+        <span style="color:var(--common)">⚫ Commune (symbole noir)</span> • <span style="color:var(--uncommon)">⚪ Peu commune</span> • <span style="color:var(--rare)">🟡 Légende = rareté (or)</span> • <span style="color:var(--mythic)">🟢 Mystique = rareté (turquoise)</span> • <span style="color:#ffd700">👑 Légendaire = type de carte (vrais personnages, autres jeux) — la Légende n'est pas la Légendaire !</span></div>
       </div>
       <div class="sub">📅 Nouvelle édition dans ${daysLeft} jour${daysLeft > 1 ? 's' : ''} : <b style="color:var(--gold)">${cs.icon} ${SETS[(SETS.indexOf(cs) + 1) % SETS.length].name}</b></div>
     </div>
