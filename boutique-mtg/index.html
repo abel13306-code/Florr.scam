@@ -352,12 +352,30 @@
     background: #0a0812; border: 3px solid #3a3150; border-radius: 12px;
     padding: 6px 34px; box-shadow: 0 0 24px rgba(212,175,55,.2) inset;
   }
-  @media (max-width: 700px) { .binder-layout { flex-direction: column; } .set-nav { width: 100%; flex-direction: row; flex-wrap: wrap; } .set-chip { flex: 1 1 45%; } .cart { width: 100%; position: static; } }
+  .deck-layout { display: flex; gap: 16px; align-items: flex-start; }
+  .deck-main { flex: 1; min-width: 0; }
+  .deck-panel { width: 280px; flex-shrink: 0; background: var(--panel); border: 1px solid #3a3150; border-radius: 12px; padding: 16px; position: sticky; top: 20px; }
+  .deck-panel h3 { color: var(--gold); font-size: .95rem; margin-bottom: 10px; }
+  .deck-stat { display: flex; justify-content: space-between; font-size: .78rem; color: var(--muted); padding: 3px 0; gap: 8px; }
+  .deck-stat b { color: var(--text); text-align: right; }
+  .deck-controls { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px; background: rgba(0,0,0,.6); }
+  .deck-controls button { width: 26px; height: 26px; border-radius: 6px; border: 1px solid var(--gold); background: transparent; color: var(--gold); font-weight: bold; cursor: pointer; font-size: 1rem; line-height: 1; }
+  .deck-controls button:hover:not(:disabled) { background: var(--gold); color: #1a1405; }
+  .deck-controls button:disabled { opacity: .3; cursor: not-allowed; }
+  .deck-controls .dc { font-size: .72rem; color: var(--gold); min-width: 84px; text-align: center; }
+  .deck-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
+  .deck-chips .set-chip { width: auto; min-width: 170px; }
+  .pool-bar { background: var(--panel); border: 1px solid #3a3150; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; font-size: .78rem; color: var(--muted); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .pool-track { flex: 1 1 100%; height: 6px; background: #0a0812; border-radius: 4px; overflow: hidden; }
+  .pool-fill { height: 100%; border-radius: 4px; background: linear-gradient(90deg, #6b5a1e, var(--gold)); transition: width .3s; }
+  .legal-ok { color: #7ddf8a; }
+  .legal-no { color: #ffb347; }
+  @media (max-width: 700px) { .binder-layout, .deck-layout { flex-direction: column; } .set-nav { width: 100%; flex-direction: row; flex-wrap: wrap; } .set-chip { flex: 1 1 45%; } .cart, .deck-panel { width: 100%; position: static; } }
 </style>
 </head>
 <body>
   <h1>🔮 Boutique MTG — Chasse aux Packs</h1>
-  <p class="subtitle">Chaque jour un nouveau budget, chaque mois une nouvelle édition. Rejoins la boutique au 17e étage !</p>
+  <p class="subtitle">Chaque jour un budget, chaque mois une édition, 5000 cartes à collectionner et des decks à construire. Rendez-vous au 17e étage !</p>
 
   <div class="topbar">
     <div class="stat">
@@ -387,6 +405,7 @@
     <button class="tab-btn" data-page="shop">🏪 Boutique</button>
     <button class="tab-btn" data-page="opening">✨ Ouverture</button>
     <button class="tab-btn" data-page="binder">📖 Classeur</button>
+    <button class="tab-btn" data-page="decks">🃏 Decks</button>
   </div>
 
   <div class="page" id="page-journey">
@@ -405,6 +424,10 @@
     <div class="opening-area" id="opening-area">
       <p class="empty-msg">Achète des packs à la boutique pour les ouvrir ici !</p>
     </div>
+  </div>
+
+  <div class="page" id="page-decks">
+    <div id="decks-content"></div>
   </div>
 
   <div class="page" id="page-binder">
@@ -437,7 +460,19 @@ const SETS = [
   { code: 'KHM', name: 'Kaldheim', icon: '⚔️' },
   { code: 'ZNR', name: 'Zendikar Rising', icon: '🗻' },
   { code: 'THB', name: 'Theros Beyond Death', icon: '🏛️' },
-  { code: 'ELD', name: 'Throne of Eldraine', icon: '🍎' }
+  { code: 'ELD', name: 'Throne of Eldraine', icon: '🍎' },
+  { code: 'VOW', name: 'Innistrad : Noces écarlates', icon: '🩸' },
+  { code: 'MH3', name: 'Modern Horizons 3', icon: '🧬' },
+  { code: 'MH2', name: 'Modern Horizons 2', icon: '🌠' },
+  { code: 'WAR', name: 'War of the Spark', icon: '⚡' },
+  { code: 'RNA', name: 'Ravnica Allegiance', icon: '🏙️' },
+  { code: 'GRN', name: 'Guilds of Ravnica', icon: '🎭' },
+  { code: 'IKO', name: 'Ikoria : Terre des Béhémoths', icon: '🐾' },
+  { code: 'DOM', name: 'Dominaria', icon: '🏰' },
+  { code: 'M20', name: 'Core Set 2020', icon: '🔥' },
+  { code: 'M19', name: 'Core Set 2019', icon: '✨' },
+  { code: 'XLN', name: 'Ixalan', icon: '🏝️' },
+  { code: 'AKH', name: 'Amonkhet', icon: '🏜️' }
 ];
 const LAUNCH = new Date(2026, 0, 1);
 const PRERELEASE_DAYS = 7;
@@ -524,6 +559,82 @@ const PACK_TYPES = [
 ];
 
 const SCRYFALL = 'https://api.scryfall.com/cards/random?q=';
+const SCRYFALL_SEARCH = 'https://api.scryfall.com/cards/search?q=';
+const POOL_TARGET = 5000;
+const POOL_PAGE = 175;
+const POOL_QUERIES = [
+  'f:standard -t:basic',
+  'f:pioneer -f:standard -t:basic',
+  'f:historic -f:pioneer -t:basic',
+  't:legendary (r:rare or r:mythic) -t:basic'
+];
+let cardPool = (() => { try { return JSON.parse(localStorage.getItem('mtg-card-pool') || '[]'); } catch (e) { return []; } })();
+let poolMeta = (() => { try { return JSON.parse(localStorage.getItem('mtg-pool-meta')) || { q: 0, p: 1 }; } catch (e) { return { q: 0, p: 1 }; } })();
+let poolLoading = false;
+
+function savePool() {
+  try { localStorage.setItem('mtg-card-pool', JSON.stringify(cardPool)); localStorage.setItem('mtg-pool-meta', JSON.stringify(poolMeta)); } catch (e) {}
+}
+
+function poolStatusText() {
+  if (cardPool.length >= POOL_TARGET) return `📚 Catalogue complet : ${POOL_TARGET} cartes dans le jeu !`;
+  if (poolLoading) return `📥 Chargement du catalogue : ${cardPool.length}/${POOL_TARGET} cartes…`;
+  if (cardPool.length > 0) return `📥 Catalogue : ${cardPool.length}/${POOL_TARGET} cartes — reste sur cette page pour continuer`;
+  return `📥 Catalogue : chargement…`;
+}
+
+async function ensurePool() {
+  if (poolLoading || cardPool.length >= POOL_TARGET) return;
+  poolLoading = true;
+  const seen = new Set(cardPool.map(c => c.s + ':' + c.n));
+  try {
+    while (cardPool.length < POOL_TARGET && poolMeta.q < POOL_QUERIES.length) {
+      const q = POOL_QUERIES[poolMeta.q];
+      let data;
+      try {
+        const res = await fetch(SCRYFALL_SEARCH + encodeURIComponent(q) + `&page=${poolMeta.p}&order=set&unique=cards`);
+        if (!res.ok) throw new Error('scryfall');
+        data = await res.json();
+      } catch (e) {
+        await sleep(800);
+        continue;
+      }
+      (data.data || []).forEach(c => {
+        if (cardPool.length >= POOL_TARGET) return;
+        const code = (c.set || '').toUpperCase();
+        const key = code + ':' + c.name;
+        if (seen.has(key)) return;
+        seen.add(key);
+        const img = c.image_uris ? c.image_uris.normal : (c.card_faces && c.card_faces[0] && c.card_faces[0].image_uris ? c.card_faces[0].image_uris.normal : null);
+        cardPool.push({
+          n: c.name, s: code, r: c.rarity, m: c.cmc || 0,
+          c: c.colors || (c.card_faces ? Array.from(new Set(c.card_faces.flatMap(f => f.colors || []))) : []),
+          i: img, l: /legendary/i.test(c.type_line || ''),
+          mn: c.mana_cost || (c.card_faces ? c.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ') : '')
+        });
+      });
+      if (!data.has_more) { poolMeta.q++; poolMeta.p = 1; } else { poolMeta.p++; }
+      savePool();
+      if (document.getElementById('page-decks').classList.contains('active')) renderDecks();
+      if (document.getElementById('page-shop').classList.contains('active')) renderShop();
+      await sleep(150);
+    }
+    savePool();
+  } finally { poolLoading = false; }
+}
+
+function pickFromPool(setCode, rarity, legendary) {
+  let cands = cardPool.filter(c => c.s === setCode && c.r === rarity && (!legendary || c.l));
+  if (!cands.length && legendary) cands = cardPool.filter(c => c.s === setCode && c.r === rarity);
+  if (!cands.length) return null;
+  const c = cands[Math.floor(Math.random() * cands.length)];
+  const meta = SETS.find(s => s.code === setCode) || UB_SETS.find(s => s.code === setCode) || { name: setCode, icon: '🃏' };
+  return {
+    id: `${setCode}:${c.n}`, name: c.n, image: c.i, rarity,
+    cmc: c.m || 0, manaCost: c.mn || '', colors: c.c || [],
+    isLegendary: !!c.l, set: setCode, setName: meta.name, setIcon: meta.icon
+  };
+}
 const FALLBACK_CARDS = {
   common: ['Cobra d\'étain', 'Sentinelle de cristal', 'Griffon de patrolle', 'Lutin des ruelles'],
   uncommon: ['Sceau de feu ancestral', 'Bannière de guerre', 'Éclaireuse sylvestre'],
@@ -759,7 +870,7 @@ function renderShop() {
         <span class="ed-name">${cs.icon} Édition du mois : ${cs.name}</span>
         ${open ? '<span class="prerelease-tag">🏅 Semaine Prerelease</span>' : ''}
       </div>
-      <div class="ed-info">Nouvelle édition le 1er du mois prochain • ${releasedSets().length}/20 éditions sorties</div>
+      <div class="ed-info">Nouvelle édition le 1er du mois prochain • ${releasedSets().length}/${SETS.length} éditions sorties<br>${poolStatusText()}</div>
     </div>
     <div class="shop-layout">
       <div class="shop-grid" id="shop-grid"></div>
@@ -863,6 +974,10 @@ async function fetchCardsSequentially(specs) {
 async function fetchCard(spec) {
   const { rarity, set, legendary } = spec;
   const setCode = set.code;
+  if (cardPool.length > 0) {
+    const picked = pickFromPool(setCode, rarity, legendary);
+    if (picked) return picked;
+  }
   let q = `e:${setCode} r:${rarity}`;
   if (legendary) q += ' t:legendary';
   try {
@@ -1040,6 +1155,209 @@ function renderBinder() {
   });
 }
 
+const BASICS = [
+  { id: 'basic:W', name: 'Plaine', colors: ['W'], icon: '⚪' },
+  { id: 'basic:U', name: 'Île', colors: ['U'], icon: '🔵' },
+  { id: 'basic:B', name: 'Marais', colors: ['B'], icon: '🟣' },
+  { id: 'basic:R', name: 'Montagne', colors: ['R'], icon: '🔴' },
+  { id: 'basic:G', name: 'Forêt', colors: ['G'], icon: '🟢' }
+];
+const DECK_MIN = 60, COPIES_MAX = 4;
+
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+
+function ensureDecks() {
+  if (!state.decks || typeof state.decks !== 'object') state.decks = {};
+  const ids = Object.keys(state.decks);
+  if (!state.activeDeck || !state.decks[state.activeDeck]) state.activeDeck = ids[0] || null;
+}
+function deckTotal(deck) { return Object.values(deck.cards).reduce((a, b) => a + b, 0); }
+function deckCopies(deck, cardId) { return deck.cards[cardId] || 0; }
+function deckLegal(deck) {
+  if (deckTotal(deck) < DECK_MIN) return false;
+  for (const [cid, n] of Object.entries(deck.cards)) {
+    if (cid.startsWith('basic:')) continue;
+    if (n > COPIES_MAX) return false;
+    if (state.collection[cid] && n > state.collection[cid].count) return false;
+  }
+  return true;
+}
+function createDeck(name) {
+  const id = 'd' + Date.now();
+  state.decks[id] = { name: name || ('Deck ' + (Object.keys(state.decks).length + 1)), cards: {} };
+  state.activeDeck = id;
+  saveState();
+}
+
+function renderDecks() {
+  const cont = document.getElementById('decks-content');
+  ensureDecks();
+  const ids = Object.keys(state.decks);
+  let html = `
+    <div class="pool-bar">
+      <span>${poolStatusText()}</span>
+      <span>🃏 ${ids.length} deck${ids.length > 1 ? 's' : ''}</span>
+      <span class="pool-track"><span class="pool-fill" style="display:block;width:${Math.min(100, cardPool.length / POOL_TARGET * 100)}%"></span></span>
+    </div>
+    <div class="deck-chips">
+      ${ids.map(id => `<div class="set-chip ${id === state.activeDeck ? 'active' : ''}" data-deck="${id}"><span class="si">🃏</span><span><div class="sn">${escapeHtml(state.decks[id].name)}</div><div class="sd">${deckTotal(state.decks[id])} cartes</div></span></div>`).join('')}
+      <button class="scene-btn" id="new-deck-btn" style="padding:8px 16px">➕ Nouveau deck</button>
+    </div>
+  `;
+  if (!ids.length) {
+    html += '<p class="empty-msg">Aucun deck pour le moment. Crée ton premier deck : il sera rempli avec les cartes de ton classeur (et des terrains de base illimités) !</p>';
+    cont.innerHTML = html;
+    document.getElementById('new-deck-btn').addEventListener('click', () => {
+      createDeck(prompt('Nom du deck ?', 'Deck ' + (Object.keys(state.decks).length + 1)) || undefined);
+      renderDecks();
+    });
+    return;
+  }
+  const deck = state.decks[state.activeDeck];
+  const owned = Object.values(state.collection);
+  let browse = '';
+  if (!owned.length) {
+    browse = '<p class="empty-msg">Ouvre d\'abord des packs : les cartes de ton classeur serviront à remplir le deck. Les terrains de base sont toujours disponibles !</p>';
+  } else {
+    const groups = {};
+    owned.forEach(c => { const g = cardColorGroup(c); (groups[g] = groups[g] || []).push(c); });
+    browse = COLOR_ORDER.filter(g => groups[g]).map(g => {
+      const list = groups[g].sort((a, b) => a.cmc - b.cmc || a.name.localeCompare(b.name));
+      const byCost = {};
+      list.forEach(c => (byCost[c.cmc] = byCost[c.cmc] || []).push(c));
+      return `
+        <div class="color-section">
+          <div class="color-title" style="border-left-color:${COLOR_HEX[g]}"><span>${COLOR_LABELS[g]}</span></div>
+          ${Object.keys(byCost).map(k => +k).sort((a, b) => a - b).map(cost => `
+            <div class="cost-group"><span class="cost-badge">Coût ${cost}</span><span class="cost-line"></span></div>
+            <div class="binder-grid">
+              ${byCost[cost].map(c => {
+                const inDeck = deckCopies(deck, c.id);
+                const maxed = inDeck >= Math.min(COPIES_MAX, c.count);
+                return `
+                <div class="col-card">
+                  ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy">` : '<div class="card-placeholder">' + c.name + '</div>'}
+                  <span class="col-cmc">${c.cmc}</span>
+                  ${c.isLegendary ? '<span class="col-leg">👑</span>' : ''}
+                  <span class="col-count">×${c.count}</span>
+                  <div class="col-name">${c.name}</div>
+                  <div class="deck-controls">
+                    <button data-dec="${c.id}" ${inDeck ? '' : 'disabled'}>−</button>
+                    <span class="dc">${inDeck} dans le deck</span>
+                    <button data-inc="${c.id}" ${maxed ? 'disabled' : ''}>+</button>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>
+          `).join('')}
+        </div>`;
+    }).join('');
+  }
+  const basicsHtml = `
+    <div class="color-section">
+      <div class="color-title"><span>🏝️ Terrains de base (illimités)</span></div>
+      <div class="binder-grid">
+        ${BASICS.map(b => {
+          const inDeck = deckCopies(deck, b.id);
+          return `
+          <div class="col-card">
+            <div class="card-placeholder" style="padding:34px 10px;font-size:1.6rem">${b.icon}<br><span style="font-size:.72rem">${b.name}</span></div>
+            <div class="col-name">Terrain de base</div>
+            <div class="deck-controls">
+              <button data-dec="${b.id}" ${inDeck ? '' : 'disabled'}>−</button>
+              <span class="dc">${inDeck} dans le deck</span>
+              <button data-inc="${b.id}">+</button>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>`;
+  const byColor = {};
+  const curve = {};
+  Object.entries(deck.cards).forEach(([cid, n]) => {
+    let g, cmc;
+    if (cid.startsWith('basic:')) {
+      const b = BASICS.find(x => x.id === cid);
+      g = b.colors[0]; cmc = 0;
+    } else {
+      const c = state.collection[cid];
+      if (!c) return;
+      g = cardColorGroup(c); cmc = c.cmc || 0;
+    }
+    byColor[g] = (byColor[g] || 0) + n;
+    const step = Math.min(cmc, 7);
+    curve[step] = (curve[step] || 0) + n;
+  });
+  const total = deckTotal(deck);
+  const legal = deckLegal(deck);
+  const panel = `
+    <div class="deck-panel">
+      <h3>🃏 ${escapeHtml(deck.name)}</h3>
+      <div class="deck-stat"><span>Cartes</span><b>${total} / ${DECK_MIN} min.</b></div>
+      <div class="deck-stat"><span>Statut</span><b class="${legal ? 'legal-ok' : 'legal-no'}">${legal ? '✅ Prêt à jouer' : '⚠️ Incomplet'}</b></div>
+      ${Object.entries(byColor).map(([g, n]) => `<div class="deck-stat"><span>${COLOR_LABELS[g] || g}</span><b>${n}</b></div>`).join('')}
+      <div class="deck-stat"><span>Courbe de mana</span><b>${Object.keys(curve).sort((a, b) => a - b).map(k => `${k}:${curve[k]}`).join(' • ') || '—'}</b></div>
+      <div class="cart-actions">
+        <button class="cart-btn clear" id="rename-deck-btn">✏️ Renommer</button>
+        <button class="cart-btn clear" id="clear-deck-btn">🧹 Vider le deck</button>
+        <button class="cart-btn clear" id="del-deck-btn">🗑️ Supprimer le deck</button>
+      </div>
+      <p class="sell-note">Règles : 60 cartes minimum, max 4 exemplaires par carte (terrains de base illimités).</p>
+    </div>`;
+  cont.innerHTML = html + `<div class="deck-layout"><div class="deck-main">${browse}${basicsHtml}</div>${panel}</div>`;
+  cont.querySelectorAll('[data-deck]').forEach(ch => ch.addEventListener('click', () => {
+    state.activeDeck = ch.dataset.deck;
+    saveState();
+    renderDecks();
+  }));
+  document.getElementById('new-deck-btn').addEventListener('click', () => {
+    createDeck(prompt('Nom du deck ?', 'Deck ' + (Object.keys(state.decks).length + 1)) || undefined);
+    renderDecks();
+  });
+  cont.querySelectorAll('[data-inc]').forEach(b => b.addEventListener('click', () => {
+    const cid = b.dataset.inc;
+    const d = state.decks[state.activeDeck];
+    if (cid.startsWith('basic:')) {
+      d.cards[cid] = (d.cards[cid] || 0) + 1;
+    } else {
+      const c = state.collection[cid];
+      const cur = d.cards[cid] || 0;
+      if (c && cur < c.count && cur < COPIES_MAX) d.cards[cid] = cur + 1;
+      else {
+        showToast(cur >= COPIES_MAX ? 'Maximum 4 exemplaires par carte !' : 'Tu ne possèdes pas assez d\'exemplaires !');
+        return;
+      }
+    }
+    saveState();
+    renderDecks();
+  }));
+  cont.querySelectorAll('[data-dec]').forEach(b => b.addEventListener('click', () => {
+    const cid = b.dataset.dec;
+    const d = state.decks[state.activeDeck];
+    if (!d.cards[cid]) return;
+    d.cards[cid]--;
+    if (d.cards[cid] <= 0) delete d.cards[cid];
+    saveState();
+    renderDecks();
+  }));
+  document.getElementById('rename-deck-btn').addEventListener('click', () => {
+    const n = prompt('Nouveau nom du deck ?', deck.name);
+    if (n) { deck.name = n; saveState(); renderDecks(); }
+  });
+  document.getElementById('clear-deck-btn').addEventListener('click', () => {
+    deck.cards = {};
+    saveState();
+    renderDecks();
+  });
+  document.getElementById('del-deck-btn').addEventListener('click', () => {
+    if (!confirm('Supprimer ce deck ?')) return;
+    delete state.decks[state.activeDeck];
+    state.activeDeck = null;
+    saveState();
+    renderDecks();
+  });
+}
+
 function renderHistory() {
   const hist = document.getElementById('history-list');
   if (!hist) return;
@@ -1054,6 +1372,7 @@ function switchTab(name) {
   if (name === 'journey') renderJourney();
   if (name === 'shop') renderShop();
   if (name === 'binder') renderBinder();
+  if (name === 'decks') renderDecks();
 }
 
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.page)));
@@ -1098,6 +1417,7 @@ renderTopbar();
 renderJourney();
 renderShop();
 updateCountdown();
+ensurePool();
 </script>
 </body>
 </html>
