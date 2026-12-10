@@ -484,7 +484,7 @@ const UB_SETS = [
   { code: 'ACR', name: 'Assassin\'s Creed', icon: '🗡️' },
   { code: 'FIN', name: 'Final Fantasy', icon: '⚔️' },
   { code: 'SPM', name: 'Marvel\'s Spider-Man', icon: '🕷️' },
-  { code: 'AVP', name: 'Avatar, le dernier maître de l\'air', icon: '🌬️' }
+  { code: 'TLA', name: 'Avatar, le dernier maître de l\'air', icon: '🌬️' }
 ];
 const LEGENDARY_CHANCE = 0.4;
 const LEGENDARY_COMMON_CHANCE = 0.1;
@@ -587,6 +587,7 @@ function poolStatusText() {
 async function ensurePool() {
   if (poolLoading || cardPool.length >= POOL_TARGET) return;
   poolLoading = true;
+  let poolFails = 0;
   const seen = new Set(cardPool.map(c => c.s + ':' + c.n));
   try {
     while (cardPool.length < POOL_TARGET && poolMeta.q < POOL_QUERIES.length) {
@@ -597,9 +598,12 @@ async function ensurePool() {
         if (!res.ok) throw new Error('scryfall');
         data = await res.json();
       } catch (e) {
+        poolFails++;
+        if (poolFails >= 3) { poolMeta.q++; poolMeta.p = 1; poolFails = 0; }
         await sleep(800);
         continue;
       }
+      poolFails = 0;
       (data.data || []).forEach(c => {
         if (cardPool.length >= POOL_TARGET) return;
         const code = (c.set || '').toUpperCase();
@@ -1033,7 +1037,7 @@ function showCards(cards, p, cs) {
       <div class="card-inner">
         <div class="card-face card-back">🔮</div>
         <div class="card-face card-front">
-          ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy">` : '<div class="card-placeholder">' + c.name + '</div>'}
+          ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy" onerror="imgError(this)">` : '<div class="card-placeholder">' + c.name + '</div>'}
           <span class="rarity-badge ${c.rarity}">${rarityFr(c.rarity)}</span>
           ${c.isLegendary ? '<span class="card-legend">👑 Légendaire</span>' : ''}
           <span class="card-set">${c.setIcon} ${c.set}</span>
@@ -1116,7 +1120,7 @@ function renderBinder() {
         <div class="binder-grid">
           ${byCost[cost].map(c => `
             <div class="col-card">
-              ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy">` : '<div class="card-placeholder">' + c.name + '</div>'}
+              ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy" onerror="imgError(this)">` : '<div class="card-placeholder">' + c.name + '</div>'}
               <span class="col-cmc">${c.cmc}</span>
               ${c.isLegendary ? '<span class="col-leg">👑</span>' : ''}
               <span class="col-count">×${c.count}</span>
@@ -1166,6 +1170,14 @@ const BASICS = [
 const DECK_MIN = 60, COPIES_MAX = 4;
 
 function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+
+function imgError(img) {
+  const ph = document.createElement('div');
+  ph.className = 'card-placeholder';
+  ph.style.padding = '34px 8px';
+  ph.textContent = img.alt || 'Carte';
+  img.replaceWith(ph);
+}
 
 function ensureDecks() {
   if (!state.decks || typeof state.decks !== 'object') state.decks = {};
@@ -1237,7 +1249,7 @@ function renderDecks() {
                 const maxed = inDeck >= Math.min(COPIES_MAX, c.count);
                 return `
                 <div class="col-card">
-                  ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy">` : '<div class="card-placeholder">' + c.name + '</div>'}
+                  ${c.image ? `<img src="${c.image}" alt="${c.name}" loading="lazy" onerror="imgError(this)">` : '<div class="card-placeholder">' + c.name + '</div>'}
                   <span class="col-cmc">${c.cmc}</span>
                   ${c.isLegendary ? '<span class="col-leg">👑</span>' : ''}
                   <span class="col-count">×${c.count}</span>
