@@ -395,6 +395,12 @@
   .modal-close:hover { color: var(--text); border-color: var(--gold); }
   .modal-loading { color: var(--muted); padding: 30px; text-align: center; width: 100%; }
   .binder-actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .sell-one {
+    display: block; width: calc(100% - 12px); margin: 0 6px 6px;
+    padding: 5px; border-radius: 6px; cursor: pointer;
+    background: transparent; border: 1px solid #3a3150; color: var(--muted); font-size: .68rem;
+  }
+  .sell-one:hover { border-color: #7ddf8a; color: #7ddf8a; }
   @media (max-width: 620px) { .modal-box { flex-direction: column; align-items: center; } .modal-img { flex: none; max-width: 280px; } }
   @media (max-width: 700px) { .binder-layout, .deck-layout { flex-direction: column; } .set-nav { width: 100%; flex-direction: row; flex-wrap: wrap; } .set-chip { flex: 1 1 45%; } .cart, .deck-panel { width: 100%; position: static; } }
 </style>
@@ -1163,6 +1169,7 @@ function renderBinder() {
               ${c.isLegendary ? '<span class="col-leg">👑</span>' : ''}
               <span class="col-count">×${c.count}</span>
               <div class="col-name">${c.name}</div>
+              <button class="sell-one" data-sell="${c.id}">💰 Vendre 1 (${fmt(cardValue(c.rarity))})</button>
             </div>
           `).join('')}
         </div>
@@ -1203,7 +1210,30 @@ function renderBinder() {
       if (c) openCardDetail(Object.assign({ id: el.dataset.cid }, c));
     });
   });
+  cont.querySelectorAll('[data-sell]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      sellOne(btn.dataset.sell);
+    });
+  });
   document.getElementById('binder-to-deck-btn').addEventListener('click', () => switchTab('decks'));
+}
+
+function cardValue(r) { return { common: 0.1, uncommon: 0.25, rare: 1, mythic: 3 }[r] || 0.1; }
+
+function sellOne(id) {
+  const c = state.collection[id];
+  if (!c || c.count <= 0) return;
+  const val = cardValue(c.rarity);
+  c.count--;
+  if (c.count <= 0) delete state.collection[id];
+  state.budget = Math.round((state.budget + val) * 100) / 100;
+  state.history.push(`💰 Vendu 1× ${c.name} pour ${fmt(val)}`);
+  saveState();
+  showToast(`1× ${c.name} vendue pour ${fmt(val)} !`);
+  renderBinder();
+  renderTopbar();
+  renderHistory();
 }
 
 const BASICS = [
