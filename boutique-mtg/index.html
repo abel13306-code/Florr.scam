@@ -1785,9 +1785,24 @@ function toggleSel(uid) {
   if (i >= 0) duel.sel.splice(i, 1); else duel.sel.push(uid);
   renderDuelTab();
 }
+const HAND_MAX = 7;
+function cleanupHand(p, who) {
+  while (p.hand.length > HAND_MAX) {
+    let idx = 0;
+    for (let i = 1; i < p.hand.length; i++) {
+      const c = p.hand[i], w = p.hand[idx];
+      const cv = (c.power || 0) + (c.toughness || 0), wv = (w.power || 0) + (w.toughness || 0);
+      if (cv < wv) idx = i;
+    }
+    const d = p.hand.splice(idx, 1)[0];
+    p.grave.push(d);
+    duel.log.unshift('🗑️ ' + who + ' défausse ' + d.name + ' (main limitée à ' + HAND_MAX + ' cartes).');
+  }
+}
 function endTurnFull() {
   if (duel.over || duel.phase !== 'main') return;
   duel.sel = [];
+  cleanupHand(duel.you, 'Tu');
   aiTakeTurn();
 }
 function aiBlockers(attackers) {
@@ -1835,7 +1850,7 @@ function validateAttack() {
     attackers.forEach(a => a.tapped = true);
     resolveCombat(attackers, aiBlockers(attackers), 'you');
   }
-  if (!duel.over) aiTakeTurn();
+  if (!duel.over) { cleanupHand(duel.you, 'Tu'); aiTakeTurn(); }
   renderDuelTab();
 }
 function aiTakeTurn() {
@@ -1906,6 +1921,7 @@ function finishBlocking() {
 }
 function startYourTurn() {
   const y = duel.you;
+  cleanupHand(duel.ai, 'Maya');
   y.bf.forEach(c => { c.tapped = false; c.sick = false; });
   y.lands.forEach(l => l.tapped = false);
   clearDamage(y);
