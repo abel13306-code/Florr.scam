@@ -423,6 +423,19 @@
   .duel-log div { padding: 3px 0; border-bottom: 1px dashed #2c2540; }
   .code-box { width: 100%; min-height: 90px; background: #0a0812; color: #c9b8f0; border: 1px solid #3a3150; border-radius: 8px; padding: 8px; font-size: .62rem; font-family: monospace; resize: vertical; }
   .duel-result { text-align: center; font-size: 1.4rem; font-weight: bold; color: var(--gold); padding: 12px; }
+  .mtg-board { background: var(--panel); border: 1px solid #3a3150; border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .board-row { display: flex; gap: 8px; align-items: stretch; }
+  .zone { background: rgba(0,0,0,.28); border: 1px solid #3a3150; border-radius: 10px; padding: 8px; min-width: 0; }
+  .zone-title { font-size: .62rem; color: var(--muted); margin-bottom: 5px; white-space: nowrap; }
+  .zone-pv { flex: 0 0 160px; }
+  .zone-deck { flex: 0 0 76px; display: flex; flex-direction: column; align-items: center; }
+  .deck-stack { width: 48px; height: 66px; border: 2px solid #5a4a8a; border-radius: 6px; background: linear-gradient(135deg, #2a2050, #1a1230); box-shadow: 2px 2px 0 #241a40, 4px 4px 0 #1a1230, 6px 6px 0 #241a40; display: flex; align-items: center; justify-content: center; font-weight: bold; color: var(--gold); }
+  .zone-bf { flex: 1; }
+  .zone-grave { flex: 0 0 150px; }
+  .zone-lands { flex: 1; }
+  .zone-exile { flex: 0 0 110px; }
+  .grave-img { width: 46px; height: 64px; object-fit: cover; border-radius: 5px; border: 1px solid #3a3150; display: block; }
+  .grave-empty { font-size: .7rem; color: var(--muted); padding: 4px 0; }
   .bf-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; min-height: 30px; align-items: center; }
   .bfchip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel2); border: 1.5px solid #3a3150; border-radius: 18px; padding: 4px 10px; font-size: .72rem; cursor: default; transition: border-color .12s, background .12s; max-width: 100%; }
   .bfchip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
@@ -1732,8 +1745,8 @@ function startFullDuel() {
     mode: 'ai', full: true, phase: 'main', turn: 'you', round: 1, over: false, result: null,
     log: ['⚔️ Duel complet ! Règles Magic : terrains, mana, créatures P/E.'],
     sel: [], blockQ: null, blockIdx: 0, blockMap: {},
-    you: { life: DUEL_LIFE, deck: myDeck, hand: [], bf: [], grave: [], lands: [], landPlayed: false, milled: false },
-    ai: { life: DUEL_LIFE, deck: buildFullDeck({ type: 'auto' }), hand: [], bf: [], grave: [], lands: [], landPlayed: false, milled: false }
+    you: { life: DUEL_LIFE, deck: myDeck, hand: [], bf: [], grave: [], exile: [], lands: [], landPlayed: false, milled: false },
+    ai: { life: DUEL_LIFE, deck: buildFullDeck({ type: 'auto' }), hand: [], bf: [], grave: [], exile: [], lands: [], landPlayed: false, milled: false }
   };
   for (let i = 0; i < 7; i++) { drawFullOne(duel.you); drawFullOne(duel.ai); }
   duelView = 'game';
@@ -1950,10 +1963,37 @@ function bfChip(c, opts) {
   const attr = opts.attr || (opts.click ? 'data-uid="' + c.uid + '"' : '');
   return `<div class="${cls}" ${attr}>${c.image ? `<img src="${c.image}" alt="" onerror="imgError(this)">` : ''}<span>${escapeHtml(c.name)}</span><span class="bfpt">${c.p}/${Math.max(0, c.t - c.dmg)}${st}</span></div>`;
 }
+function landChip(l) {
+  return `<div class="bfchip ${l.tapped ? 'tapped' : ''}">${l.image ? `<img src="${l.image}" alt="" onerror="imgError(this)">` : ''}<span>${escapeHtml(l.name)}</span>${l.tapped ? '<span class="bfpt">💤</span>' : '<span class="bfpt">⚡</span>'}</div>`;
+}
+function zonePV(side, isAI) {
+  const pct = Math.max(0, Math.min(100, side.life / DUEL_LIFE * 100));
+  return `<div class="zone zone-pv"><div class="zone-title">${isAI ? '🤖 Maya' : '🧑 Toi'}</div><div class="duel-life-num">${Math.max(side.life, 0)} PV</div><div class="lifebar ${isAI ? 'enemy' : ''}"><div style="width:${pct}%"></div></div></div>`;
+}
+function zoneDeck(side) {
+  return `<div class="zone zone-deck"><div class="zone-title">📦 Pioche</div><div class="deck-stack">${side.deck.length}</div></div>`;
+}
+function zoneBF(side, clickable, sel) {
+  return `<div class="zone zone-bf"><div class="zone-title">⚔️ Champ de bataille (${side.bf.length})</div><div class="bf-row">${side.bf.map(c => bfChip(c, { click: clickable, sel: sel && sel.includes(c.uid) })).join('') || '<span class="duel-meta">Aucune créature</span>'}</div></div>`;
+}
+function zoneGrave(side) {
+  const top = side.grave[side.grave.length - 1];
+  return `<div class="zone zone-grave"><div class="zone-title">🪦 Cimetière (${side.grave.length})</div>${top && top.image ? `<img class="grave-img" src="${top.image}" alt="" onerror="imgError(this)">` : `<div class="grave-empty">${top ? escapeHtml(top.name) : 'Vide'}</div>`}</div>`;
+}
+function zoneLands(side) {
+  return `<div class="zone zone-lands"><div class="zone-title">🏞️ Terrains (${side.lands.length} • ${untappedLands(side).length} prêts)</div><div class="bf-row">${side.lands.map(landChip).join('') || '<span class="duel-meta">Aucun terrain</span>'}</div></div>`;
+}
+function zoneExile(side) {
+  return `<div class="zone zone-exile"><div class="zone-title">🌌 Exil (${side.exile.length})</div><div class="grave-empty">${side.exile.length ? side.exile.map(c => escapeHtml(c.name)).join(', ') : 'Vide'}</div></div>`;
+}
+function mtgBoard(side, isAI, clickable, sel) {
+  return `<div class="mtg-board">
+    <div class="board-row">${zonePV(side, isAI)}${zoneDeck(side)}${zoneBF(side, clickable, sel)}</div>
+    <div class="board-row">${zoneGrave(side)}${zoneLands(side)}${zoneExile(side)}</div>
+  </div>`;
+}
 function renderFullGame(cont) {
   const y = duel.you, ai = duel.ai;
-  const lifePct = l => Math.max(0, Math.min(100, l / DUEL_LIFE * 100));
-  const readyLands = untappedLands(y).length;
   let stage = '';
   if (duel.phase === 'attacks') {
     stage = `<div class="duel-result" style="font-size:1rem">⚔️ Choisis tes attaquants puis valide !</div>
@@ -1971,25 +2011,9 @@ function renderFullGame(cont) {
       <div><h3>⚔️ Duel complet — Tour ${duel.round}</h3><div class="sub">Règles Magic : terrains 🏞️, mana ⚡, force/endurance, summoning sickness 🌱, blocages 🛡️</div></div>
       <button class="btn-secondary" id="duel-quit-btn">← Quitter</button>
     </div>
-    <div class="duel-arena">
-      <div class="duel-side">
-        <div class="duel-name">🤖 Maya</div>
-        <div class="duel-life-num">${Math.max(ai.life, 0)} PV</div>
-        <div class="lifebar enemy"><div style="width:${lifePct(ai.life)}%"></div></div>
-        <div class="duel-meta">Pioche : ${ai.deck.length} • Terrains : ${ai.lands.length}</div>
-      </div>
-      <div class="vs">VS</div>
-      <div class="duel-side">
-        <div class="duel-name">🧑 Toi</div>
-        <div class="duel-life-num">${Math.max(y.life, 0)} PV</div>
-        <div class="lifebar"><div style="width:${lifePct(y.life)}%"></div></div>
-        <div class="duel-meta">Pioche : ${y.deck.length} • Terrains : ${y.lands.length} (${readyLands} prêts)</div>
-      </div>
-    </div>
-    <div class="bf-row"><strong style="font-size:.75rem;color:var(--muted)">🤖 Créatures de Maya :</strong></div>
-    <div class="bf-row">${ai.bf.map(c => bfChip(c)).join('') || '<span class="duel-meta">Aucune créature</span>'}</div>
-    <div class="bf-row"><strong style="font-size:.75rem;color:var(--muted)">🧑 Ton champ de bataille :</strong></div>
-    <div class="bf-row">${y.bf.map(c => bfChip(c, { click: duel.phase === 'attacks', sel: duel.sel.includes(c.uid) })).join('') || '<span class="duel-meta">Aucune créature</span>'}</div>
+    ${mtgBoard(ai, true, false, null)}
+    <div class="vs">VS</div>
+    ${mtgBoard(y, false, duel.phase === 'attacks', duel.sel)}
     ${stage}
     ${duel.over
       ? `<div class="duel-result">${duel.result}</div>
