@@ -436,6 +436,13 @@
   .zone-exile { flex: 0 0 110px; }
   .grave-img { width: 46px; height: 64px; object-fit: cover; border-radius: 5px; border: 1px solid #3a3150; display: block; }
   .grave-empty { font-size: .7rem; color: var(--muted); padding: 4px 0; }
+  .grave-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 92px; overflow-y: auto; align-content: flex-start; }
+  .gcard { width: 36px; height: 50px; border-radius: 4px; border: 1px solid #3a3150; overflow: hidden; background: #0a0812; flex: none; display: flex; align-items: center; justify-content: center; }
+  .gcard img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .gcard .gname { font-size: .48rem; color: var(--muted); text-align: center; padding: 2px; word-break: break-word; }
+  .gcard.click { cursor: pointer; }
+  .gcard.click:hover { border-color: var(--gold); }
+  .gcard.sel { border-color: #d96b6b; box-shadow: 0 0 6px rgba(217,107,107,.7); }
   .bf-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; min-height: 30px; align-items: center; }
   .bfchip { display: inline-flex; align-items: center; gap: 6px; background: var(--panel2); border: 1.5px solid #3a3150; border-radius: 18px; padding: 4px 10px; font-size: .72rem; cursor: default; transition: border-color .12s, background .12s; max-width: 100%; }
   .bfchip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
@@ -710,7 +717,8 @@ async function ensurePool() {
           i: img, l: /legendary/i.test(c.type_line || ''),
           mn: c.mana_cost || (c.card_faces ? c.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ') : ''),
           p: c.power != null ? parseFloat(c.power) : null,
-          t: c.toughness != null ? parseFloat(c.toughness) : null
+          t: c.toughness != null ? parseFloat(c.toughness) : null,
+          o: c.oracle_text || (c.card_faces ? c.card_faces.map(f => f.oracle_text).filter(Boolean).join(' // ') : '') || ''
         });
       });
       if (!data.has_more) { poolMeta.q++; poolMeta.p = 1; } else { poolMeta.p++; }
@@ -733,7 +741,7 @@ function pickFromPool(setCode, rarity, legendary) {
     id: `${setCode}:${c.n}`, name: c.n, image: c.i, rarity,
     cmc: c.m || 0, manaCost: c.mn || '', colors: c.c || [],
     isLegendary: !!c.l, set: setCode, setName: meta.name, setIcon: meta.icon,
-    power: c.p != null ? c.p : null, toughness: c.t != null ? c.t : null
+    power: c.p != null ? c.p : null, toughness: c.t != null ? c.t : null, text: c.o || ''
   };
 }
 const FALLBACK_CARDS = {
@@ -1098,7 +1106,8 @@ async function fetchCard(spec) {
       cmc: c.cmc != null ? c.cmc : 0,
       manaCost: c.mana_cost || (c.card_faces ? c.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ') : ''),
       colors, isLegendary: /legendary/i.test(c.type_line || ''), set: setCode, setName: set.name, setIcon: set.icon,
-      power: c.power != null ? parseFloat(c.power) : null, toughness: c.toughness != null ? parseFloat(c.toughness) : null
+      power: c.power != null ? parseFloat(c.power) : null, toughness: c.toughness != null ? parseFloat(c.toughness) : null,
+      text: c.oracle_text || (c.card_faces ? c.card_faces.map(f => f.oracle_text).filter(Boolean).join(' // ') : '') || ''
     };
   } catch (e) {
     const pool = FALLBACK_CARDS[rarity] || FALLBACK_CARDS.common;
@@ -1170,7 +1179,7 @@ function showCards(cards, p, cs) {
           name: c.name, image: c.image, rarity: c.rarity, count: 0,
           cmc: c.cmc, colors: c.colors, isLegendary: c.isLegendary, manaCost: c.manaCost || '',
           power: c.power != null ? c.power : null, toughness: c.toughness != null ? c.toughness : null,
-          set: c.set, setName: c.setName, setIcon: c.setIcon
+          text: c.text || '', set: c.set, setName: c.setName, setIcon: c.setIcon
         };
       }
       state.collection[c.id].count++;
@@ -1674,9 +1683,34 @@ function parseCost(s) {
   return out;
 }
 function untappedLands(p) { return p.lands.filter(l => !l.tapped); }
+const ABIL_LABEL = { flying: '🕊️ Vol', vigilance: '🛡️ Vigilance', deathtouch: '☠️ Touchermort', lifelink: '💗 Lien de vie', trample: '🦬 Piétinement', firstStrike: '⚡ Première frappe', haste: '🏃 Célérité', reach: '🏹 Portée' };
+function abilOf(c) {
+  const t = ((c && c.text) || '').toLowerCase();
+  const a = { haste: /\bhaste\b|\bcélérité\b/.test(t), vigilance: /\bvigilance\b|\bvigilance\b/.test(t), flying: /\bflying\b|\bvol\b/.test(t), reach: /\breach\b|\bportée\b/.test(t), deathtouch: /\bdeathtouch\b|\btouchermort\b/.test(t), lifelink: /\blifelink\b|\blien de vie\b/.test(t), trample: /\btrample\b|\bpiétinement\b/.test(t), firstStrike: /first strike|première frappe/.test(t), mana: null, draw: false, ping: 0 };
+  let m = t.match(/\{t\}: add (\{[wubrgc]\})/);
+  if (m) a.mana = [m[1].replace(/[{}]/g, '').toUpperCase()];
+  else if (/\{t\}: add one mana of any color/.test(t)) a.mana = ['any'];
+  if (/\{t\}: draw a card/.test(t)) a.draw = true;
+  m = t.match(/\{t\}: [^.]*deals? (\d+) damage/);
+  if (m) a.ping = parseInt(m[1]);
+  return a;
+}
+function floatCount(p) { let n = 0; for (const k in (p.float || {})) n += p.float[k]; return n; }
+function sweepDead() {
+  [duel.you, duel.ai].forEach(p => {
+    p.bf.slice().forEach(c => {
+      if (c.dmg >= c.t || c.dtMark) {
+        p.bf = p.bf.filter(x => x.uid !== c.uid);
+        p.grave.push(c);
+        duel.log.unshift('☠️ ' + c.name + ' tombe au champ de bataille.');
+      }
+    });
+  });
+}
 function canPay(p, costStr) {
   const cost = parseCost(costStr);
   const pool = {};
+  for (const k in (p.float || {})) pool[k] = p.float[k];
   untappedLands(p).forEach(l => l.colors.forEach(c => { pool[c] = (pool[c] || 0) + 1; }));
   for (const c of ['W', 'U', 'B', 'R', 'G', 'C']) {
     const need = cost[c], have = pool[c] || 0;
@@ -1688,28 +1722,38 @@ function canPay(p, costStr) {
 }
 function payCost(p, costStr) {
   const cost = parseCost(costStr);
-  const lands = untappedLands(p);
   for (const c of ['W', 'U', 'B', 'R', 'G', 'C']) {
     let need = cost[c];
-    for (const l of lands) {
+    const f = (p.float && p.float[c]) || 0;
+    const use = Math.min(need, f);
+    if (use) { p.float[c] -= use; need -= use; }
+    if (need > 0) for (const l of untappedLands(p)) {
       if (need <= 0) break;
-      if (!l.tapped && l.colors.includes(c)) { l.tapped = true; need--; }
+      if (l.colors.includes(c)) { l.tapped = true; need--; }
     }
   }
-  for (const l of lands) {
-    if (cost.gen <= 0) break;
-    if (!l.tapped) { l.tapped = true; cost.gen--; }
+  let gen = cost.gen;
+  for (const c of ['W', 'U', 'B', 'R', 'G', 'C']) {
+    if (gen <= 0) break;
+    const f = (p.float && p.float[c]) || 0;
+    const use = Math.min(gen, f);
+    if (use) { p.float[c] -= use; gen -= use; }
+  }
+  for (const l of untappedLands(p)) {
+    if (gen <= 0) break;
+    if (!l.tapped) { l.tapped = true; gen--; }
   }
 }
 let uidC = 1;
 function mkCreature(c) {
-  return { uid: uidC++, name: c.name, image: c.image || '', p: typeof c.power === 'number' ? c.power : 0, t: typeof c.toughness === 'number' ? c.toughness : 1, dmg: 0, tapped: false, sick: true, colors: (c.colors && c.colors.length ? c.colors : ['C']) };
+  const ab = abilOf(c);
+  return { uid: uidC++, name: c.name, image: c.image || '', p: typeof c.power === 'number' ? c.power : 0, t: typeof c.toughness === 'number' ? c.toughness : 1, dmg: 0, tapped: false, sick: !ab.haste, colors: (c.colors && c.colors.length ? c.colors : ['C']), ab, dtMark: false };
 }
 function buildFullDeck(source) {
   let creatures = [];
   const push = c => {
     if (!c || typeof c.power !== 'number' || typeof c.toughness !== 'number') return;
-    creatures.push({ name: c.name, image: c.image, cmc: c.cmc || 0, rarity: c.rarity, manaCost: c.manaCost || '', colors: c.colors || [], power: c.power, toughness: c.toughness });
+    creatures.push({ name: c.name, image: c.image, cmc: c.cmc || 0, rarity: c.rarity, manaCost: c.manaCost || '', colors: c.colors || [], power: c.power, toughness: c.toughness, text: c.text || '' });
   };
   if (source && source.type === 'deck' && state.decks[source.id]) {
     Object.entries(state.decks[source.id].cards).forEach(([cid, n]) => {
@@ -1744,9 +1788,9 @@ function startFullDuel() {
   duel = {
     mode: 'ai', full: true, phase: 'main', turn: 'you', round: 1, over: false, result: null,
     log: ['⚔️ Duel complet ! Règles Magic : terrains, mana, créatures P/E.'],
-    sel: [], blockQ: null, blockIdx: 0, blockMap: {},
-    you: { life: DUEL_LIFE, deck: myDeck, hand: [], bf: [], grave: [], exile: [], lands: [], landPlayed: false, milled: false },
-    ai: { life: DUEL_LIFE, deck: buildFullDeck({ type: 'auto' }), hand: [], bf: [], grave: [], exile: [], lands: [], landPlayed: false, milled: false }
+    sel: [], blockQ: null, blockIdx: 0, blockMap: {}, selAb: null, reanIdx: null, targetUid: null, targetDmg: 0,
+    you: { life: DUEL_LIFE, deck: myDeck, hand: [], bf: [], grave: [], exile: [], lands: [], landPlayed: false, milled: false, float: {} },
+    ai: { life: DUEL_LIFE, deck: buildFullDeck({ type: 'auto' }), hand: [], bf: [], grave: [], exile: [], lands: [], landPlayed: false, milled: false, float: {} }
   };
   for (let i = 0; i < 7; i++) { drawFullOne(duel.you); drawFullOne(duel.ai); }
   duelView = 'game';
@@ -1815,6 +1859,8 @@ function cleanupHand(p, who) {
 function endTurnFull() {
   if (duel.over || duel.phase !== 'main') return;
   duel.sel = [];
+  duel.selAb = null;
+  duel.reanIdx = null;
   if (duel.you.hand.length > HAND_MAX) { duel.phase = 'discard'; renderDuelTab(); return; }
   aiTakeTurn();
 }
@@ -1829,8 +1875,10 @@ function discardPick(i) {
 function aiBlockers(attackers) {
   const map = {};
   const used = new Set();
+  const ab = c => c.ab || abilOf(c);
   attackers.forEach(a => {
-    const free = duel.ai.bf.filter(b => !b.tapped && !used.has(b.uid));
+    let free = duel.ai.bf.filter(b => !b.tapped && !used.has(b.uid));
+    if (ab(a).flying) free = free.filter(b => ab(b).flying || ab(b).reach);
     let pick = free.find(b => b.t - b.dmg > a.p && b.p >= a.t);
     if (!pick) pick = free.find(b => b.t - b.dmg > a.p);
     if (!pick && duel.ai.life <= a.p) pick = free.find(b => b.p >= a.t) || free[0];
@@ -1840,26 +1888,58 @@ function aiBlockers(attackers) {
 }
 function resolveCombat(attackers, map, side) {
   const defender = side === 'you' ? duel.ai : duel.you;
-  const byUid = uid => (side === 'you' ? duel.ai.bf : duel.you.bf).find(b => b.uid === uid);
-  attackers.forEach(a => {
-    const b = map[a.uid] ? byUid(map[a.uid]) : null;
+  const atkSide = side === 'you' ? duel.you : duel.ai;
+  const blockerSide = side === 'you' ? duel.ai : duel.you;
+  const byUid = uid => blockerSide.bf.find(b => b.uid === uid);
+  const ab = c => c.ab || abilOf(c);
+  const pairs = attackers.map(a => ({ a, b: map[a.uid] ? byUid(map[a.uid]) : null }));
+  const hitCreature = (src, tgt) => {
+    tgt.dmg += src.p;
+    if (ab(src).deathtouch && src.p > 0) tgt.dtMark = true;
+    if (ab(src).lifelink) src.side.life += src.p;
+  };
+  const hitPlayer = src => {
+    defender.life -= src.p;
+    if (ab(src).lifelink) src.side.life += src.p;
+    duel.log.unshift('💥 ' + src.name + ' attaque sans blocage : −' + src.p + ' PV !');
+  };
+  attackers.forEach(a => { a.side = atkSide; });
+  pairs.forEach(({ b }) => { if (b) b.side = blockerSide; });
+  pairs.forEach(({ a, b }) => {
+    if (!b) return;
+    const aF = ab(a).firstStrike, bF = ab(b).firstStrike;
+    if (aF && !bF) { hitCreature(a, b); duel.log.unshift('⚡ ' + a.name + ' frappe en premier sur ' + b.name + '.'); }
+    else if (bF && !aF) { hitCreature(b, a); duel.log.unshift('⚡ ' + b.name + ' frappe en premier sur ' + a.name + '.'); }
+  });
+  sweepDead();
+  pairs.forEach(({ a, b }) => {
     if (!b) {
-      defender.life -= a.p;
-      duel.log.unshift('💥 ' + a.name + ' attaque sans blocage : −' + a.p + ' PV !');
-    } else {
-      b.dmg += a.p; a.dmg += b.p;
-      duel.log.unshift('⚔️ ' + a.name + ' (' + a.p + '/' + a.t + ') affronte ' + b.name + ' (' + b.p + '/' + b.t + ').');
+      if (atkSide.bf.includes(a)) hitPlayer(a);
+      return;
     }
-  });
-  [duel.you, duel.ai].forEach(p => {
-    p.bf.slice().forEach(c => {
-      if (c.dmg >= c.t) {
-        p.bf = p.bf.filter(x => x.uid !== c.uid);
-        p.grave.push(c);
-        duel.log.unshift('☠️ ' + c.name + ' tombe au champ de bataille.');
+    const bAlive = blockerSide.bf.includes(b);
+    const aAlive = atkSide.bf.includes(a);
+    if (bAlive) {
+      if (!(ab(a).firstStrike && !ab(b).firstStrike)) {
+        const lethal = Math.max(0, b.t - b.dmg);
+        hitCreature(a, b);
+        if (ab(a).trample && a.p > lethal) {
+          defender.life -= (a.p - lethal);
+          if (ab(a).lifelink) atkSide.life += (a.p - lethal);
+          duel.log.unshift('🦬 ' + a.name + ' piétine : −' + (a.p - lethal) + ' PV !');
+        }
       }
-    });
+    } else if (aAlive && ab(a).trample) {
+      defender.life -= a.p;
+      if (ab(a).lifelink) atkSide.life += a.p;
+      duel.log.unshift('🦬 ' + a.name + ' piétine : −' + a.p + ' PV !');
+      return;
+    }
+    const bStill = blockerSide.bf.includes(b);
+    const aStill = atkSide.bf.includes(a);
+    if (bStill && aStill && !(ab(b).firstStrike && !ab(a).firstStrike)) hitCreature(b, a);
   });
+  sweepDead();
   checkEnd2();
 }
 function validateAttack() {
@@ -1868,7 +1948,7 @@ function validateAttack() {
   duel.sel = [];
   duel.phase = 'main';
   if (attackers.length) {
-    attackers.forEach(a => a.tapped = true);
+    attackers.forEach(a => { if (!(a.ab || abilOf(a)).vigilance) a.tapped = true; });
     resolveCombat(attackers, aiBlockers(attackers), 'you');
   }
   if (!duel.over) {
@@ -1883,6 +1963,7 @@ function aiTakeTurn() {
   ai.bf.forEach(c => { c.tapped = false; c.sick = false; });
   ai.lands.forEach(l => l.tapped = false);
   clearDamage(ai);
+  ai.float = {};
   ai.landPlayed = false;
   duel.round++;
   drawFullOne(ai);
@@ -1924,7 +2005,12 @@ function aiTakeTurn() {
 function assignBlock(bUid) {
   if (duel.phase !== 'blocking' || !duel.blockQ) return;
   const a = duel.blockQ[duel.blockIdx];
-  if (a && !duel.blockMap[a.uid]) duel.blockMap[a.uid] = bUid;
+  const b = duel.you.bf.find(x => x.uid === bUid);
+  if (a && b) {
+    const ab = b.ab || abilOf(b);
+    if ((a.ab || abilOf(a)).flying && !ab.flying && !ab.reach) { showToast('Impossible : ' + a.name + ' a le Vol ! Il faut Vol ou Portée.'); return; }
+    if (!duel.blockMap[a.uid]) duel.blockMap[a.uid] = bUid;
+  }
   duel.blockIdx++;
   if (duel.blockIdx >= duel.blockQ.length) finishBlocking();
   else renderDuelTab();
@@ -1945,10 +2031,13 @@ function finishBlocking() {
 }
 function startYourTurn() {
   const y = duel.you;
+  duel.selAb = null;
+  duel.reanIdx = null;
   cleanupHand(duel.ai, 'Maya');
   y.bf.forEach(c => { c.tapped = false; c.sick = false; });
   y.lands.forEach(l => l.tapped = false);
   clearDamage(y);
+  y.float = {};
   y.landPlayed = false;
   duel.phase = 'main';
   duel.turn = 'you';
@@ -1976,12 +2065,17 @@ function zoneDeck(side) {
 function zoneBF(side, clickable, sel) {
   return `<div class="zone zone-bf"><div class="zone-title">⚔️ Champ de bataille (${side.bf.length})</div><div class="bf-row">${side.bf.map(c => bfChip(c, { click: clickable, sel: sel && sel.includes(c.uid) })).join('') || '<span class="duel-meta">Aucune créature</span>'}</div></div>`;
 }
-function zoneGrave(side) {
-  const top = side.grave[side.grave.length - 1];
-  return `<div class="zone zone-grave"><div class="zone-title">🪦 Cimetière (${side.grave.length})</div>${top && top.image ? `<img class="grave-img" src="${top.image}" alt="" onerror="imgError(this)">` : `<div class="grave-empty">${top ? escapeHtml(top.name) : 'Vide'}</div>`}</div>`;
+function zoneGrave(side, interactive) {
+  const cards = side.grave;
+  const thumbs = cards.map((c, idx) => {
+    const canRean = interactive && !c.isLand && duel.phase === 'main' && duel.turn === 'you';
+    return `<div class="gcard ${canRean ? 'click' : ''} ${duel.reanIdx === idx ? 'sel' : ''}" ${canRean ? `data-grave="${idx}"` : ''} title="${escapeHtml(c.name)}${c.text ? ' — ' + escapeHtml(c.text).slice(0, 120) : ''}">${c.image ? `<img src="${c.image}" alt="${escapeHtml(c.name)}" onerror="imgError(this)">` : `<span class="gname">${escapeHtml(c.name)}</span>`}</div>`;
+  }).join('');
+  return `<div class="zone zone-grave"><div class="zone-title">🪦 Cimetière (${cards.length})${interactive && cards.some(c => !c.isLand) && duel.phase === 'main' && duel.turn === 'you' ? ' — clique une créature pour la ✨ réanimer' : ''}</div><div class="grave-list">${thumbs || '<span class="duel-meta">Vide</span>'}</div></div>`;
 }
 function zoneLands(side) {
-  return `<div class="zone zone-lands"><div class="zone-title">🏞️ Terrains (${side.lands.length} • ${untappedLands(side).length} prêts)</div><div class="bf-row">${side.lands.map(landChip).join('') || '<span class="duel-meta">Aucun terrain</span>'}</div></div>`;
+  const fc = floatCount(side);
+  return `<div class="zone zone-lands"><div class="zone-title">🏞️ Terrains (${side.lands.length} • ${untappedLands(side).length} prêts)${fc ? ` • ⚡ Mana flottant : ${fc}` : ''}</div><div class="bf-row">${side.lands.map(landChip).join('') || '<span class="duel-meta">Aucun terrain</span>'}</div></div>`;
 }
 function zoneExile(side) {
   return `<div class="zone zone-exile"><div class="zone-title">🌌 Exil (${side.exile.length})</div><div class="grave-empty">${side.exile.length ? side.exile.map(c => escapeHtml(c.name)).join(', ') : 'Vide'}</div></div>`;
@@ -1989,13 +2083,134 @@ function zoneExile(side) {
 function mtgBoard(side, isAI, clickable, sel) {
   return `<div class="mtg-board">
     <div class="board-row">${zonePV(side, isAI)}${zoneDeck(side)}${zoneBF(side, clickable, sel)}</div>
-    <div class="board-row">${zoneGrave(side)}${zoneLands(side)}${zoneExile(side)}</div>
+    <div class="board-row">${zoneGrave(side, !isAI)}${zoneLands(side)}${zoneExile(side)}</div>
   </div>`;
+}
+function bfClick(uid) {
+  if (duel.phase === 'attacks') { toggleSel(uid); return; }
+  if (duel.phase === 'main' && duel.turn === 'you') {
+    duel.selAb = duel.selAb === uid ? null : uid;
+    duel.reanIdx = null;
+    renderDuelTab();
+  }
+}
+function useAb(kind) {
+  if (duel.phase !== 'main' || duel.turn !== 'you') return;
+  const c = duel.you.bf.find(x => x.uid === duel.selAb);
+  if (!c || c.tapped) return;
+  const a = c.ab || abilOf(c);
+  if (kind === 'mana' && a.mana) {
+    c.tapped = true;
+    const col = a.mana[0] === 'any' ? (c.colors.find(x => 'WUBRG'.includes(x)) || 'C') : a.mana[0];
+    duel.you.float[col] = (duel.you.float[col] || 0) + 1;
+    duel.log.unshift('⚡ ' + c.name + ' : +1 mana ' + (col === 'C' ? 'incolore' : col) + ' (flottant).');
+  } else if (kind === 'draw' && a.draw) {
+    c.tapped = true;
+    drawFullOne(duel.you);
+    duel.log.unshift('📖 ' + c.name + ' : tu pioches une carte.');
+  } else if (kind === 'ping' && a.ping) {
+    c.tapped = true;
+    duel.targetUid = c.uid;
+    duel.targetDmg = a.ping;
+    duel.phase = 'target';
+  }
+  duel.selAb = null;
+  checkEnd2();
+  renderDuelTab();
+}
+function chooseTarget(kind, uid) {
+  if (duel.phase !== 'target') return;
+  const src = duel.you.bf.find(x => x.uid === duel.targetUid);
+  const dmg = duel.targetDmg;
+  duel.phase = 'main';
+  duel.targetUid = null;
+  duel.targetDmg = 0;
+  if (src) {
+    if (kind === 'player') {
+      duel.ai.life -= dmg;
+      if ((src.ab || abilOf(src)).lifelink) duel.you.life += dmg;
+      duel.log.unshift('🔥 ' + src.name + ' inflige ' + dmg + ' dégâts à Maya !');
+    } else {
+      const t = duel.ai.bf.find(x => x.uid === uid);
+      if (t) {
+        t.dmg += dmg;
+        if ((src.ab || abilOf(src)).deathtouch && dmg > 0) t.dtMark = true;
+        if ((src.ab || abilOf(src)).lifelink) duel.you.life += dmg;
+        duel.log.unshift('🔥 ' + src.name + ' inflige ' + dmg + ' dégâts à ' + t.name + '.');
+      }
+    }
+  }
+  sweepDead();
+  checkEnd2();
+  renderDuelTab();
+}
+function cancelTarget() {
+  const src = duel.you.bf.find(x => x.uid === duel.targetUid);
+  if (src) src.tapped = false;
+  duel.phase = 'main';
+  duel.targetUid = null;
+  duel.targetDmg = 0;
+  renderDuelTab();
+}
+function graveClick(idx) {
+  if (duel.phase !== 'main' || duel.turn !== 'you') return;
+  const c = duel.you.grave[idx];
+  if (!c || c.isLand) return;
+  duel.reanIdx = duel.reanIdx === idx ? null : idx;
+  duel.selAb = null;
+  renderDuelTab();
+}
+function reanimate() {
+  if (duel.phase !== 'main' || duel.turn !== 'you') return;
+  const c = duel.you.grave[duel.reanIdx];
+  if (!c) return;
+  if (!canPay(duel.you, c.manaCost)) { showToast('Pas assez de mana pour réanimer ' + c.name + ' (' + manaBadge(c) + ')'); return; }
+  payCost(duel.you, c.manaCost);
+  duel.you.grave.splice(duel.reanIdx, 1);
+  duel.reanIdx = null;
+  duel.you.bf.push(mkCreature(c));
+  duel.log.unshift('💀✨ Réanimation : ' + c.name + ' revient au champ de bataille !');
+  renderDuelTab();
+}
+function cancelRean() { duel.reanIdx = null; renderDuelTab(); }
+function abilStage() {
+  const c = duel.you.bf.find(x => x.uid === duel.selAb);
+  if (!c) return '';
+  const a = c.ab || abilOf(c);
+  const btns = [];
+  if (a.mana && !c.tapped) btns.push(`<button class="scene-btn" data-ab="mana">⚡ Mana (${a.mana[0] === 'any' ? 'couleur au choix' : a.mana.join('')})</button>`);
+  if (a.draw && !c.tapped) btns.push(`<button class="scene-btn" data-ab="draw">📖 Piocher</button>`);
+  if (a.ping && !c.tapped) btns.push(`<button class="scene-btn" data-ab="ping">🔥 ${a.ping} dégâts</button>`);
+  const passives = ['flying', 'vigilance', 'deathtouch', 'lifelink', 'trample', 'firstStrike', 'haste', 'reach'].filter(k => a[k]).map(k => ABIL_LABEL[k]);
+  return `<div class="duel-result" style="font-size:1rem">🔧 ${escapeHtml(c.name)} (${c.p}/${c.t}) — capacités</div>
+    ${passives.length ? `<p class="sell-note">Passives : ${passives.join(' • ')}</p>` : ''}
+    <div style="text-align:center">${btns.join(' ') || '<span class="duel-meta">Aucune capacité activable</span>'} <button class="scene-btn ghost" id="ab-close-btn">✖ Fermer</button></div>`;
+}
+function targetStage() {
+  const src = duel.you.bf.find(x => x.uid === duel.targetUid);
+  if (!src) { duel.phase = 'main'; return ''; }
+  return `<div class="duel-result" style="font-size:1rem">🎯 ${escapeHtml(src.name)} : ${duel.targetDmg} dégâts — choisis une cible</div>
+    <div style="text-align:center"><button class="scene-btn" data-tgtp="1">❤️ Maya (${Math.max(duel.ai.life, 0)} PV)</button></div>
+    <div class="bf-row">${duel.ai.bf.map(c => bfChip(c, { click: true, attr: 'data-tgt="' + c.uid + '"' })).join('') || '<span class="duel-meta">Aucune créature adverse</span>'}</div>
+    <div style="text-align:center"><button class="scene-btn ghost" id="tgt-cancel-btn">✖ Annuler (détape la créature)</button></div>`;
+}
+function reanStage() {
+  const c = duel.you.grave[duel.reanIdx];
+  if (!c) { duel.reanIdx = null; return ''; }
+  const ok = canPay(duel.you, c.manaCost);
+  return `<div class="duel-result" style="font-size:1rem">💀✨ Réanimer ${escapeHtml(c.name)} (${c.power ?? '?'}/${c.toughness ?? '?'}) pour ${manaBadge(c)} ?</div>
+    ${c.text ? `<p class="sell-note">${escapeHtml(c.text)}</p>` : ''}
+    <div style="text-align:center">
+      <button class="scene-btn" id="rean-go-btn" ${ok ? '' : 'disabled'}>✨ Réanimer</button>
+      <button class="scene-btn ghost" id="rean-cancel-btn">✖ Annuler</button>
+    </div>`;
 }
 function renderFullGame(cont) {
   const y = duel.you, ai = duel.ai;
   let stage = '';
-  if (duel.phase === 'attacks') {
+  if (duel.phase === 'target') {
+    stage = targetStage();
+  } else if (duel.phase === 'attacks') {
     stage = `<div class="duel-result" style="font-size:1rem">⚔️ Choisis tes attaquants puis valide !</div>
       <div class="bf-row">${y.bf.filter(c => !c.tapped && !c.sick).map(c => bfChip(c, { click: true, sel: duel.sel.includes(c.uid) })).join('') || '<p class="empty-msg">Aucune créature disponible</p>'}</div>
       <div style="text-align:center"><button class="scene-btn" id="validate-atk-btn">⚔️ Valider l'attaque (${duel.sel.length})</button></div>`;
@@ -2005,6 +2220,10 @@ function renderFullGame(cont) {
     stage = `<div class="duel-result" style="font-size:1rem">🛡️ ${escapeHtml(a.name)} (${a.p}/${a.t}) attaque ! Blocage ${duel.blockIdx + 1}/${duel.blockQ.length}</div>
       <div class="bf-row">${blockers.map(b => bfChip(b, { click: true, attr: 'data-block="' + b.uid + '"' })).join('') || '<p class="empty-msg">Aucun bloqueur disponible</p>'}</div>
       <div style="text-align:center"><button class="scene-btn ghost" id="skip-block-btn">⏭️ Laisser passer</button></div>`;
+  } else if (duel.reanIdx != null && duel.phase === 'main' && duel.turn === 'you') {
+    stage = reanStage();
+  } else if (duel.selAb != null && duel.phase === 'main' && duel.turn === 'you') {
+    stage = abilStage();
   }
   cont.innerHTML = `
     <div class="binder-header">
@@ -2013,7 +2232,7 @@ function renderFullGame(cont) {
     </div>
     ${mtgBoard(ai, true, false, null)}
     <div class="vs">VS</div>
-    ${mtgBoard(y, false, duel.phase === 'attacks', duel.sel)}
+    ${mtgBoard(y, false, duel.phase === 'attacks' || (duel.phase === 'main' && duel.turn === 'you'), duel.sel)}
     ${stage}
     ${duel.over
       ? `<div class="duel-result">${duel.result}</div>
@@ -2035,6 +2254,8 @@ function renderFullGame(cont) {
     <div class="duel-log">${duel.log.map(l => `<div>${l}</div>`).join('')}</div>
   `;
   document.getElementById('duel-quit-btn').addEventListener('click', quitDuel);
+  cont.querySelectorAll('[data-uid]').forEach(el => el.addEventListener('click', () => bfClick(parseInt(el.dataset.uid))));
+  cont.querySelectorAll('[data-grave]').forEach(el => el.addEventListener('click', () => graveClick(parseInt(el.dataset.grave))));
   if (duel.over) {
     document.getElementById('duel-rematch-btn').addEventListener('click', () => startFullDuel());
     document.getElementById('duel-menu-btn').addEventListener('click', quitDuel);
@@ -2043,10 +2264,21 @@ function renderFullGame(cont) {
     cont.querySelectorAll('[data-cast]').forEach(el => el.addEventListener('click', () => castFull(parseInt(el.dataset.cast))));
     document.getElementById('declare-atk-btn').addEventListener('click', beginAttacks);
     document.getElementById('pass-turn-btn').addEventListener('click', endTurnFull);
+    cont.querySelectorAll('[data-ab]').forEach(el => el.addEventListener('click', () => useAb(el.dataset.ab)));
+    const go = document.getElementById('rean-go-btn');
+    if (go) go.addEventListener('click', reanimate);
+    const rc = document.getElementById('rean-cancel-btn');
+    if (rc) rc.addEventListener('click', cancelRean);
+    const ac = document.getElementById('ab-close-btn');
+    if (ac) ac.addEventListener('click', () => { duel.selAb = null; renderDuelTab(); });
+  } else if (duel.phase === 'target') {
+    cont.querySelectorAll('[data-tgtp]').forEach(el => el.addEventListener('click', () => chooseTarget('player')));
+    cont.querySelectorAll('[data-tgt]').forEach(el => el.addEventListener('click', () => chooseTarget('creature', parseInt(el.dataset.tgt))));
+    const tc = document.getElementById('tgt-cancel-btn');
+    if (tc) tc.addEventListener('click', cancelTarget);
   } else if (duel.phase === 'discard') {
     cont.querySelectorAll('[data-disc]').forEach(el => el.addEventListener('click', () => discardPick(parseInt(el.dataset.disc))));
   } else if (duel.phase === 'attacks') {
-    cont.querySelectorAll('[data-uid]').forEach(el => el.addEventListener('click', () => toggleSel(parseInt(el.dataset.uid))));
     document.getElementById('validate-atk-btn').addEventListener('click', validateAttack);
   } else if (duel.phase === 'blocking' && duel.blockQ) {
     cont.querySelectorAll('[data-block]').forEach(el => el.addEventListener('click', () => assignBlock(parseInt(el.dataset.block))));
@@ -2452,6 +2684,7 @@ async function repairCardData() {
         if (c.power == null && d.power != null && !isNaN(parseFloat(d.power))) c.power = parseFloat(d.power);
         if (c.toughness == null && d.toughness != null && !isNaN(parseFloat(d.toughness))) c.toughness = parseFloat(d.toughness);
         if (!c.manaCost && d.mana_cost) c.manaCost = d.mana_cost;
+        if (!c.text) c.text = d.oracle_text || (d.card_faces ? d.card_faces.map(f => f.oracle_text).filter(Boolean).join(' // ') : '') || '';
         if (c.power != null && c.toughness != null) saveState();
       }
     } catch (e) {}
