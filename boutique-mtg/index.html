@@ -1802,8 +1802,16 @@ function cleanupHand(p, who) {
 function endTurnFull() {
   if (duel.over || duel.phase !== 'main') return;
   duel.sel = [];
-  cleanupHand(duel.you, 'Tu');
+  if (duel.you.hand.length > HAND_MAX) { duel.phase = 'discard'; renderDuelTab(); return; }
   aiTakeTurn();
+}
+function discardPick(i) {
+  if (duel.phase !== 'discard') return;
+  const d = duel.you.hand.splice(i, 1)[0];
+  duel.you.grave.push(d);
+  duel.log.unshift('🗑️ Tu défausses ' + d.name + '.');
+  if (duel.you.hand.length > HAND_MAX) renderDuelTab();
+  else { duel.phase = 'main'; aiTakeTurn(); }
 }
 function aiBlockers(attackers) {
   const map = {};
@@ -1850,7 +1858,10 @@ function validateAttack() {
     attackers.forEach(a => a.tapped = true);
     resolveCombat(attackers, aiBlockers(attackers), 'you');
   }
-  if (!duel.over) { cleanupHand(duel.you, 'Tu'); aiTakeTurn(); }
+  if (!duel.over) {
+    if (duel.you.hand.length > HAND_MAX) { duel.phase = 'discard'; renderDuelTab(); return; }
+    aiTakeTurn();
+  }
   renderDuelTab();
 }
 function aiTakeTurn() {
@@ -1986,7 +1997,10 @@ function renderFullGame(cont) {
            <button class="scene-btn" id="duel-rematch-btn">🔄 Revanche</button>
            <button class="scene-btn ghost" id="duel-menu-btn">🏠 Menu du duel</button>
          </div>`
-      : (duel.phase === 'main' && duel.turn === 'you'
+      : (duel.phase === 'discard'
+        ? `<div class="duel-result" style="font-size:1rem">🗑️ Main limitée à ${HAND_MAX} cartes : choisis ${y.hand.length - HAND_MAX} carte(s) à défausser</div>
+           <div class="hand-grid">${y.hand.map((c, i) => discardHandCard(c, i)).join('')}</div>`
+        : duel.phase === 'main' && duel.turn === 'you'
         ? `<div class="hand-grid">${y.hand.map((c, i) => fullHandCard(c, i)).join('')}</div>
            <div style="text-align:center;margin-top:10px">
              <button class="scene-btn" id="declare-atk-btn">⚔️ Déclarer attaques</button>
@@ -2005,6 +2019,8 @@ function renderFullGame(cont) {
     cont.querySelectorAll('[data-cast]').forEach(el => el.addEventListener('click', () => castFull(parseInt(el.dataset.cast))));
     document.getElementById('declare-atk-btn').addEventListener('click', beginAttacks);
     document.getElementById('pass-turn-btn').addEventListener('click', endTurnFull);
+  } else if (duel.phase === 'discard') {
+    cont.querySelectorAll('[data-disc]').forEach(el => el.addEventListener('click', () => discardPick(parseInt(el.dataset.disc))));
   } else if (duel.phase === 'attacks') {
     cont.querySelectorAll('[data-uid]').forEach(el => el.addEventListener('click', () => toggleSel(parseInt(el.dataset.uid))));
     document.getElementById('validate-atk-btn').addEventListener('click', validateAttack);
@@ -2012,6 +2028,11 @@ function renderFullGame(cont) {
     cont.querySelectorAll('[data-block]').forEach(el => el.addEventListener('click', () => assignBlock(parseInt(el.dataset.block))));
     document.getElementById('skip-block-btn').addEventListener('click', skipBlock);
   }
+}
+function discardHandCard(c, i) {
+  const img = c.image ? `<img src="${c.image}" alt="${escapeHtml(c.name)}" onerror="imgError(this)">` : `<div class="card-placeholder" style="padding:24px 6px">${escapeHtml(c.name)}</div>`;
+  const badge = c.isLand ? '<span class="hp">🏞️</span>' : `<span class="hp">${manaBadge(c)}</span>`;
+  return `<div class="hand-card">${img}${badge}<div class="hn">${escapeHtml(c.name)}${c.isLand ? '' : ' • ' + (c.power ?? '?') + '/' + (c.toughness ?? '?')}</div><button class="hand-btn" data-disc="${i}">🗑️ Défausser</button></div>`;
 }
 function fullHandCard(c, i) {
   const img = c.image ? `<img src="${c.image}" alt="${escapeHtml(c.name)}" onerror="imgError(this)">` : `<div class="card-placeholder" style="padding:24px 6px">${escapeHtml(c.name)}</div>`;
