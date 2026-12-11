@@ -1140,7 +1140,7 @@ function showCards(cards, p, cs) {
       if (!state.collection[c.id]) {
         state.collection[c.id] = {
           name: c.name, image: c.image, rarity: c.rarity, count: 0,
-          cmc: c.cmc, colors: c.colors, isLegendary: c.isLegendary,
+          cmc: c.cmc, colors: c.colors, isLegendary: c.isLegendary, manaCost: c.manaCost || '',
           set: c.set, setName: c.setName, setIcon: c.setIcon
         };
       }
@@ -1600,8 +1600,18 @@ let duelSource = { type: 'auto' };
 let pc = null, dc = null;
 let hostCode = '', answerCode = '';
 
-function duelPower(c) { return (c.cmc || 0) + (c.isLegendary ? 2 : 0) + (c.rarity === 'mythic' ? 1 : 0); }
-function duelCard(c) { return { name: c.name, cmc: c.cmc || 0, rarity: c.rarity, isLegendary: !!c.isLegendary, image: c.image, set: c.set, colors: c.colors || [] }; }
+function duelPower(c) { return c.cmc || 0; }
+function manaBadge(c) {
+  const s = c.manaCost || '';
+  if (!s) return `⚡${c.cmc || 0}`;
+  const out = s.replace(/[{}]/g, ' ').trim().split(/\s+/).map(t => {
+    if (t === 'W') return '⚪'; if (t === 'U') return '🔵'; if (t === 'B') return '🟣';
+    if (t === 'R') return '🔴'; if (t === 'G') return '🟢'; if (t === 'C') return '⚫';
+    return t;
+  }).join('');
+  return out || `⚡${c.cmc || 0}`;
+}
+function duelCard(c) { return { name: c.name, cmc: c.cmc || 0, rarity: c.rarity, isLegendary: !!c.isLegendary, image: c.image, set: c.set, colors: c.colors || [], manaCost: c.manaCost || '' }; }
 function drawUp(p) { while (p.hand.length < 5 && p.deck.length) p.hand.push(p.deck.shift()); }
 function refill(p) { if (!p.deck.length && p.discard.length) { p.deck = shuffle(p.discard.slice()); p.discard = []; } }
 
@@ -1650,7 +1660,7 @@ function duelPick(idx) {
     resolveRound();
   } else if (dc && dc.readyState === 'open') {
     const c = duel.you.picked;
-    dc.send(JSON.stringify({ t: 'pick', name: c.name, cmc: c.cmc, rarity: c.rarity, isLegendary: c.isLegendary, image: c.image }));
+    dc.send(JSON.stringify({ t: 'pick', name: c.name, cmc: c.cmc, rarity: c.rarity, isLegendary: c.isLegendary, image: c.image, manaCost: c.manaCost || '' }));
     if (duel.opp.picked) resolveRound(); else renderDuelTab();
   }
 }
@@ -1684,7 +1694,7 @@ function finishCheck() {
 function miniCard(c, extraClass, inner) {
   return `<div class="hand-card ${extraClass || ''}">
     ${c.image ? `<img src="${c.image}" alt="${escapeHtml(c.name)}" onerror="imgError(this)">` : `<div class="card-placeholder" style="padding:24px 6px">${escapeHtml(c.name)}</div>`}
-    <span class="hp">⚡${duelPower(c)}</span>
+    <span class="hp">${manaBadge(c)}</span>
     ${inner || ''}
     <div class="hn">${escapeHtml(c.name)}</div>
   </div>`;
@@ -1700,7 +1710,7 @@ function renderDuelGame(cont) {
   const lifePct = l => Math.max(0, Math.min(100, l / DUEL_LIFE * 100));
   cont.innerHTML = `
     <div class="binder-header">
-      <div><h3>⚔️ Duel — Tour ${duel.round}</h3><div class="sub">${duel.mode === 'ai' ? '🤖 Maya l\'IA' : '👥 Duel entre amis'} • Puissance = coût + 2 👑 + 1 mystique</div></div>
+      <div><h3>⚔️ Duel — Tour ${duel.round}</h3><div class="sub">${duel.mode === 'ai' ? '🤖 Maya l\'IA' : '👥 Duel entre amis'} • Puissance = le coût de mana indiqué sur la carte</div></div>
       <button class="btn-secondary" id="duel-quit-btn">← Quitter</button>
     </div>
     <div class="duel-arena">
@@ -1779,7 +1789,7 @@ function wireChannel() {
     let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
     if (!duel) return;
     if (m.t === 'pick') {
-      duel.opp.picked = { name: m.name, cmc: m.cmc, rarity: m.rarity, isLegendary: m.isLegendary, image: m.image };
+      duel.opp.picked = { name: m.name, cmc: m.cmc, rarity: m.rarity, isLegendary: m.isLegendary, image: m.image, manaCost: m.manaCost || '' };
       if (duel.you.picked) resolveRound(); else renderDuelTab();
     } else if (m.t === 'life') {
       duel.opp.life = m.life; finishCheck(); renderDuelTab();
@@ -1902,7 +1912,7 @@ function renderDuelTab() {
         </div>
       </div>
     </div>
-    <p class="sell-note">Règles du duel rapide : 20 PV. Chaque tour, chacun révèle une carte. Puissance = coût + 2 si Légendaire 👑 + 1 si Mystique. Le plus fort fait perdre la différence en PV. Égalité : −1 PV chacun. Ta pioche se remélange quand elle est vide.</p>
+    <p class="sell-note">Règles du duel rapide : 20 PV. Chaque tour, chacun révèle une carte. Puissance = le coût de mana indiqué sur la carte (ex. {2}{G}{G} = 4). Le plus fort fait perdre la différence en PV. Égalité : −1 PV chacun. Ta pioche se remélange quand elle est vide.</p>
   `;
   document.getElementById('duel-ai-btn').addEventListener('click', () => { duelView = 'ai-setup'; renderDuelTab(); });
   document.getElementById('duel-host-btn').addEventListener('click', () => { duelView = 'friend-host'; renderDuelTab(); });
