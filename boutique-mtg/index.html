@@ -400,6 +400,29 @@
   .modal-close:hover { color: var(--text); border-color: var(--gold); }
   .modal-loading { color: var(--muted); padding: 30px; text-align: center; width: 100%; }
   .binder-actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .duel-menu { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+  .duel-arena { display: flex; gap: 12px; align-items: stretch; justify-content: center; flex-wrap: wrap; margin: 14px 0; }
+  .duel-side { flex: 1; min-width: 200px; background: var(--panel); border: 1px solid #3a3150; border-radius: 12px; padding: 14px; text-align: center; }
+  .duel-name { font-weight: bold; color: var(--gold); margin-bottom: 8px; }
+  .duel-life-num { font-size: 1.5rem; font-weight: bold; margin-bottom: 6px; }
+  .lifebar { height: 14px; background: #0a0812; border-radius: 8px; overflow: hidden; border: 1px solid #3a3150; }
+  .lifebar > div { height: 100%; background: linear-gradient(90deg, #3fa34d, #7ddf8a); transition: width .4s; }
+  .lifebar.enemy > div { background: linear-gradient(90deg, #a33333, #d96b6b); }
+  .duel-meta { font-size: .75rem; color: var(--muted); margin-top: 8px; }
+  .vs { align-self: center; font-size: 1.6rem; color: var(--gold); font-weight: bold; }
+  .hand-grid { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin: 12px 0; }
+  .hand-card { width: 118px; background: var(--panel2); border: 2px solid #3a3150; border-radius: 10px; overflow: hidden; cursor: pointer; transition: transform .12s, border-color .12s; position: relative; }
+  .hand-card:hover:not(.off) { transform: translateY(-4px); border-color: var(--gold); }
+  .hand-card.off { opacity: .45; cursor: not-allowed; }
+  .hand-card img { width: 100%; aspect-ratio: 5/7; object-fit: cover; display: block; }
+  .hand-card .hp { position: absolute; top: 4px; right: 4px; background: rgba(0,0,0,.85); color: var(--gold); font-weight: bold; font-size: .8rem; padding: 2px 7px; border-radius: 8px; }
+  .hand-card .hn { font-size: .6rem; padding: 4px; text-align: center; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .duel-reveal { display: flex; gap: 14px; justify-content: center; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+  .duel-reveal .hand-card { cursor: default; }
+  .duel-log { max-height: 130px; overflow-y: auto; background: var(--panel); border: 1px solid #3a3150; border-radius: 10px; padding: 10px; font-size: .75rem; color: var(--muted); margin-top: 10px; }
+  .duel-log div { padding: 3px 0; border-bottom: 1px dashed #2c2540; }
+  .code-box { width: 100%; min-height: 90px; background: #0a0812; color: #c9b8f0; border: 1px solid #3a3150; border-radius: 8px; padding: 8px; font-size: .62rem; font-family: monospace; resize: vertical; }
+  .duel-result { text-align: center; font-size: 1.4rem; font-weight: bold; color: var(--gold); padding: 12px; }
   .sell-one {
     display: block; width: calc(100% - 12px); margin: 0 6px 6px;
     padding: 5px; border-radius: 6px; cursor: pointer;
@@ -443,6 +466,7 @@
     <button class="tab-btn" data-page="opening">✨ Ouverture</button>
     <button class="tab-btn" data-page="binder">📖 Classeur</button>
     <button class="tab-btn" data-page="decks">🃏 Decks</button>
+    <button class="tab-btn" data-page="duel">⚔️ Duel</button>
   </div>
 
   <div class="page" id="page-journey">
@@ -465,6 +489,10 @@
 
   <div class="page" id="page-decks">
     <div id="decks-content"></div>
+  </div>
+
+  <div class="page" id="page-duel">
+    <div id="duel-content"></div>
   </div>
 
   <div class="page" id="page-binder">
@@ -1564,6 +1592,331 @@ function renderDecks() {
   });
 }
 
+/* ===== DUEL ===== */
+const DUEL_LIFE = 20;
+let duel = null;
+let duelView = 'menu';
+let duelSource = { type: 'auto' };
+let pc = null, dc = null;
+let hostCode = '', answerCode = '';
+
+function duelPower(c) { return (c.cmc || 0) + (c.isLegendary ? 2 : 0) + (c.rarity === 'mythic' ? 1 : 0); }
+function duelCard(c) { return { name: c.name, cmc: c.cmc || 0, rarity: c.rarity, isLegendary: !!c.isLegendary, image: c.image, set: c.set, colors: c.colors || [] }; }
+function drawUp(p) { while (p.hand.length < 5 && p.deck.length) p.hand.push(p.deck.shift()); }
+function refill(p) { if (!p.deck.length && p.discard.length) { p.deck = shuffle(p.discard.slice()); p.discard = []; } }
+
+function buildDuelDeck(source) {
+  let cards = [];
+  if (source && source.type === 'deck' && state.decks[source.id]) {
+    Object.entries(state.decks[source.id].cards).forEach(([cid, n]) => {
+      if (cid.startsWith('basic:')) return;
+      const c = state.collection[cid];
+      for (let i = 0; i < n && c; i++) cards.push(duelCard(c));
+    });
+  }
+  if (cards.length < 15) {
+    const pool = Object.values(state.collection).slice().sort((a, b) => duelPower(b) - duelPower(a));
+    const used = new Set(cards.map(c => c.name));
+    pool.forEach(c => { if (cards.length < 20 && !used.has(c.name)) { cards.push(duelCard(c)); used.add(c.name); } });
+  }
+  shuffle(cards);
+  return cards;
+}
+
+function startDuel(mode) {
+  const myCards = buildDuelDeck(duelSource);
+  if (!myCards.length) { showToast('Ouvre des packs d\'abord : il te faut des cartes !'); return; }
+  duel = {
+    mode, round: 1, over: false, result: null, log: ['⚔️ Le duel commence ! 20 PV chacun.'],
+    you: { life: DUEL_LIFE, deck: myCards, hand: [], discard: [], picked: null },
+    opp: { life: DUEL_LIFE, deck: mode === 'ai' ? buildDuelDeck({ type: 'auto' }) : [], hand: [], discard: [], picked: null, isAI: mode === 'ai' }
+  };
+  drawUp(duel.you);
+  if (duel.opp.isAI) drawUp(duel.opp);
+  duelView = 'game';
+  renderDuelTab();
+}
+
+function aiPick() {
+  const h = duel.opp.hand.slice().sort((a, b) => duelPower(b) - duelPower(a));
+  return Math.random() < 0.7 ? h[0] : h[Math.floor(Math.random() * h.length)];
+}
+
+function duelPick(idx) {
+  if (!duel || duel.over || duel.you.picked) return;
+  duel.you.picked = duel.you.hand[idx];
+  if (duel.mode === 'ai') {
+    duel.opp.picked = aiPick();
+    resolveRound();
+  } else if (dc && dc.readyState === 'open') {
+    const c = duel.you.picked;
+    dc.send(JSON.stringify({ t: 'pick', name: c.name, cmc: c.cmc, rarity: c.rarity, isLegendary: c.isLegendary, image: c.image }));
+    if (duel.opp.picked) resolveRound(); else renderDuelTab();
+  }
+}
+
+function resolveRound() {
+  const mine = duel.you.picked, theirs = duel.opp.picked;
+  if (!mine || !theirs) return;
+  const pm = duelPower(mine), po = duelPower(theirs);
+  let msg;
+  if (pm > po) { const d = pm - po; duel.opp.life -= d; msg = `Ton ${mine.name} (${pm}) bat ${theirs.name} (${po}) : −${d} PV adverse !`; }
+  else if (po > pm) { const d = po - pm; duel.you.life -= d; msg = `${theirs.name} (${po}) bat ton ${mine.name} (${pm}) : −${d} PV !`; }
+  else { duel.you.life--; duel.opp.life--; msg = `Égalité (${pm} vs ${po}) : −1 PV chacun !`; }
+  duel.log.unshift(`⚔️ Tour ${duel.round} : ${msg}`);
+  duel.you.discard.push(mine); duel.you.hand = duel.you.hand.filter(x => x !== mine); duel.you.picked = null;
+  duel.opp.discard.push(theirs); if (duel.opp.isAI) duel.opp.hand = duel.opp.hand.filter(x => x !== theirs);
+  duel.opp.picked = null;
+  refill(duel.you); drawUp(duel.you);
+  if (duel.opp.isAI) { refill(duel.opp); drawUp(duel.opp); }
+  duel.round++;
+  if (duel.mode === 'friend' && dc && dc.readyState === 'open') dc.send(JSON.stringify({ t: 'life', life: Math.max(duel.you.life, 0) }));
+  finishCheck();
+  renderDuelTab();
+}
+
+function finishCheck() {
+  if (duel.you.life > 0 && duel.opp.life > 0) return;
+  duel.over = true;
+  duel.result = duel.opp.life <= 0 && duel.you.life <= 0 ? '🤝 Égalité !' : (duel.opp.life <= 0 ? '🏆 Victoire !' : '💀 Défaite…');
+}
+
+function miniCard(c, extraClass, inner) {
+  return `<div class="hand-card ${extraClass || ''}">
+    ${c.image ? `<img src="${c.image}" alt="${escapeHtml(c.name)}" onerror="imgError(this)">` : `<div class="card-placeholder" style="padding:24px 6px">${escapeHtml(c.name)}</div>`}
+    <span class="hp">⚡${duelPower(c)}</span>
+    ${inner || ''}
+    <div class="hn">${escapeHtml(c.name)}</div>
+  </div>`;
+}
+
+function renderDuelGame(cont) {
+  const y = duel.you, o = duel.opp;
+  const oppStatus = duel.over ? '—' : (o.picked ? '✅ A joué sa carte' : (y.picked ? '⏳ En attente de sa carte…' : 'Réfléchit…'));
+  let reveal = '<p class="empty-msg" style="padding:14px">Choisis une carte à jouer ci-dessous !</p>';
+  if (y.picked && !o.picked) reveal = `<div class="duel-reveal">${miniCard(y.picked, '')}<div class="vs">⏳</div><div class="hand-card off"><div class="card-placeholder" style="padding:24px 6px">❓</div><div class="hn">Carte secrète</div></div></div>`;
+  else if (y.picked && o.picked) reveal = `<div class="duel-reveal">${miniCard(y.picked, '')}<div class="vs">VS</div>${miniCard(o.picked, '')}</div>`;
+  else if (o.picked) reveal = `<div class="duel-reveal"><div class="hand-card off"><div class="card-placeholder" style="padding:24px 6px">❓</div><div class="hn">Toi</div></div><div class="vs">VS</div>${miniCard(o.picked, '')}</div>`;
+  const lifePct = l => Math.max(0, Math.min(100, l / DUEL_LIFE * 100));
+  cont.innerHTML = `
+    <div class="binder-header">
+      <div><h3>⚔️ Duel — Tour ${duel.round}</h3><div class="sub">${duel.mode === 'ai' ? '🤖 Maya l\'IA' : '👥 Duel entre amis'} • Puissance = coût + 2 👑 + 1 mystique</div></div>
+      <button class="btn-secondary" id="duel-quit-btn">← Quitter</button>
+    </div>
+    <div class="duel-arena">
+      <div class="duel-side">
+        <div class="duel-name">🧑 Toi</div>
+        <div class="duel-life-num">${Math.max(y.life, 0)} PV</div>
+        <div class="lifebar"><div style="width:${lifePct(y.life)}%"></div></div>
+        <div class="duel-meta">Pioche : ${y.deck.length} • Main : ${y.hand.length}</div>
+      </div>
+      <div class="vs">VS</div>
+      <div class="duel-side">
+        <div class="duel-name">${duel.mode === 'ai' ? '🤖 Maya' : '👥 Ami'}</div>
+        <div class="duel-life-num">${Math.max(o.life, 0)} PV</div>
+        <div class="lifebar enemy"><div style="width:${lifePct(o.life)}%"></div></div>
+        <div class="duel-meta">${duel.mode === 'ai' ? `Pioche : ${o.deck.length} • ` : ''}${oppStatus}</div>
+      </div>
+    </div>
+    ${reveal}
+    ${duel.over
+      ? `<div class="duel-result">${duel.result}</div>
+         <div style="text-align:center">
+           <button class="scene-btn" id="duel-rematch-btn">🔄 Revanche</button>
+           <button class="scene-btn ghost" id="duel-menu-btn">🏠 Menu du duel</button>
+         </div>`
+      : `<div class="hand-grid">${y.hand.map((c, i) => miniCard(c, y.picked === c ? 'off' : '', y.picked === c ? '' : '')).join('')}</div>
+         ${y.picked ? '<p class="sell-note">Carte jouée ! ' + (duel.mode === 'ai' ? 'Résolution…' : 'En attente de ton ami…') + '</p>' : ''}`
+    }
+    <div class="duel-log">${duel.log.map(l => `<div>${l}</div>`).join('')}</div>
+  `;
+  document.getElementById('duel-quit-btn').addEventListener('click', quitDuel);
+  if (duel.over) {
+    document.getElementById('duel-rematch-btn').addEventListener('click', rematch);
+    document.getElementById('duel-menu-btn').addEventListener('click', quitDuel);
+  } else if (!y.picked) {
+    cont.querySelectorAll('.hand-grid .hand-card').forEach((el, i) => el.addEventListener('click', () => duelPick(i)));
+  }
+}
+
+function rematch() {
+  if (duel.mode === 'ai') { startDuel('ai'); return; }
+  if (dc && dc.readyState === 'open') dc.send(JSON.stringify({ t: 'rematch' }));
+  resetFriendSide();
+  renderDuelTab();
+}
+
+function resetFriendSide() {
+  const myCards = buildDuelDeck(duelSource);
+  duel.you = { life: DUEL_LIFE, deck: myCards, hand: [], discard: [], picked: null };
+  duel.opp = { life: DUEL_LIFE, deck: [], hand: [], discard: [], picked: null };
+  duel.round = 1; duel.over = false; duel.result = null;
+  duel.log = ['🔄 Nouvelle partie ! 20 PV chacun.'];
+  drawUp(duel.you);
+}
+
+function quitDuel() {
+  duelView = 'menu';
+  duel = null;
+  if (pc) { try { pc.close(); } catch (e) {} pc = null; dc = null; }
+  renderDuelTab();
+}
+
+function b64e(s) { return btoa(unescape(encodeURIComponent(s))); }
+function b64d(s) { return decodeURIComponent(escape(atob(s.trim()))); }
+function rtcConfig() { return { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }; }
+function gatherComplete(p) {
+  return new Promise(res => {
+    if (p.iceGatheringState === 'complete') return res();
+    const t = setTimeout(res, 2500);
+    p.addEventListener('icegatheringstatechange', () => { if (p.iceGatheringState === 'complete') { clearTimeout(t); res(); } });
+  });
+}
+function wireChannel() {
+  dc.onopen = () => { showToast('🔗 Connecté à ton ami ! Choisissez vos decks.'); duelView = 'friend-deck'; renderDuelTab(); };
+  dc.onclose = () => { showToast('Connexion fermée.'); if (duel && duel.mode === 'friend') { duelView = 'menu'; duel = null; renderDuelTab(); } };
+  dc.onmessage = ev => {
+    let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+    if (!duel) return;
+    if (m.t === 'pick') {
+      duel.opp.picked = { name: m.name, cmc: m.cmc, rarity: m.rarity, isLegendary: m.isLegendary, image: m.image };
+      if (duel.you.picked) resolveRound(); else renderDuelTab();
+    } else if (m.t === 'life') {
+      duel.opp.life = m.life; finishCheck(); renderDuelTab();
+    } else if (m.t === 'rematch') {
+      resetFriendSide(); renderDuelTab();
+    }
+  };
+}
+
+async function createHostCode() {
+  try {
+    pc = new RTCPeerConnection(rtcConfig());
+    dc = pc.createDataChannel('duel');
+    wireChannel();
+    await pc.setLocalDescription(await pc.createOffer());
+    await gatherComplete(pc);
+    hostCode = b64e(JSON.stringify(pc.localDescription));
+    duelView = 'friend-host';
+    renderDuelTab();
+  } catch (e) { showToast('Impossible de créer le code : ' + e.message); }
+}
+
+async function acceptAnswer() {
+  const val = document.getElementById('answer-input').value;
+  try {
+    await pc.setRemoteDescription(JSON.parse(b64d(val)));
+    showToast('Code accepté — connexion en cours…');
+  } catch (e) { showToast('Code invalide !'); }
+}
+
+async function joinWithCode() {
+  const val = document.getElementById('offer-input').value;
+  try {
+    const obj = JSON.parse(b64d(val));
+    pc = new RTCPeerConnection(rtcConfig());
+    pc.ondatachannel = e => { dc = e.channel; wireChannel(); };
+    await pc.setRemoteDescription(obj);
+    await pc.setLocalDescription(await pc.createAnswer());
+    await gatherComplete(pc);
+    answerCode = b64e(JSON.stringify(pc.localDescription));
+    duelView = 'friend-guest';
+    renderDuelTab();
+  } catch (e) { showToast('Code invalide !'); }
+}
+
+function renderDeckChoice(cont, mode) {
+  const decks = Object.entries(state.decks || {});
+  cont.innerHTML = `
+    <div class="binder-header">
+      <div><h3>${mode === 'ai' ? '🤖 Duel contre l\'IA' : '👥 Duel contre un ami'}</h3><div class="sub">Choisis ton deck (15 cartes minimum, sinon complété avec tes 20 meilleures cartes)</div></div>
+      <button class="btn-secondary" id="duel-back-btn">← Retour</button>
+    </div>
+    <div class="deck-chips">
+      <div class="set-chip ${duelSource.type === 'auto' ? 'active' : ''}" data-dsrc="auto"><span class="si">✨</span><span><div class="sn">Auto</div><div class="sd">Tes 20 meilleures cartes</div></span></div>
+      ${decks.map(([id, d]) => `<div class="set-chip ${duelSource.type === 'deck' && duelSource.id === id ? 'active' : ''}" data-dsrc="${id}"><span class="si">🃏</span><span><div class="sn">${escapeHtml(d.name)}</div><div class="sd">${deckTotal(d)} cartes</div></span></div>`).join('')}
+    </div>
+    <div style="text-align:center"><button class="scene-btn" id="duel-start-btn">⚔️ Lancer le duel</button></div>
+  `;
+  document.getElementById('duel-back-btn').addEventListener('click', () => { duelView = 'menu'; if (mode === 'friend') quitDuel(); renderDuelTab(); });
+  cont.querySelectorAll('[data-dsrc]').forEach(ch => ch.addEventListener('click', () => {
+    duelSource = ch.dataset.dsrc === 'auto' ? { type: 'auto' } : { type: 'deck', id: ch.dataset.dsrc };
+    renderDuelTab();
+  }));
+  document.getElementById('duel-start-btn').addEventListener('click', () => startDuel(mode));
+}
+
+function renderDuelTab() {
+  const cont = document.getElementById('duel-content');
+  if (duelView === 'game' && duel) { renderDuelGame(cont); return; }
+  if (duelView === 'friend-deck' && dc && dc.readyState === 'open') { renderDeckChoice(cont, 'friend'); return; }
+  if (duelView === 'ai-setup') { renderDeckChoice(cont, 'ai'); return; }
+  if (duelView === 'friend-host') {
+    cont.innerHTML = `
+      <div class="binder-header"><div><h3>📤 Code de jumelage — Étape 1/2</h3><div class="sub">Envoie ce code à ton ami (copie-colle par message). Il te renverra le sien.</div></div><button class="btn-secondary" id="duel-back-btn">← Annuler</button></div>
+      <textarea class="code-box" readonly id="host-code">${hostCode}</textarea>
+      <div style="text-align:center;margin:10px 0"><button class="scene-btn" id="copy-host-btn">📋 Copier mon code</button></div>
+      <p class="sell-note">Étape 2/2 : colle ci-dessous le code de réponse de ton ami.</p>
+      <textarea class="code-box" id="answer-input" placeholder="Colle ici le code de réponse de ton ami…"></textarea>
+      <div style="text-align:center;margin:10px 0"><button class="scene-btn" id="accept-answer-btn">🔗 Se connecter</button></div>
+    `;
+    document.getElementById('duel-back-btn').addEventListener('click', quitDuel);
+    document.getElementById('copy-host-btn').addEventListener('click', () => {
+      const ta = document.getElementById('host-code'); ta.select();
+      try { navigator.clipboard.writeText(hostCode); } catch (e) { document.execCommand('copy'); }
+      showToast('Code copié !');
+    });
+    document.getElementById('accept-answer-btn').addEventListener('click', acceptAnswer);
+    return;
+  }
+  if (duelView === 'friend-guest') {
+    cont.innerHTML = `
+      <div class="binder-header"><div><h3>📥 Code de réponse — Étape 2/2</h3><div class="sub">Renvoie ce code à ton ami. La connexion s'ouvrira automatiquement !</div></div><button class="btn-secondary" id="duel-back-btn">← Annuler</button></div>
+      <textarea class="code-box" readonly id="answer-code">${answerCode}</textarea>
+      <div style="text-align:center;margin:10px 0"><button class="scene-btn" id="copy-answer-btn">📋 Copier le code de réponse</button></div>
+      <p class="sell-note">⏳ En attente de connexion…</p>
+    `;
+    document.getElementById('duel-back-btn').addEventListener('click', quitDuel);
+    document.getElementById('copy-answer-btn').addEventListener('click', () => {
+      const ta = document.getElementById('answer-code'); ta.select();
+      try { navigator.clipboard.writeText(answerCode); } catch (e) { document.execCommand('copy'); }
+      showToast('Code copié !');
+    });
+    return;
+  }
+  duel = null;
+  cont.innerHTML = `
+    <div class="binder-header"><div><h3>⚔️ Duel</h3><div class="sub">Choisis ton mode de combat</div></div></div>
+    <div class="duel-menu">
+      <div class="pack-card" style="max-width:300px">
+        <div class="pack-art">🤖</div><div class="pack-name">Contre l'IA</div>
+        <div class="pack-desc">Affronte Maya l'IA, qui joue avec les meilleures cartes de ta propre collection. 20 PV chacun.</div>
+        <button class="cart-btn" id="duel-ai-btn">⚔️ Commencer</button>
+      </div>
+      <div class="pack-card" style="max-width:300px">
+        <div class="pack-art">👥</div><div class="pack-name">Contre un ami</div>
+        <div class="pack-desc">Jouez à distance avec un code de jumelage : connexion directe entre navigateurs, sans serveur !</div>
+        <div class="cart-actions">
+          <button class="cart-btn" id="duel-host-btn">📤 Créer un code</button>
+          <button class="cart-btn clear" id="duel-join-btn">📥 Entrer un code</button>
+        </div>
+      </div>
+    </div>
+    <p class="sell-note">Règles du duel rapide : 20 PV. Chaque tour, chacun révèle une carte. Puissance = coût + 2 si Légendaire 👑 + 1 si Mystique. Le plus fort fait perdre la différence en PV. Égalité : −1 PV chacun. Ta pioche se remélange quand elle est vide.</p>
+  `;
+  document.getElementById('duel-ai-btn').addEventListener('click', () => { duelView = 'ai-setup'; renderDuelTab(); });
+  document.getElementById('duel-host-btn').addEventListener('click', () => { duelView = 'friend-host'; renderDuelTab(); });
+  document.getElementById('duel-join-btn').addEventListener('click', () => {
+    cont.innerHTML = `
+      <div class="binder-header"><div><h3>📥 Entrer un code</h3><div class="sub">Colle le code de jumelage créé par ton ami.</div></div><button class="btn-secondary" id="duel-back-btn">← Retour</button></div>
+      <textarea class="code-box" id="offer-input" placeholder="Colle ici le code de ton ami…"></textarea>
+      <div style="text-align:center;margin:10px 0"><button class="scene-btn" id="join-btn">🔗 Se connecter</button></div>
+    `;
+    document.getElementById('duel-back-btn').addEventListener('click', () => { duelView = 'menu'; renderDuelTab(); });
+    document.getElementById('join-btn').addEventListener('click', joinWithCode);
+  });
+}
+
 function renderHistory() {
   const hist = document.getElementById('history-list');
   if (!hist) return;
@@ -1579,6 +1932,7 @@ function switchTab(name) {
   if (name === 'shop') renderShop();
   if (name === 'binder') renderBinder();
   if (name === 'decks') renderDecks();
+  if (name === 'duel') renderDuelTab();
 }
 
 document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.page)));
