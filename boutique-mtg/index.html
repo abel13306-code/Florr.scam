@@ -718,7 +718,8 @@ async function ensurePool() {
           mn: c.mana_cost || (c.card_faces ? c.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ') : ''),
           p: c.power != null ? parseFloat(c.power) : null,
           t: c.toughness != null ? parseFloat(c.toughness) : null,
-          o: c.oracle_text || (c.card_faces ? c.card_faces.map(f => f.oracle_text).filter(Boolean).join(' // ') : '') || ''
+          o: c.oracle_text || (c.card_faces ? c.card_faces.map(f => f.oracle_text).filter(Boolean).join(' // ') : '') || '',
+          ty: (c.type_line || '').toLowerCase()
         });
       });
       if (!data.has_more) { poolMeta.q++; poolMeta.p = 1; } else { poolMeta.p++; }
@@ -741,7 +742,7 @@ function pickFromPool(setCode, rarity, legendary) {
     id: `${setCode}:${c.n}`, name: c.n, image: c.i, rarity,
     cmc: c.m || 0, manaCost: c.mn || '', colors: c.c || [],
     isLegendary: !!c.l, set: setCode, setName: meta.name, setIcon: meta.icon,
-    power: c.p != null ? c.p : null, toughness: c.t != null ? c.t : null, text: c.o || ''
+    power: c.p != null ? c.p : null, toughness: c.t != null ? c.t : null, text: c.o || '', type: c.ty || ''
   };
 }
 const FALLBACK_CARDS = {
@@ -1107,7 +1108,8 @@ async function fetchCard(spec) {
       manaCost: c.mana_cost || (c.card_faces ? c.card_faces.map(f => f.mana_cost).filter(Boolean).join(' // ') : ''),
       colors, isLegendary: /legendary/i.test(c.type_line || ''), set: setCode, setName: set.name, setIcon: set.icon,
       power: c.power != null ? parseFloat(c.power) : null, toughness: c.toughness != null ? parseFloat(c.toughness) : null,
-      text: c.oracle_text || (c.card_faces ? c.card_faces.map(f => f.oracle_text).filter(Boolean).join(' // ') : '') || ''
+      text: c.oracle_text || (c.card_faces ? c.card_faces.map(f => f.oracle_text).filter(Boolean).join(' // ') : '') || '',
+      type: (c.type_line || '').toLowerCase()
     };
   } catch (e) {
     const pool = FALLBACK_CARDS[rarity] || FALLBACK_CARDS.common;
@@ -1179,7 +1181,7 @@ function showCards(cards, p, cs) {
           name: c.name, image: c.image, rarity: c.rarity, count: 0,
           cmc: c.cmc, colors: c.colors, isLegendary: c.isLegendary, manaCost: c.manaCost || '',
           power: c.power != null ? c.power : null, toughness: c.toughness != null ? c.toughness : null,
-          text: c.text || '', set: c.set, setName: c.setName, setIcon: c.setIcon
+          text: c.text || '', type: c.type || '', set: c.set, setName: c.setName, setIcon: c.setIcon
         };
       }
       state.collection[c.id].count++;
@@ -1692,12 +1694,13 @@ function classifyEff(sl) {
     if (m) return { kind: 'mana', col: m[1].replace(/[{}]/g, '').toUpperCase() };
     return { kind: 'mana', col: 'any' };
   }
-  if ((m = sl.match(/draw (a|\d+) card/))) return { kind: 'draw', n: m[1] === 'a' ? 1 : parseInt(m[1]) };
+  if ((m = sl.match(/draw (a|an|\d+|two|three|four) cards?/))) return { kind: 'draw', n: wordNum(m[1]) };
   if ((m = sl.match(/deals? (\d+) damage/))) return { kind: 'ping', n: parseInt(m[1]) };
   if ((m = sl.match(/gain(s)? (\d+) life/))) return { kind: 'gain', n: parseInt(m[2]) };
   if (/destroy target (creature|artifact|permanent)/.test(sl)) return { kind: 'destroy' };
   if (/exile target (creature|permanent|artifact)/.test(sl)) return { kind: 'exile' };
   if (/return target .*from (your|the) graveyard to the battlefield/.test(sl)) return { kind: 'rean' };
+  if ((m = sl.match(/target creature (gets|gains) \+(\d+)\/\+(\d+)/))) return { kind: 'boost', p: parseInt(m[2]), t: parseInt(m[3]) };
   if ((m = sl.match(/put (a|\d+|two|three) \+1\/\+1 counter/))) return { kind: 'counter', n: wordNum(m[1]) };
   if ((m = sl.match(/create (a|an|\d+|two|three) (\d+)\/(\d+)/))) {
     const n = m[1] === 'a' || m[1] === 'an' ? 1 : wordNum(m[1]);
@@ -1764,7 +1767,7 @@ function etbEffects(c, side) {
       }
     }
     else if (eff.kind === 'rean') {
-      const best = side.grave.filter(x => !x.isLand).sort((a, b) => (b.power || 0) - (a.power || 0))[0];
+      const best = side.grave.filter(x => !x.isLand && x.power != null && !x.spell).sort((a, b) => (b.power || 0) - (a.power || 0))[0];
       if (best) {
         side.grave.splice(side.grave.indexOf(best), 1);
         side.bf.push(mkCreature(best));
@@ -1856,10 +1859,17 @@ function mkCreature(c) {
   const ab = abilOf(c);
   return { uid: uidC++, name: c.name, image: c.image || '', p: typeof c.power === 'number' ? c.power : 0, t: typeof c.toughness === 'number' ? c.toughness : 1, dmg: 0, tapped: false, sick: !ab.haste, colors: (c.colors && c.colors.length ? c.colors : ['C']), text: c.text || '', ab, token: !!c.token, dtMark: false };
 }
+function isSpellCard(c) { return c && !c.isLand && /instant|sorcery|éphémère|rituel/i.test(c.type || ''); }
 function buildFullDeck(source) {
   let creatures = [];
+  let spells = [];
   const push = c => {
-    if (!c || typeof c.power !== 'number' || typeof c.toughness !== 'number') return;
+    if (!c) return;
+    if (isSpellCard(c)) {
+      spells.push({ name: c.name, image: c.image, cmc: c.cmc || 0, rarity: c.rarity, manaCost: c.manaCost || '', colors: c.colors || [], text: c.text || '', spell: true, type: /instant|éphémère/i.test(c.type || '') ? 'instant' : 'sorcery' });
+      return;
+    }
+    if (typeof c.power !== 'number' || typeof c.toughness !== 'number') return;
     creatures.push({ name: c.name, image: c.image, cmc: c.cmc || 0, rarity: c.rarity, manaCost: c.manaCost || '', colors: c.colors || [], power: c.power, toughness: c.toughness, text: c.text || '' });
   };
   if (source && source.type === 'deck' && state.decks[source.id]) {
@@ -1874,6 +1884,12 @@ function buildFullDeck(source) {
       if (creatures.length < 15 && typeof c.power === 'number' && typeof c.toughness === 'number' && !creatures.some(x => x.name === c.name)) push(c);
     });
   }
+  if (spells.length < 8) {
+    Object.values(state.collection).filter(isSpellCard).forEach(c => {
+      if (spells.length < 8 && !spells.some(x => x.name === c.name)) push(c);
+    });
+  }
+  spells = spells.slice(0, 10);
   const colors = {};
   creatures.forEach(c => (c.colors || []).forEach(col => { if ('WUBRG'.includes(col)) colors[col] = (colors[col] || 0) + 1; }));
   let top = Object.entries(colors).sort((a, b) => b[1] - a[1]).map(e => e[0]);
@@ -1884,8 +1900,8 @@ function buildFullDeck(source) {
     const basic = BASICS.find(b => b.colors[0] === top[i % top.length]) || BASICS[0];
     lands.push({ isLand: true, name: basic.name, image: basicImgs[basic.id] || '', colors: basic.colors.slice(), manaCost: '' });
   }
-  creatures = creatures.slice(0, Math.max(10, 40 - landCount));
-  const deck = creatures.concat(lands);
+  creatures = creatures.slice(0, Math.max(10, 40 - landCount - spells.length));
+  const deck = creatures.concat(spells, lands);
   shuffle(deck);
   return deck;
 }
@@ -1928,6 +1944,7 @@ function castFull(i) {
   if (duel.over || duel.phase !== 'main' || duel.turn !== 'you') return;
   const c = duel.you.hand[i];
   if (!c || c.isLand) return;
+  if (c.spell) { castSpellFull(i); return; }
   if (!canPay(duel.you, c.manaCost)) { showToast('Pas assez de mana : ' + manaBadge(c)); return; }
   payCost(duel.you, c.manaCost);
   duel.you.hand.splice(i, 1);
@@ -1936,6 +1953,80 @@ function castFull(i) {
   duel.log.unshift('✨ Tu invoques ' + c.name + ' (' + c.power + '/' + c.toughness + ') pour ' + manaBadge(c) + '.');
   etbEffects(nc, duel.you);
   renderDuelTab();
+}
+function castSpellFull(i) {
+  if (duel.over || duel.phase !== 'main' || duel.turn !== 'you') return;
+  const c = duel.you.hand[i];
+  if (!c || !c.spell) return;
+  if (!canPay(duel.you, c.manaCost)) { showToast('Pas assez de mana : ' + manaBadge(c)); return; }
+  payCost(duel.you, c.manaCost);
+  duel.you.hand.splice(i, 1);
+  duel.log.unshift('✨ Tu lances ' + c.name + ' (' + manaBadge(c) + ').');
+  resolveSpell(c, duel.you);
+  renderDuelTab();
+}
+function resolveSpell(c, side) {
+  const foe = side === duel.you ? duel.ai : duel.you;
+  const sents = (c.text || '').match(/[^.!?]+[.!?]/g) || [c.text || ''];
+  let target = null;
+  sents.forEach(raw => {
+    const sl = raw.trim().toLowerCase();
+    if (!sl || target) return;
+    let m;
+    if (/destroy all creatures/.test(sl)) {
+      [duel.you, duel.ai].forEach(p => p.bf.forEach(x => x.dmg = x.t));
+      duel.log.unshift('💥 ' + c.name + ' : toutes les créatures sont détruites !');
+      sweepDead();
+      return;
+    }
+    if ((m = sl.match(/deals? (\d+) damage to each creature/))) {
+      const n = parseInt(m[1]);
+      [duel.you, duel.ai].forEach(p => p.bf.forEach(x => x.dmg += n));
+      duel.log.unshift('🔥 ' + c.name + ' : ' + n + ' dégâts à chaque créature !');
+      sweepDead();
+      return;
+    }
+    if ((m = sl.match(/deals? (\d+) damage to each (player|opponent)/))) {
+      const n = parseInt(m[1]);
+      if (m[2] === 'player') { duel.you.life -= n; foe.life -= n; duel.log.unshift('🔥 ' + c.name + ' : ' + n + ' dégâts à chaque joueur !'); }
+      else { foe.life -= n; duel.log.unshift('🔥 ' + c.name + ' : ' + n + ' dégâts à l\'adversaire !'); }
+      return;
+    }
+    const eff = classifyEff(sl);
+    if (!eff) return;
+    if (eff.kind === 'draw') { for (let i = 0; i < eff.n; i++) drawFullOne(side); duel.log.unshift('📖 ' + c.name + ' : pioche ' + eff.n + ' carte(s).'); }
+    else if (eff.kind === 'gain') { side.life += eff.n; duel.log.unshift('💗 ' + c.name + ' : +' + eff.n + ' PV.'); }
+    else if (eff.kind === 'token') { for (let i = 0; i < eff.n; i++) side.bf.push(mkToken(eff)); duel.log.unshift('🐣 ' + c.name + ' : ' + eff.n + ' jeton(s) ' + eff.p + '/' + eff.t + '.'); }
+    else if (eff.kind === 'boost') {
+      const t = side.bf.slice().sort((a, b) => (b.p || 0) - (a.p || 0))[0];
+      if (t) { t.p += eff.p; t.t += eff.t; duel.log.unshift('🔴 ' + c.name + ' : ' + t.name + ' gagne +' + eff.p + '/+' + eff.t + '.'); }
+    }
+    else if (eff.kind === 'rean') {
+      const best = side.grave.filter(x => !x.isLand && x.power != null).sort((a, b) => (b.power || 0) - (a.power || 0))[0];
+      if (best) { side.grave.splice(side.grave.indexOf(best), 1); side.bf.push(mkCreature(best)); duel.log.unshift('💀✨ ' + c.name + ' : ' + best.name + ' revient au champ de bataille !'); }
+    }
+    else if (eff.kind === 'ping' || eff.kind === 'destroy' || eff.kind === 'exile') {
+      if (side === duel.you) target = eff;
+      else if (eff.kind === 'ping') { duel.you.life -= eff.n; duel.log.unshift('🔥 ' + c.name + ' : ' + eff.n + ' dégâts !'); }
+      else {
+        const t = duel.you.bf.slice().sort((x, y) => (y.p || 0) - (x.p || 0))[0];
+        if (t && !abilOf(t).indestructible) {
+          duel.you.bf = duel.you.bf.filter(x => x.uid !== t.uid);
+          if (eff.kind === 'destroy') duel.you.grave.push(t); else duel.you.exile.push(t);
+          duel.log.unshift((eff.kind === 'destroy' ? '☠️ ' : '🌌 ') + c.name + ' : ' + t.name + (eff.kind === 'destroy' ? ' détruit(e).' : ' exilé(e).'));
+        }
+      }
+    }
+  });
+  side.grave.push(Object.assign({}, c, { spell: true }));
+  if (target && side === duel.you) {
+    duel.pendingSpell = { name: c.name };
+    duel.targetKind = target.kind;
+    duel.targetDmg = target.n || 0;
+    duel.targetUid = null;
+    duel.phase = 'target';
+  }
+  checkEnd2();
 }
 function beginAttacks() {
   if (duel.over || duel.phase !== 'main') return;
@@ -2093,10 +2184,15 @@ function aiTakeTurn() {
       const c = h[0];
       payCost(ai, c.manaCost);
       ai.hand.splice(ai.hand.indexOf(c), 1);
-      const nc = mkCreature(c);
-      ai.bf.push(nc);
-      duel.log.unshift('🤖 Maya invoque ' + c.name + ' (' + c.power + '/' + c.toughness + ').');
-      etbEffects(nc, duel.ai);
+      if (c.spell) {
+        duel.log.unshift('🤖 Maya lance ' + c.name + ' (' + manaBadge(c) + ').');
+        resolveSpell(c, duel.ai);
+      } else {
+        const nc = mkCreature(c);
+        ai.bf.push(nc);
+        duel.log.unshift('🤖 Maya invoque ' + c.name + ' (' + c.power + '/' + c.toughness + ').');
+        etbEffects(nc, duel.ai);
+      }
       go = true;
     }
   }
@@ -2181,7 +2277,7 @@ function zoneBF(side, clickable, sel) {
 function zoneGrave(side, interactive) {
   const cards = side.grave;
   const thumbs = cards.map((c, idx) => {
-    const canRean = interactive && !c.isLand && duel.phase === 'main' && duel.turn === 'you';
+    const canRean = interactive && !c.isLand && !c.spell && c.power != null && duel.phase === 'main' && duel.turn === 'you';
     return `<div class="gcard ${canRean ? 'click' : ''} ${duel.reanIdx === idx ? 'sel' : ''}" ${canRean ? `data-grave="${idx}"` : ''} title="${escapeHtml(c.name)}${c.text ? ' — ' + escapeHtml(c.text).slice(0, 120) : ''}">${c.image ? `<img src="${c.image}" alt="${escapeHtml(c.name)}" onerror="imgError(this)">` : `<span class="gname">${escapeHtml(c.name)}</span>`}</div>`;
   }).join('');
   return `<div class="zone zone-grave"><div class="zone-title">🪦 Cimetière (${cards.length})${interactive && cards.some(c => !c.isLand) && duel.phase === 'main' && duel.turn === 'you' ? ' — clique une créature pour la ✨ réanimer' : ''}</div><div class="grave-list">${thumbs || '<span class="duel-meta">Vide</span>'}</div></div>`;
@@ -2251,35 +2347,39 @@ function useAb(idx) {
 function chooseTarget(tgt, uid) {
   if (duel.phase !== 'target') return;
   const src = duel.you.bf.find(x => x.uid === duel.targetUid);
+  const spellName = duel.pendingSpell ? duel.pendingSpell.name : null;
   const dmg = duel.targetDmg;
   const kind = duel.targetKind || 'ping';
   duel.phase = 'main';
   duel.targetUid = null;
   duel.targetDmg = 0;
   duel.targetKind = 'ping';
-  if (src) {
+  duel.pendingSpell = null;
+  const srcLifelink = src ? (src.ab || abilOf(src)).lifelink : false;
+  if (src || spellName) {
+    const srcLabel = src ? src.name : spellName;
     if (tgt === 'player' && kind === 'ping') {
       duel.ai.life -= dmg;
-      if ((src.ab || abilOf(src)).lifelink) duel.you.life += dmg;
-      duel.log.unshift('🔥 ' + src.name + ' inflige ' + dmg + ' dégâts à Maya !');
+      if (srcLifelink) duel.you.life += dmg;
+      duel.log.unshift('🔥 ' + srcLabel + ' inflige ' + dmg + ' dégâts à Maya !');
     } else if (tgt !== 'player') {
       const t = duel.ai.bf.find(x => x.uid === uid);
       if (t) {
         if (kind === 'ping') {
           t.dmg += dmg;
-          if ((src.ab || abilOf(src)).deathtouch && dmg > 0) t.dtMark = true;
-          if ((src.ab || abilOf(src)).lifelink) duel.you.life += dmg;
-          duel.log.unshift('🔥 ' + src.name + ' inflige ' + dmg + ' dégâts à ' + t.name + '.');
+          if (src && (src.ab || abilOf(src)).deathtouch && dmg > 0) t.dtMark = true;
+          if (srcLifelink) duel.you.life += dmg;
+          duel.log.unshift('🔥 ' + srcLabel + ' inflige ' + dmg + ' dégâts à ' + t.name + '.');
         } else if (kind === 'destroy') {
           if (!abilOf(t).indestructible) {
             duel.ai.bf = duel.ai.bf.filter(x => x.uid !== t.uid);
             duel.ai.grave.push(t);
-            duel.log.unshift('☠️ ' + t.name + ' est détruit(e) par ' + src.name + '.');
+            duel.log.unshift('☠️ ' + t.name + ' est détruit(e) par ' + srcLabel + '.');
           } else duel.log.unshift('💎 ' + t.name + ' est indestructible !');
         } else if (kind === 'exile') {
           duel.ai.bf = duel.ai.bf.filter(x => x.uid !== t.uid);
           duel.ai.exile.push(t);
-          duel.log.unshift('🌌 ' + t.name + ' est exilé(e) par ' + src.name + '.');
+          duel.log.unshift('🌌 ' + t.name + ' est exilé(e) par ' + srcLabel + '.');
         }
       }
     }
@@ -2295,12 +2395,13 @@ function cancelTarget() {
   duel.targetUid = null;
   duel.targetDmg = 0;
   duel.targetKind = 'ping';
+  duel.pendingSpell = null;
   renderDuelTab();
 }
 function graveClick(idx) {
   if (duel.phase !== 'main' || duel.turn !== 'you') return;
   const c = duel.you.grave[idx];
-  if (!c || c.isLand) return;
+  if (!c || c.isLand || c.spell || c.power == null) return;
   duel.reanIdx = duel.reanIdx === idx ? null : idx;
   duel.selAb = null;
   renderDuelTab();
@@ -2309,6 +2410,7 @@ function reanimate() {
   if (duel.phase !== 'main' || duel.turn !== 'you') return;
   const c = duel.you.grave[duel.reanIdx];
   if (!c) return;
+  if (c.spell || c.power == null) { showToast('Seules les créatures peuvent être réanimées !'); return; }
   const free = !!duel.reanFree;
   if (!free) {
     if (!canPay(duel.you, c.manaCost)) { showToast('Pas assez de mana pour réanimer ' + c.name + ' (' + manaBadge(c) + ')'); return; }
@@ -2343,11 +2445,13 @@ function abilStage() {
 }
 function targetStage() {
   const src = duel.you.bf.find(x => x.uid === duel.targetUid);
-  if (!src) { duel.phase = 'main'; return ''; }
+  const spellName = duel.pendingSpell ? duel.pendingSpell.name : null;
+  if (!src && !spellName) { duel.phase = 'main'; return ''; }
+  const srcLabel = src ? src.name : spellName;
   const kind = duel.targetKind || 'ping';
-  const title = kind === 'ping' ? `🎯 ${escapeHtml(src.name)} : ${duel.targetDmg} dégâts — choisis une cible`
-    : kind === 'destroy' ? `☠️ ${escapeHtml(src.name)} : détruis une créature adverse`
-    : `🌌 ${escapeHtml(src.name)} : exile une créature adverse`;
+  const title = kind === 'ping' ? `🎯 ${escapeHtml(srcLabel)} : ${duel.targetDmg} dégâts — choisis une cible`
+    : kind === 'destroy' ? `☠️ ${escapeHtml(srcLabel)} : détruis une créature adverse`
+    : `🌌 ${escapeHtml(srcLabel)} : exile une créature adverse`;
   const playerBtn = kind === 'ping' ? `<div style="text-align:center"><button class="scene-btn" data-tgtp="1">❤️ Maya (${Math.max(duel.ai.life, 0)} PV)</button></div>` : '';
   return `<div class="duel-result" style="font-size:1rem">${title}</div>
     ${playerBtn}
@@ -2455,8 +2559,9 @@ function fullHandCard(c, i) {
   const badge = c.isLand ? '<span class="hp">🏞️</span>' : `<span class="hp">${manaBadge(c)}</span>`;
   const btn = c.isLand
     ? `<button class="hand-btn" data-land="${i}" ${duel.you.landPlayed ? 'disabled' : ''}>🏞️ Poser</button>`
-    : `<button class="hand-btn" data-cast="${i}" ${canPay(duel.you, c.manaCost) ? '' : 'disabled'}>✨ Invoquer</button>`;
-  return `<div class="hand-card">${img}${badge}<div class="hn">${escapeHtml(c.name)}${c.isLand ? '' : ' • ' + (c.power ?? '?') + '/' + (c.toughness ?? '?')}</div>${btn}</div>`;
+    : `<button class="hand-btn" data-cast="${i}" ${canPay(duel.you, c.manaCost) ? '' : 'disabled'}>✨ ${c.spell ? 'Lancer' : 'Invoquer'}</button>`;
+  const info = c.isLand ? '' : c.spell ? ' • ' + (c.type === 'instant' ? '⚡ Éphémère' : '🧙 Rituel') : ' • ' + (c.power ?? '?') + '/' + (c.toughness ?? '?');
+  return `<div class="hand-card">${img}${badge}<div class="hn">${escapeHtml(c.name)}${info}</div>${btn}</div>`;
 }
 
 function startQuickDuel(mode) {
@@ -2829,7 +2934,7 @@ document.addEventListener('keydown', e => {
 });
 
 async function repairCardData() {
-  const broken = Object.entries(state.collection).filter(([, c]) => c && !c.isLand && (c.power == null || c.toughness == null || !c.manaCost) && !c.ptTried && c.set && c.name);
+  const broken = Object.entries(state.collection).filter(([, c]) => c && !c.isLand && (c.power == null || c.toughness == null || !c.manaCost || !c.type) && !c.ptTried && c.set && c.name);
   if (!broken.length) return;
   for (const [, c] of broken) {
     c.ptTried = true;
@@ -2845,6 +2950,7 @@ async function repairCardData() {
         if (c.toughness == null && d.toughness != null && !isNaN(parseFloat(d.toughness))) c.toughness = parseFloat(d.toughness);
         if (!c.manaCost && d.mana_cost) c.manaCost = d.mana_cost;
         if (!c.text) c.text = d.oracle_text || (d.card_faces ? d.card_faces.map(f => f.oracle_text).filter(Boolean).join(' // ') : '') || '';
+        if (!c.type && d.type_line) c.type = d.type_line.toLowerCase();
         if (c.power != null && c.toughness != null) saveState();
       }
     } catch (e) {}
