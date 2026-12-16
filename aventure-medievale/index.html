@@ -29,7 +29,7 @@
 <script>
 "use strict";
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
-const TILE=32, MAPW=128, MAPH=114, VW=960, VH=540;
+const TILE=32, MAPW=150, MAPH=114, VW=960, VH=540;
 let state='title', tick=0;
 
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
@@ -37,7 +37,7 @@ const rng = mulberry32(20240614);
 
 let map=[], entities=[], items=[], fireballs=[], bolts=[], floaters=[], toasts=[], particles=[];
 let player, mainQuest=0, sideQuest=0, dialog=null, camera={x:0,y:0};
-let level=1, quest=null, caveDark=false, failReason=null, becameKing=false, cheatT=0;
+let level=1, quest=null, caveDark=false, failReason=null, becameKing=false, cheatT=0, tutDone=false;
 
 const LEVELS=[
  {title:"La Princesse enlevée",brief:["Roi Aldric : Morgane la sorcière et son dragon ont enlevé la princesse Aurore !","Tuez la sorcière dans sa grotte (ouest) pour prendre la Clé du Château,","puis terrassez le dragon et délivrez la princesse !"]},
@@ -159,6 +159,14 @@ function buildMap(){
   for(let y=79;y<=86;y++)for(let x=42;x<=57;x++)map[y][x]='#';
   for(let y=80;y<=85;y++)for(let x=43;x<=56;x++)map[y][x]='F';
   map[86][49]='Y';
+  for(let y=2;y<=111;y++){map[y][126]='T';map[y][127]='T';}
+  for(let y=50;y<=53;y++){map[y][126]='.';map[y][127]='.';}
+  for(let y=2;y<=3;y++)for(let x=126;x<=147;x++)map[y][x]='T';
+  for(let y=4;y<=111;y++)for(let x=128;x<=131;x++)map[y][x]='S';
+  for(let y=4;y<=111;y++)for(let x=132;x<=147;x++)map[y][x]='~';
+  for(let y=3;y<=9;y++)for(let x=3;x<=11;x++)map[y][x]='.';
+  for(let x=3;x<=11;x++){map[3][x]='T';map[9][x]=(x===7?'Z':'T');}
+  for(let y=3;y<=9;y++){map[y][3]='T';map[y][11]='T';}
 }
 
 function mk(t,x,y,o){return Object.assign({type:t,x,y,w:26,h:26,hp:10,maxHp:10,dmg:3,spd:1,dir:'down',
@@ -189,6 +197,10 @@ function spawnLevel(n){
   const E=(t,x,y,hp,dmg,xp,spd,o)=>entities.push(mk(t,x*TILE,y*TILE,
     Object.assign({hp:Math.round(hp*1.5*m),maxHp:Math.round(hp*1.5*m),dmg:Math.round(dmg*m),
     xp:Math.round(xp*m),spd},o||{})));
+  [[136,20],[142,34],[139,52],[145,66],[134,74],[141,86],[137,98],[144,26],[133,44],[146,58],[135,92],[143,104]].forEach(p=>E('fish',p[0],p[1],12,0,8,1.4,{w:20,h:14}));
+  E('moonfish',140,60,220,12,250,1.1,{w:56,h:40,chiefAtk:true});
+  entities.push(mk('fisher',129.5*TILE,51*TILE,{solidNpc:true,w:26,h:26}));
+  entities.push(mk('boat',132*TILE,55*TILE,{solidNpc:true,w:52,h:30}));
   if(n===1){
     E('slime',27,33,8,3,8,.7); E('slime',13,30,8,3,8,.7);
     E('bandit',36,8,15,5,16,1.1); E('bandit',41,13,15,5,16,1.1);
@@ -280,7 +292,10 @@ function spawnLevel(n){
   items.push(Object.assign({kind:'chest',loot:'potion',opened:false},freeSpot(48*TILE,94*TILE)));
   E('dragon',22.5,7,95,13,120,1.0,{w:52,h:40,shootT:0,shootInt:2800,aggro:TILE*4});
   E('dragon',26.5,7,95,13,120,1.0,{w:52,h:40,shootT:0,shootInt:2800,aggro:TILE*4});
-  for(const e of entities){const s=findFreeSpawn(e.x,e.y,e.w,e.h);e.x=s.x;e.y=s.y;}
+  for(const e of entities){
+    if(e.type==='fish'||e.type==='moonfish'||e.type==='boat')continue;
+    const s=findFreeSpawn(e.x,e.y,e.w,e.h);e.x=s.x;e.y=s.y;
+  }
   quest={text:levelText(n),kills:0,need:0,target:null,collected:0,collectNeed:0,needTurnIn:false,turnedIn:false,done:false};
   if(n===2){quest.target='wolf';quest.need=8;}
   if(n===3){quest.collectNeed=4;quest.needTurnIn=true;}
@@ -297,11 +312,13 @@ function startLevel(n){
   level=n;
   const keep=player?{atk:player.atk,def:player.def,lvl:player.level,xp:player.xp,xpNext:player.xpNext,
     maxHp:player.maxHp,potions:player.potions,hasSword:player.hasSword,
-    hasCrossbow:player.hasCrossbow,hasTalisman:player.hasTalisman,hasEnchant:player.hasEnchant}:null;
+    hasCrossbow:player.hasCrossbow,hasTalisman:player.hasTalisman,hasEnchant:player.hasEnchant,
+    faim:player.faim,diams:player.diams,food:player.food,hasHarpoon:player.hasHarpoon,hasRod:player.hasRod}:null;
   resetGame();
   if(keep){player.atk=keep.atk;player.def=keep.def;player.level=keep.lvl;player.xp=keep.xp;player.xpNext=keep.xpNext;
     player.maxHp=keep.maxHp;player.hp=player.maxHp;player.potions=5;player.hasSword=keep.hasSword;
-    player.hasCrossbow=keep.hasCrossbow;player.hasTalisman=keep.hasTalisman;player.hasEnchant=keep.hasEnchant;}
+    player.hasCrossbow=keep.hasCrossbow;player.hasTalisman=keep.hasTalisman;player.hasEnchant=keep.hasEnchant;
+    player.faim=keep.faim;player.diams=keep.diams;player.food=keep.food;player.hasHarpoon=keep.hasHarpoon;player.hasRod=keep.hasRod;}
   if(n>1){mainQuest=3;map[14][28]='P';map[14][29]='P';}
   toast('— Niveau '+n+'/10 : '+LEVELS[n-1].title+' —');
   toast('Quête : '+levelText(n));
@@ -345,14 +362,22 @@ function findFreeSpawn(px,py,w,h){
 
 function resetGame(){
   buildMap(); spawnEntities(); becameKing=false;
-  for(const e of entities){const s=findFreeSpawn(e.x,e.y,e.w,e.h);e.x=s.x;e.y=s.y;}
-  const ps=findFreeSpawn(22*TILE,26*TILE,24,26);
+  for(const e of entities){
+    if(e.type==='fish'||e.type==='moonfish'||e.type==='boat')continue;
+    const s=findFreeSpawn(e.x,e.y,e.w,e.h);e.x=s.x;e.y=s.y;
+  }
+  const ps=(level===1&&!tutDone)?{x:7*TILE+4,y:6*TILE+3}:findFreeSpawn(22*TILE,26*TILE,24,26);
   player={x:ps.x,y:ps.y,w:24,h:26,hp:22,maxHp:22,atk:6,def:0,level:1,xp:0,
     xpNext:25,potions:5,hasKey:false,hasAmulet:false,hasSword:false,dir:'up',
     invT:0,swingT:0,swingDir:'down',swingId:0,spd:2.3,alive:true,witchMet:false,
-    mounted:false,boltT:0,hasCrossbow:false,hasTalisman:false,hasEnchant:false,frozenT:0,fogMet:false,cheatMet:false};
+    mounted:false,boltT:0,hasCrossbow:false,hasTalisman:false,hasEnchant:false,frozenT:0,fogMet:false,cheatMet:false,
+    faim:100,diams:0,food:{viande:0,fruit:0,pomme:0,poisson:0},hasHarpoon:false,hasRod:false,rodT:0,faimWarn:false,starveT:0};
   mainQuest=0; sideQuest=0; dialog=null; failReason=null;
-  toast("Utilisez ZQSD / WASD / flèches pour marcher. ESPACE : attaquer. E : action.");
+  if(level===1&&!tutDone){
+    toast('Tutoriel : lisez les panneaux de la clairière, puis entrez dans le portail bleu au sud !');
+  } else {
+    toast("Utilisez ZQSD / WASD / flèches pour marcher. ESPACE : attaquer. E : action.");
+  }
 }
 
 function toast(msg){toasts.push({msg,t:4200}); if(toasts.length>3)toasts.shift();}
@@ -361,7 +386,7 @@ const keys={};
 addEventListener('keydown',e=>{
   if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key))e.preventDefault();
   keys[e.key.toLowerCase()]=true; initAudio();
-  if(state==='title'&&(e.key==='Enter'||e.key===' ')){level=1;state='play';resetGame();return;}
+  if(state==='title'&&(e.key==='Enter'||e.key===' ')){level=1;tutDone=false;state='play';resetGame();return;}
   if(state==='gameover'&&e.key==='Enter'){startLevel(level);state='play';return;}
   if(state==='victory'&&e.key==='Enter'){
     if(level<11){startLevel(level+1);state='play';}else{level=1;state='title';}
@@ -372,6 +397,7 @@ addEventListener('keydown',e=>{
     if(e.key==='e'||e.key==='E')interact();
     if(e.key==='p'||e.key==='P')drinkPotion();
     if(e.key==='c'||e.key==='C')shootBolt();
+    if(e.key==='f'||e.key==='F')eatFood();
   }
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
@@ -427,6 +453,12 @@ function moveEntity(e,dx,dy){
   if(dx!==0){ if(rectFree(e.x+dx,e.y,e.w,e.h)) e.x+=dx; }
   if(dy!==0){ if(rectFree(e.x,e.y+dy,e.w,e.h)) e.y+=dy; }
 }
+function swim(e,dx,dy){
+  if(!dx&&!dy)return true;
+  const nx=e.x+dx,ny=e.y+dy;
+  if(tileAt(nx+e.w/2,ny+e.h/2)!=='~')return false;
+  e.x=nx;e.y=ny;return true;
+}
 
 function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y);}
 
@@ -459,6 +491,17 @@ function damageEnemy(e,dmg){
     e.dead=true;
     burst(e.x+e.w/2,e.y+e.h/2,'#f1c40f',16); sfx.die();
     gainXp(e.xp||10);
+    const F=player.food;
+    if(e.type==='wolf'){F.viande++;floater(e.x,e.y-10,'🍖 +1 viande','#ffb46e');}
+    if(e.type==='bandit'){F.fruit++;floater(e.x,e.y-10,'🍒 +1 fruit','#ff8ea0');}
+    if(e.type==='gnome'){F.pomme++;floater(e.x,e.y-10,'🍎 +1 pomme magique','#9eff9e');}
+    if(e.type==='fish'){F.poisson++;floater(e.x,e.y-10,'🐟 +1 poisson','#7fd4ff');}
+    if(e.type==='moonfish'){F.poisson+=3;floater(e.x,e.y-10,'🐟 +3 poissons','#7fd4ff');toast('🐟⚔️ Le POISSON-LUNE est vaincu ! Il se dégonfle en calmars... +3 poissons !');}
+    const bossTypes=['wolfchief','banditchief','gorchief','skarlchief','ogrechef','spiderqueen','rivalchief','witch','dragon','icedragon','sorcererking','moonfish'];
+    if(bossTypes.includes(e.type)){
+      player.diams+=3;floater(e.x,e.y-10,'💎 +3 diamants','#9ecfff');
+      toast('💎 Boss vaincu : +3 diamants ! Troquez-les avec les paysans du marché du château (E).');
+    }
     if(e.type==='witch'){
       player.hasKey=true;
       toast("Morgane s'effondre ! Vous récupérez la Clé du Château !");
@@ -500,6 +543,18 @@ function hurtPlayer(dmg){
   player.hp-=real; player.invT=800; sfx.hurt();
   floater(player.x+12,player.y,"-"+real,'#ff5252');
   if(player.hp<=0){player.hp=0;player.alive=false;state='gameover';}
+}
+
+function eatFood(){
+  if(state!=='play')return;
+  const f=player.food;
+  if(player.faim>=95){toast("Vous n'avez pas faim pour le moment.");return;}
+  if(f.poisson>0){f.poisson--;player.faim=Math.min(100,player.faim+35);toast('🐟 Miam ! Un poisson : +35 faim');}
+  else if(f.pomme>0){f.pomme--;player.faim=Math.min(100,player.faim+30);toast('🍎 Miam ! Une pomme magique : +30 faim');}
+  else if(f.viande>0){f.viande--;player.faim=Math.min(100,player.faim+25);toast('🍖 Miam ! De la viande : +25 faim');}
+  else if(f.fruit>0){f.fruit--;player.faim=Math.min(100,player.faim+15);toast('🍒 Miam ! Un fruit : +15 faim');}
+  else{toast("Vous n'avez aucune nourriture ! Chassez loups, brigants, gnomes... ou pêchez !");return;}
+  sfx.pick(); floater(player.x+12,player.y,'Miam !','#ffd75e');
 }
 
 function drinkPotion(){
@@ -562,6 +617,17 @@ function talkKing(){
   }
 }
 function talkVillager(){
+  const vn=nearNpc();
+  if(vn&&vn.y<15*TILE){
+    if(player.diams>=1){
+      player.diams--;player.potions+=2;player.food.fruit+=2;player.food.viande++;
+      openDialog(["Paysan du marché : Un diamant ! Marché conclu, chevalier :","2 potions, 2 fruits et 1 viande contre votre gemme !","Revenez quand vous voulez : les boss en regorgent !"]);
+      toast('🤝 Troc : -1 💎 → +2 potions, +2 fruits, +1 viande'); sfx.pick();
+    } else {
+      openDialog(["Paysan du marché : Beau temps, n'est-ce pas ?","J'échange des vivres contre des DIAMANTS : tuez des rois et des boss,","puis revenez me voir : chaque diamant vaut un troc avec moi !"]);
+    }
+    return;
+  }
   if(level===3){
     if(quest.collected>=4){
       openDialog(["Pierre le paysan : Les quatre herbes luminées ! Ma fille est sauvée !",
@@ -601,6 +667,23 @@ function talkVillager(){
     openDialog(["Pierre le paysan : Que les dieux vous protègent, chevalier !"]);
   }
 }
+function talkFisher(){
+  if(!player.hasHarpoon||!player.hasRod){
+    player.hasHarpoon=true;player.hasRod=true;
+    openDialog([
+      "Pêcheur Éloi : Bienvenue sur la Côte de l'Est, chevalier !",
+      "Prenez ce HARPOON : il allonge votre portée et frappe fort les poissons.",
+      "Et voici ma vieille CANNE À PÊCHE : tenez-vous au bord de l'eau (plage de sable),","et elle pêchera toute seule pour vous !",
+      "Méfiez-vous du POISSON-LUNE qui roule au large... et mangez regularly (F) !"
+    ]);
+    toast('🎣 Vous recevez le HARPOON et la CANNE À PÊCHE !'); sfx.pick();
+  } else {
+    openDialog(["Pêcheur Éloi : Le Poisson-Lune roule au large comme un tonneau...",
+      "Approchez-vous du bord avec votre harpon, et faites attention à sa charge !",
+      "Mangez du poisson (F) : c'est le meilleur remontant !"]);
+  }
+}
+
 function talkPrincess(){
   if(level>1){
     openDialog(["Princesse Aurore : Courage, Sire Gauvain ! Le royaume compte sur vous !"]);
@@ -623,6 +706,7 @@ function interact(){
   if(npc){
     if(npc.type==='king')talkKing();
     else if(npc.type==='villager')talkVillager();
+    else if(npc.type==='fisher')talkFisher();
     else if(npc.type==='princess')talkPrincess();
     else if(npc.type==='lostvill')talkLostVillager(npc);
     else if(npc.type==='horse'){
@@ -759,6 +843,13 @@ function update(dt){
   if(touchDir.x||touchDir.y){dx=touchDir.x;dy=touchDir.y;}
   if(dx&&dy){dx*=.707;dy*=.707;}
   if(player.frozenT>0)player.frozenT-=dt;
+  player.faim=Math.max(0,player.faim-dt*0.0002);
+  if(player.faim<25&&!player.faimWarn){player.faimWarn=true;toast('⚠️ Vous avez faim ! Appuyez sur F pour manger.');}
+  if(player.faim>=50)player.faimWarn=false;
+  if(player.faim<=0){
+    player.starveT=(player.starveT||0)+dt;
+    if(player.starveT>=3000){player.starveT=0;hurtPlayer(2);toast('⚠️ Affamé : vous perdez des PV ! (F pour manger)');}
+  }
   if((dx||dy)&&player.frozenT<=0){
     player.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
     const ms=player.spd*(player.mounted?1.9:1);
@@ -777,6 +868,19 @@ function update(dt){
     toast('Vous ressortez de la maison.'); sfx.pick();
   }
   const ctile=map[pty]&&map[pty][ptx];
+  if(ctile==='Z'&&!tutDone){
+    tutDone=true;
+    player.x=22*TILE; player.y=26*TILE;
+    toast('Portail magique : bienvenue au village ! Parlez au Roi Aldric (E).'); sfx.pick();
+  }
+  if(player.hasRod){
+    let nearWater=false;
+    for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]])if(tileAt((ptx+ox)*TILE+16,(pty+oy)*TILE+16)==='~')nearWater=true;
+    if(map[pty][ptx]==='S'&&nearWater){
+      player.rodT=(player.rodT||0)+dt;
+      if(player.rodT>=9000){player.rodT=0;player.food.poisson++;floater(player.x+12,player.y,'🐟 +1 poisson','#7fd4ff');sfx.pick();}
+    }
+  }
   if(ctile==='X'&&!player.cheatMet){
     player.cheatMet=true; cheatT=0;
     player.x=48*TILE; player.y=80*TILE;
@@ -807,6 +911,28 @@ function update(dt){
     if(e.type==='slime'){
       if(tick%2400<dt&&d>60){const a=rng()*Math.PI*2;e.wa=Math.cos(a)*e.spd;e.wv=Math.sin(a)*e.spd;e.wt=1200;}
       if(e.wt>0){e.wt-=dt;moveEntity(e,e.wa||0,e.wv||0);}
+    }
+    if(e.type==='fish'||e.type==='moonfish'){
+      if(e.type==='moonfish'&&e.dashT>0){
+        e.rollA=(e.rollA||0)+.35;
+        if(!swim(e,e.dashVx,e.dashVy))e.dashT=0;
+      } else {
+        const attracted=e.type==='fish'&&map[Math.floor((player.y+13)/TILE)]&&map[Math.floor((player.y+13)/TILE)][Math.floor((player.x+12)/TILE)]==='S'&&d<TILE*6;
+        const chase=e.type==='moonfish'&&d<TILE*8&&d>40;
+        if(attracted||chase){
+          const a=Math.atan2(player.y-e.y,player.x-e.x);
+          e.wa=Math.cos(a)*e.spd*(chase?1.5:.7);e.wv=Math.sin(a)*e.spd*(chase?1.5:.7);e.wt=400;
+        } else {
+          e.wt=(e.wt||0)-dt;
+          if(e.wt<=0){const a=rng()*Math.PI*2;e.wa=Math.cos(a)*e.spd;e.wv=Math.sin(a)*e.spd;e.wt=1200+rng()*1400;}
+        }
+        if(e.wt>0||chase||attracted){
+          if(!swim(e,e.wa||0,e.wv||0)){
+            if(!swim(e,e.wa||0,0)&&!swim(e,0,e.wv||0))e.wt=60;
+          }
+          e.dir=Math.abs(e.wa||0)>Math.abs(e.wv||0)?((e.wa||0)>0?'right':'left'):((e.wv||0)>0?'down':'up');
+        }
+      }
     }
     if(HOSTILE.includes(e.type)){
       if(d<TILE*7&&d>30){
@@ -875,7 +1001,7 @@ function update(dt){
         }
       }
     }
-    if(!e.solidNpc&&d<e.w/2+player.w/2+6)hurtPlayer(e.dmg);
+    if(!e.solidNpc&&e.dmg>0&&d<e.w/2+player.w/2+6)hurtPlayer(e.dmg);
   }
 
   for(let i=fireballs.length-1;i>=0;i--){
@@ -907,11 +1033,13 @@ function update(dt){
   }
 
   if(player.swingT>130){
-    const reach=42, px=player.x+12+Math.cos(angOf(player.swingDir))*reach, py=player.y+13+Math.sin(angOf(player.swingDir))*reach;
+    const reach=player.hasHarpoon?58:42, px=player.x+12+Math.cos(angOf(player.swingDir))*reach, py=player.y+13+Math.sin(angOf(player.swingDir))*reach;
     for(const e of entities){
       if(e.dead||e.solidNpc||e.type==='licorne'||e.swingId===player.swingId)continue;
       if(Math.hypot(px-(e.x+e.w/2),py-(e.y+e.h/2))<e.w/2+16&&!lineBlocked(player.x+12,player.y+13,px,py)){
-        e.swingId=player.swingId; damageEnemy(e,player.atk+Math.floor(rng()*3));
+        e.swingId=player.swingId;
+        const harp=(player.hasHarpoon&&(e.type==='fish'||e.type==='moonfish'))?4:0;
+        damageEnemy(e,player.atk+Math.floor(rng()*3)+harp);
       }
     }
   }
@@ -1067,6 +1195,13 @@ function drawWorld(){
         ctx.beginPath();ctx.arc(sx+16,sy+16,9,0,7);ctx.fill();
         ctx.fillStyle='#e0b3ff';ctx.beginPath();ctx.arc(sx+16,sy+16,4,0,7);ctx.fill();
       }
+      if(t==='Z'){
+        ctx.fillStyle='#3a2a5a';ctx.fillRect(sx,sy,TILE,TILE);
+        const pg=0.5+Math.sin(tick/200)*0.3;
+        ctx.fillStyle='rgba(120,220,255,'+pg.toFixed(2)+')';
+        ctx.beginPath();ctx.arc(sx+16,sy+16,11+Math.sin(tick/200)*2,0,7);ctx.fill();
+        ctx.fillStyle='#d8f6ff';ctx.beginPath();ctx.arc(sx+16,sy+16,5,0,7);ctx.fill();
+      }
       if(t==='O'||t==='Y'){
         ctx.fillStyle='#3a2a5a';ctx.fillRect(sx,sy,TILE,TILE);
         const pg=0.5+Math.sin(tick/200)*0.3;
@@ -1108,6 +1243,16 @@ function drawWorld(){
     ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(sx-24,sy,48,7);
     ctx.fillStyle='#ffd700';ctx.fillRect(sx-23,sy+1,46*Math.min(1,cheatT/5000),5);
     ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.strokeRect(sx-24.5,sy-.5,49,8);
+  }
+
+  if(camera.x<13*TILE&&camera.y<11*TILE){
+    const signs=[[4.2,4.9,'ZQSD / flèches : marcher'],[4.2,5.9,'ESPACE : attaquer'],[4.2,6.9,'E : parler / agir'],[4.2,7.9,'F : manger (surveillez votre faim !)']];
+    for(const sg of signs){
+      const sx=sg[0]*TILE-camera.x, sy=sg[1]*TILE-camera.y;
+      const tw=sg[2].length*6.2;
+      ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(sx-8,sy-14,tw+16,20);
+      ctx.fillStyle='#ffe9a8';ctx.font='12px Segoe UI';ctx.fillText(sg[2],sx,sy);
+    }
   }
 
   for(const it of items){
@@ -1295,6 +1440,36 @@ function drawCreature(e,sx,sy){
     ctx.fillStyle='#7a5a34';ctx.fillRect(sx+5,sy+9+bob*.3,14,14);
     ctx.fillStyle='#e8c39e';ctx.beginPath();ctx.arc(sx+12,sy+6+bob*.3,5,0,7);ctx.fill();
     ctx.fillStyle='#4a3418';ctx.fillRect(sx+7,sy+1+bob*.3,10,3);
+  }
+  if(t==='fisher'){
+    ctx.fillStyle='#2b6a8f';ctx.fillRect(sx+5,sy+9+bob*.3,14,14);
+    ctx.fillStyle='#e8c39e';ctx.beginPath();ctx.arc(sx+12,sy+6+bob*.3,5,0,7);ctx.fill();
+    ctx.fillStyle='#c9a227';ctx.fillRect(sx+6,sy+bob*.3,12,4);
+    ctx.fillStyle='#8a5a2b';ctx.fillRect(sx+20,sy+5+bob*.3,3,15);
+    ctx.strokeStyle='#d8f6ff';ctx.beginPath();ctx.moveTo(sx+22,sy+8+bob*.3);ctx.quadraticCurveTo(sx+30,sy+16+bob*.3,sx+27,sy+24+bob*.3);ctx.stroke();
+  }
+  if(t==='boat'){
+    ctx.fillStyle='#6d4520';ctx.beginPath();ctx.moveTo(sx+4,sy+16);ctx.lineTo(sx+48,sy+16);ctx.lineTo(sx+40,sy+28);ctx.lineTo(sx+12,sy+28);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#a9744a';ctx.fillRect(sx+4,sy+13,44,4);
+    ctx.fillStyle='#c9a227';ctx.fillRect(sx+24,sy+1,3,12);
+    ctx.fillStyle='#f0e8d8';ctx.beginPath();ctx.moveTo(sx+28,sy+2);ctx.lineTo(sx+41,sy+11);ctx.lineTo(sx+28,sy+11);ctx.closePath();ctx.fill();
+  }
+  if(t==='fish'){
+    const fx=sx+e.w/2,fy=sy+e.h/2;
+    ctx.fillStyle=e.hitT>0?'#fff':'#ff9a5e';
+    ctx.beginPath();ctx.ellipse(fx,fy,9,5,0,0,7);ctx.fill();
+    ctx.beginPath();ctx.moveTo(fx+8,fy);ctx.lineTo(fx+15,fy-5);ctx.lineTo(fx+15,fy+5);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#222';ctx.fillRect(fx-5,fy-2,2,2);
+  }
+  if(t==='moonfish'){
+    const fx=sx+e.w/2,fy=sy+e.h/2;
+    ctx.save();ctx.translate(fx,fy);ctx.rotate(e.rollA||0);
+    ctx.fillStyle=e.hitT>0?'#fff':'#f4e8b8';
+    ctx.beginPath();ctx.arc(0,0,19,0,7);ctx.fill();
+    ctx.fillStyle='#d9c98a';
+    [[7,-5,4],[-8,4,3],[3,9,2.5],[-4,-10,2]].forEach(c=>{ctx.beginPath();ctx.arc(c[0],c[1],c[2],0,7);ctx.fill();});
+    ctx.fillStyle='#222';ctx.fillRect(4,-6,4,4);
+    ctx.restore();
   }
   if(t==='princess'){
     ctx.fillStyle='#ff9ecb';ctx.beginPath();ctx.moveTo(sx+4,sy+26);ctx.lineTo(sx+20,sy+26);ctx.lineTo(sx+16,sy+8);ctx.lineTo(sx+8,sy+8);ctx.fill();
@@ -1515,23 +1690,31 @@ function drawCreature(e,sx,sy){
 }
 
 function drawHud(){
-  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(10,10,330,112);
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(10,10,330,136);
   ctx.fillStyle='#3b1f1f';ctx.fillRect(18,18,200,14);
   ctx.fillStyle='#e74c3c';ctx.fillRect(18,18,200*player.hp/player.maxHp,14);
   ctx.fillStyle='#fff';ctx.font='bold 11px Segoe UI';ctx.fillText('PV '+player.hp+'/'+player.maxHp,22,29);
   ctx.fillStyle='#2b2b4a';ctx.fillRect(18,38,200,10);
   ctx.fillStyle='#ffd75e';ctx.fillRect(18,38,200*player.xp/player.xpNext,10);
+  ctx.fillStyle='#3b2a12';ctx.fillRect(18,52,200,10);
+  ctx.fillStyle='#ff9a2e';ctx.fillRect(18,52,200*player.faim/100,10);
   ctx.fillStyle='#fff';ctx.font='bold 11px Segoe UI';
-  ctx.fillText('Niv. '+player.level+'   Att. '+player.atk+(player.hasSword?' ⚔':'')+(player.hasEnchant?' ✨':'')+(player.hasTalisman?' 🧿':'')+(player.hasCrossbow?' 🏹 (C)':'')+(player.mounted?' 🐴':'')+'   Potions : '+player.potions+' (P)',18,62);
+  ctx.fillText('Faim '+Math.round(player.faim)+'/100 (F : manger)',22,61);
+  ctx.fillText('Niv. '+player.level+'   Att. '+player.atk+(player.hasSword?' ⚔':'')+(player.hasEnchant?' ✨':'')+(player.hasTalisman?' 🧿':'')+(player.hasCrossbow?' 🏹 (C)':'')+(player.hasHarpoon?' 🔱':'')+(player.hasRod?' 🎣':'')+(player.mounted?' 🐴':'')+'   Potions : '+player.potions+' (P)',18,78);
   const q= level>1?questText()
     : mainQuest===0?'Parlez au Roi Aldric (E)'
     : mainQuest===1?'Tuez la sorcière Morgane (grotte à l’ouest)'
     : mainQuest===2?(player.hasSword?'Entrez dans le château (nord), sauvez la princesse':'Château (nord) : sauvez la princesse')
     : 'Retournez voir la princesse Aurore !';
   ctx.fillStyle='#ffe9a8';
-  ctx.fillText('📜 Niveau '+level+'/10 : '+LEVELS[level-1].title,18,80);
-  ctx.fillText('⚔ Quête : '+q,18,94);
-  if(level===1&&sideQuest===1)ctx.fillText('✦ Quête : retrouver l’amulette (forêt est)',18,108);
+  ctx.fillText('📜 Niveau '+level+'/10 : '+LEVELS[level-1].title,18,96);
+  ctx.fillText('⚔ Quête : '+q,18,110);
+  if(level===1&&sideQuest===1)ctx.fillText('✦ Quête : retrouver l’amulette (forêt est)',18,124);
+  ctx.fillStyle='rgba(0,0,0,.55)';ctx.fillRect(VW-250,10,240,50);
+  ctx.fillStyle='#9ecfff';ctx.font='bold 13px Segoe UI';
+  ctx.fillText('💎 Diamants : '+player.diams+'  (troc : paysans du marché)',VW-236,30);
+  ctx.fillStyle='#fff';ctx.font='12px Segoe UI';
+  ctx.fillText('🍖 '+player.food.viande+'   🍒 '+player.food.fruit+'   🍎 '+player.food.pomme+'   🐟 '+player.food.poisson,VW-236,50);
 
   let ty=VH-24;
   for(let i=toasts.length-1;i>=0;i--){
@@ -1588,7 +1771,7 @@ function drawTitle(){
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
   ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
   ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
-  ctx.fillText('Version 5.11 (château agrandi aux étals de paysans, passage secret hors des frontières) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
+  ctx.fillText('Version 5.12 (mer du Poisson-Lune, pêche & harpon, barre de faim, diamants & troc, tutoriel) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 

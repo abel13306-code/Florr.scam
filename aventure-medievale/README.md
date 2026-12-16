@@ -175,6 +175,26 @@ en mieux au fil des niveaux et des quêtes.
 ⚠️ Toutes les créatures ont **1,5× plus de vie** qu'avant : les combats sont plus longs
 et épiques !
 
+## 🌊 La Mer de l'Est, la pêche et la faim (v5.12)
+
+- **Nouvelle carte 150 × 114** : au-delà du désert de l'est, une **plage de sable**
+  puis l'immense **Mer de l'Est** (passage ouvert dans la côte à mi-hauteur).
+- **Le Pêcheur Éloi** et sa **barque** vous accueillent sur la plage : parlez-lui (E)
+  pour recevoir le **HARPOON** (portée allongée, +4 dégâts sur les poissons) et la
+  **CANNE À PÊCHE** (restez au bord de l'eau : elle pêche toute seule !).
+- **12 poissons** nagent dans la mer et s'approchent curieux quand vous êtes sur la plage.
+- **Le Poisson-Lune** 🌕 boss des mers : une lune vivante qui **roule** comme un tonneau
+  et vous charge ! Vainquez-le pour 3 diamants et 3 poissons.
+- **Barre de faim** (sous la barre d'XP) : elle baisse avec le temps ; à 0 vous perdez
+  des PV ! Appuyez sur **F** pour manger :
+  🍖 **viande** (loups, +25) · 🍒 **fruits** (brigands, +15) · 🍎 **pommes magiques**
+  (gnomes, +30) · 🐟 **poisson** (+35, pêche ou poissons vaincus).
+- **💎 Diamants** : chaque **roi ou boss** vaincu rapporte **3 diamants**.
+  **Troc** avec les paysans du marché du château (à côté de la princesse) :
+  1 diamant = 2 potions + 2 fruits + 1 viande.
+- **Tutoriel** : chaque nouvelle partie commence dans une **clairière séparée** avec des
+  panneaux explicatifs (déplacement, attaque, action, faim) et un **portail bleu** vers le village.
+
 ## 🔓 Code triche (salle secrète aux torches)
 
 Un **cheat code** est caché dans le château :
@@ -199,7 +219,7 @@ Exemple : restez sur le **5** → vous commencez le niveau 5 (La Licorne Perdue)
 ## 🛠️ Technique
 
 - HTML5 Canvas, JavaScript vanilla (aucune dépendance, aucun build)
-- Carte de 128 × 114 cases (le passage secret sort des anciennes frontières au sud !) :
+- Carte de 150 × 114 cases (le passage secret sort des anciennes frontières au sud, la mer s'étend à l'est !) :
   village, forêt, lac avec pont (trésor sur la rive est !),
   grotte de la sorcière, **grand château agrandi avec ses étals de paysans**, château du dragon gardé par 2 dragons, territoires sauvages,
   la **forêt profonde du sud** avec sa clairière du Boss Ogre,
@@ -211,5 +231,5 @@ Exemple : restez sur le **5** → vous commencez le niveau 5 (La Licorne Perdue)
   la **salle du cheat code** (torches et chiffres 2-11, cachée derrière la princesse),
   et **4 salles au trésor secrètes** accessibles par les portails des maisons
 - Systèmes : dialogues, quêtes (récompenses renforcées : +5 attaque / +2 défense), combat, XP/niveaux, coffres, potions (5 au début de chaque niveau),
-  éclairage progressif (torche), effets sonores (Web Audio) — version 5.11
+  éclairage progressif (torche), faim & nourriture, pêche, diamants & troc, effets sonores (Web Audio) — version 5.12
 - Génération déterministe de la carte (graine fixe) : le royaume est identique à chaque partie
