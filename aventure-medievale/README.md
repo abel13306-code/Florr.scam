@@ -44,6 +44,10 @@ avec **5 potions de soin**. En cas de défaite, vous réessayez le niveau en cou
 | `ESPACE` | Attaquer à l'épée |
 | `E` | Parler aux PNJ / ouvrir les coffres / monter ou descendre du cheval |
 | `C` | Tirer un carreau d'arbalète (une fois l'arbalète obtenue) |
+| `H` | Lancer un harpon (munitions infinies, une fois reçu d'Éloi) |
+| `L` | Lancer la canne à pêche : visez l'eau pour pêcher ! |
+| `M` | Changer d'arme en main : ⚔ épée (rapide) / 🔱 harpon (longue portée) |
+| `F` | Manger (utilise le meilleur aliment) |
 | `P` | Boire une potion de soin |
 | `ENTRÉE` | Passer au niveau suivant après une victoire |
 
@@ -174,6 +178,14 @@ en mieux au fil des niveaux et des quêtes.
 
 ⚠️ Toutes les créatures ont **1,5× plus de vie** qu'avant : les combats sont plus longs
 et épiques !
+
+## ⛵ La barque, les harpons et les deux armes (v5.13)
+
+- **⛵ Barque navigable** : approchez-vous de la barque amarrée près du Pêcheur Éloi et appuyez sur `E` pour embarquer ! Naviguez librement sur la mer (également sur le sable pour accoster). Pour débarquer, longez la plage et appuyez sur `E`.
+- **🔱 Harpons illimités (`H`)** : lancez des harpons dans la direction où vous regardez, avec des **munitions infinies** ! Ils volent au-dessus de l'eau et infligent +4 dégâts aux poissons et au Poisson-Lune.
+- **🎣 Canne à pêche lancée (`L`)** : appuyez sur `L` pour lancer votre ligne. Si l'hameçon tombe dans l'eau, vous remontez un poisson en quelques secondes. Sur la terre ferme, la ligne revient vide !
+- **⚔/🔱 Deux armes en main (`M`)** : alternez entre l'**épée** (coups rapides, portée courte) et le **harpon** (longue portée, coups plus lents, redoutable sur les poissons). L'arme équipée est visible dans le HUD et dans la main du chevalier.
+- **🗡️ Correction importante** : les ennemis qui se collent au chevalier (comme la sorcière Morgane qui poursuit) sont désormais correctement touchés par les coups d'épée, même au contact.
 
 ## 🌊 La Mer de l'Est, la pêche et la faim (v5.12)
 

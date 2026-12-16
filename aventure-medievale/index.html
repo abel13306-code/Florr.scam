@@ -35,7 +35,7 @@ let state='title', tick=0;
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}}
 const rng = mulberry32(20240614);
 
-let map=[], entities=[], items=[], fireballs=[], bolts=[], floaters=[], toasts=[], particles=[];
+let map=[], entities=[], items=[], fireballs=[], bolts=[], harpoons=[], floaters=[], toasts=[], particles=[];
 let player, mainQuest=0, sideQuest=0, dialog=null, camera={x:0,y:0};
 let level=1, quest=null, caveDark=false, failReason=null, becameKing=false, cheatT=0, tutDone=false;
 
@@ -187,7 +187,7 @@ function levelText(n){
 }
 
 function spawnLevel(n){
-  entities=[];items=[];fireballs=[];bolts=[];particles=[];floaters=[];toasts=[];
+  entities=[];items=[];fireballs=[];bolts=[];harpoons=[];particles=[];floaters=[];toasts=[];
   caveDark=false;
   entities.push(mk('king',24*TILE-8,24*TILE,{solidNpc:true,w:28,h:28}));
   entities.push(mk('villager',18*TILE,28*TILE+8,{solidNpc:true}));
@@ -313,12 +313,12 @@ function startLevel(n){
   const keep=player?{atk:player.atk,def:player.def,lvl:player.level,xp:player.xp,xpNext:player.xpNext,
     maxHp:player.maxHp,potions:player.potions,hasSword:player.hasSword,
     hasCrossbow:player.hasCrossbow,hasTalisman:player.hasTalisman,hasEnchant:player.hasEnchant,
-    faim:player.faim,diams:player.diams,food:player.food,hasHarpoon:player.hasHarpoon,hasRod:player.hasRod}:null;
+    faim:player.faim,diams:player.diams,food:player.food,hasHarpoon:player.hasHarpoon,hasRod:player.hasRod,weapon:player.weapon}:null;
   resetGame();
   if(keep){player.atk=keep.atk;player.def=keep.def;player.level=keep.lvl;player.xp=keep.xp;player.xpNext=keep.xpNext;
     player.maxHp=keep.maxHp;player.hp=player.maxHp;player.potions=5;player.hasSword=keep.hasSword;
     player.hasCrossbow=keep.hasCrossbow;player.hasTalisman=keep.hasTalisman;player.hasEnchant=keep.hasEnchant;
-    player.faim=keep.faim;player.diams=keep.diams;player.food=keep.food;player.hasHarpoon=keep.hasHarpoon;player.hasRod=keep.hasRod;}
+    player.faim=keep.faim;player.diams=keep.diams;player.food=keep.food;player.hasHarpoon=keep.hasHarpoon;player.hasRod=keep.hasRod;player.weapon=keep.hasHarpoon?(keep.weapon||'epee'):'epee';}
   if(n>1){mainQuest=3;map[14][28]='P';map[14][29]='P';}
   toast('— Niveau '+n+'/10 : '+LEVELS[n-1].title+' —');
   toast('Quête : '+levelText(n));
@@ -371,7 +371,7 @@ function resetGame(){
     xpNext:25,potions:5,hasKey:false,hasAmulet:false,hasSword:false,dir:'up',
     invT:0,swingT:0,swingDir:'down',swingId:0,spd:2.3,alive:true,witchMet:false,
     mounted:false,boltT:0,hasCrossbow:false,hasTalisman:false,hasEnchant:false,frozenT:0,fogMet:false,cheatMet:false,
-    faim:100,diams:0,food:{viande:0,fruit:0,pomme:0,poisson:0},hasHarpoon:false,hasRod:false,rodT:0,faimWarn:false,starveT:0};
+    faim:100,diams:0,food:{viande:0,fruit:0,pomme:0,poisson:0},hasHarpoon:false,hasRod:false,rodT:0,faimWarn:false,starveT:0,weapon:'epee',harpT:0,lineBob:null,inBoat:false};
   mainQuest=0; sideQuest=0; dialog=null; failReason=null;
   if(level===1&&!tutDone){
     toast('Tutoriel : lisez les panneaux de la clairière, puis entrez dans le portail bleu au sud !');
@@ -398,6 +398,9 @@ addEventListener('keydown',e=>{
     if(e.key==='p'||e.key==='P')drinkPotion();
     if(e.key==='c'||e.key==='C')shootBolt();
     if(e.key==='f'||e.key==='F')eatFood();
+    if(e.key==='m'||e.key==='M')switchWeapon();
+    if(e.key==='h'||e.key==='H')shootHarpoon();
+    if(e.key==='l'||e.key==='L')castLine();
   }
 });
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
@@ -448,6 +451,10 @@ function lineBlocked(x0,y0,x1,y1){
 function rectFree(x,y,w,h){
   const pts=[[x+2,y+2],[x+w-2,y+2],[x+2,y+h-2],[x+w-2,y+h-2],[x+w/2,y+h/2]];
   return !pts.some(p=>SOLID(tileAt(p[0],p[1])));
+}
+function boatFree(x,y,w,h){
+  const pts=[[x+2,y+2],[x+w-2,y+2],[x+2,y+h-2],[x+w-2,y+h-2],[x+w/2,y+h/2]];
+  return pts.every(p=>{const t=tileAt(p[0],p[1]);return t==='~'||t==='S';});
 }
 function moveEntity(e,dx,dy){
   if(dx!==0){ if(rectFree(e.x+dx,e.y,e.w,e.h)) e.x+=dx; }
@@ -578,7 +585,7 @@ function advanceDialog(){
 
 function nearNpc(){
   for(const e of entities){
-    if(!e.solidNpc||e.dead)continue;
+    if(!e.solidNpc||e.dead||e.ridden)continue;
     if(dist(player,e)<44)return e;
   }
   return null;
@@ -672,14 +679,18 @@ function talkFisher(){
     player.hasHarpoon=true;player.hasRod=true;
     openDialog([
       "Pêcheur Éloi : Bienvenue sur la Côte de l'Est, chevalier !",
-      "Prenez ce HARPOON : il allonge votre portée et frappe fort les poissons.",
-      "Et voici ma vieille CANNE À PÊCHE : tenez-vous au bord de l'eau (plage de sable),","et elle pêchera toute seule pour vous !",
-      "Méfiez-vous du POISSON-LUNE qui roule au large... et mangez regularly (F) !"
+      "Prenez ce HARPOON : appuyez sur H pour en LANCER un (munitions infinies) !",
+      "Il allonge aussi votre portée au corps à corps (M pour l'équiper en main).",
+      "Et voici ma vieille CANNE À PÊCHE : appuyez sur L pour la LANCER vers l'eau,",
+      "ou tenez-vous sur le sable au bord de l'eau : elle pêchera toute seule !",
+      "Ma barque est amarrée juste là : E pour embarquer et naviguer sur la mer !",
+      "Méfiez-vous du POISSON-LUNE qui roule au large... et mangez régulièrement (F) !"
     ]);
-    toast('🎣 Vous recevez le HARPOON et la CANNE À PÊCHE !'); sfx.pick();
+    toast('🎣 Vous recevez le HARPOON (H) et la CANNE À PÊCHE (L) !'); sfx.pick();
   } else {
     openDialog(["Pêcheur Éloi : Le Poisson-Lune roule au large comme un tonneau...",
       "Approchez-vous du bord avec votre harpon, et faites attention à sa charge !",
+      "H pour lancer un harpon, L pour lancer la ligne, M pour changer d'arme en main !",
       "Mangez du poisson (F) : c'est le meilleur remontant !"]);
   }
 }
@@ -702,6 +713,21 @@ function talkPrincess(){
 }
 
 function interact(){
+  if(player.inBoat){
+    const ptx=Math.floor((player.x+12)/TILE), pty=Math.floor((player.y+13)/TILE);
+    for(const [ox,oy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+      if(map[pty+oy]&&map[pty+oy][ptx+ox]==='S'){
+        player.inBoat=false;
+        const bt=entities.find(e=>e.type==='boat');
+        if(bt)bt.ridden=false;
+        player.x=(ptx+ox)*TILE+4; player.y=(pty+oy)*TILE+2;
+        toast('Vous débarquez sur la plage.'); sfx.pick();
+        return;
+      }
+    }
+    toast("Il faut longer la plage (sable) pour débarquer !");
+    return;
+  }
   const npc=nearNpc();
   if(npc){
     if(npc.type==='king')talkKing();
@@ -712,6 +738,11 @@ function interact(){
     else if(npc.type==='horse'){
       if(player.mounted){player.mounted=false;toast('Vous descendez du cheval.');}
       else{player.mounted=true;toast('Vous enfourchez le cheval ! Il va bien plus vite. (E pour descendre)');sfx.pick();}
+    }
+    else if(npc.type==='boat'){
+      npc.ridden=true; player.inBoat=true;
+      player.x=npc.x+2; player.y=npc.y;
+      toast('⛵ Vous montez dans la barque ! Naviguez sur la mer. (E près de la plage pour débarquer)'); sfx.pick();
     }
     return;
   }
@@ -763,6 +794,28 @@ function shootBolt(){
   const a=angOf(player.dir);
   bolts.push({x:player.x+12,y:player.y+13,vx:Math.cos(a)*6,vy:Math.sin(a)*6,t:1400});
   sfx.swing();
+}
+function shootHarpoon(){
+  if(!player.hasHarpoon||player.harpT>0)return;
+  player.harpT=600;
+  const a=angOf(player.dir);
+  harpoons.push({x:player.x+12,y:player.y+13,vx:Math.cos(a)*7,vy:Math.sin(a)*7,t:1500});
+  sfx.swing();
+}
+function castLine(){
+  if(!player.hasRod||player.lineBob)return;
+  const a=angOf(player.dir);
+  const bx=player.x+12+Math.cos(a)*76, by=player.y+13+Math.sin(a)*76;
+  const fish=tileAt(bx,by)==='~';
+  player.lineBob={x:bx,y:by,t:fish?2600:900,fish:fish};
+  sfx.swing();
+}
+function switchWeapon(){
+  if(!player.hasHarpoon){toast("Le harpon se trouve chez Éloi le pêcheur, sur la plage de l'Est !");return;}
+  player.weapon=(player.weapon==='harpon')?'epee':'harpon';
+  if(player.weapon==='harpon')toast("🔱 Harpon en main : longue portée, coups plus lents ! (M pour l'épée)");
+  else toast('⚔ Épée en main : coups rapides ! (M pour le harpon)');
+  sfx.pick();
 }
 function iceShoot(e){
   const a=Math.atan2(player.y-e.y,player.x-e.x);
@@ -852,8 +905,15 @@ function update(dt){
   }
   if((dx||dy)&&player.frozenT<=0){
     player.dir=Math.abs(dx)>Math.abs(dy)?(dx>0?'right':'left'):(dy>0?'down':'up');
-    const ms=player.spd*(player.mounted?1.9:1);
-    moveEntity(player,dx*ms,dy*ms);
+    const ms=player.spd*(player.mounted?1.9:1)*(player.inBoat?1.35:1);
+    if(player.inBoat){
+      if(dx!==0&&boatFree(player.x+dx*ms,player.y,24,26))player.x+=dx*ms;
+      if(dy!==0&&boatFree(player.x,player.y+dy*ms,24,26))player.y+=dy*ms;
+    }else moveEntity(player,dx*ms,dy*ms);
+  }
+  if(player.inBoat){
+    const bt=entities.find(e=>e.type==='boat');
+    if(bt){bt.x=player.x-2;bt.y=player.y;}
   }
 
   const ptx=Math.floor((player.x+12)/TILE), pty=Math.floor((player.y+13)/TILE);
@@ -1020,6 +1080,14 @@ function update(dt){
   }
 
   if(player.boltT>0)player.boltT-=dt;
+  if(player.harpT>0)player.harpT-=dt;
+  if(player.lineBob){
+    player.lineBob.t-=dt;
+    if(player.lineBob.t<=0){
+      if(player.lineBob.fish){player.food.poisson++;floater(player.lineBob.x,player.lineBob.y,'🐟 +1 poisson','#7fd4ff');sfx.pick();}
+      player.lineBob=null;
+    }
+  }
   for(let i=bolts.length-1;i>=0;i--){
     const b=bolts[i];
     b.x+=b.vx*dt/16; b.y+=b.vy*dt/16; b.t-=dt;
@@ -1031,14 +1099,28 @@ function update(dt){
       }
     }
   }
+  for(let i=harpoons.length-1;i>=0;i--){
+    const b=harpoons[i];
+    b.x+=b.vx*dt/16; b.y+=b.vy*dt/16; b.t-=dt;
+    const htt=tileAt(b.x,b.y);
+    if(b.t<=0||(SOLID(htt)&&htt!=='~')){burst(b.x,b.y,'#b0b6c2',5);harpoons.splice(i,1);continue;}
+    for(const e of entities){
+      if(e.dead||e.solidNpc||e.type==='licorne')continue;
+      if(Math.hypot(b.x-(e.x+e.w/2),b.y-(e.y+e.h/2))<e.w/2+8){
+        const bonus=(e.type==='fish'||e.type==='moonfish')?4:0;
+        damageEnemy(e,player.atk+3+bonus);burst(b.x,b.y,'#dfe6ef',6);harpoons.splice(i,1);break;
+      }
+    }
+  }
 
-  if(player.swingT>130){
-    const reach=player.hasHarpoon?58:42, px=player.x+12+Math.cos(angOf(player.swingDir))*reach, py=player.y+13+Math.sin(angOf(player.swingDir))*reach;
+  if(player.swingT>((player.weapon==='harpon')?180:130)){
+    const harpW=player.weapon==='harpon';
+    const reach=harpW?58:42;
     for(const e of entities){
       if(e.dead||e.solidNpc||e.type==='licorne'||e.swingId===player.swingId)continue;
-      if(Math.hypot(px-(e.x+e.w/2),py-(e.y+e.h/2))<e.w/2+16&&!lineBlocked(player.x+12,player.y+13,px,py)){
+      if(Math.hypot(player.x+12-(e.x+e.w/2),player.y+13-(e.y+e.h/2))<reach+e.w/2+8&&!lineBlocked(player.x+12,player.y+13,e.x+e.w/2,e.y+e.h/2)){
         e.swingId=player.swingId;
-        const harp=(player.hasHarpoon&&(e.type==='fish'||e.type==='moonfish'))?4:0;
+        const harp=(harpW&&(e.type==='fish'||e.type==='moonfish'))?4:0;
         damageEnemy(e,player.atk+Math.floor(rng()*3)+harp);
       }
     }
@@ -1074,7 +1156,7 @@ function update(dt){
   camera.x=Math.max(0,Math.min(MAPW*TILE-VW,camera.x));
   camera.y=Math.max(0,Math.min(MAPH*TILE-VH,camera.y));
 
-  if(!rectFree(player.x,player.y,player.w,player.h)){
+  if(!player.inBoat&&!rectFree(player.x,player.y,player.w,player.h)){
     const s=findFreeSpawn(player.x,player.y,player.w,player.h);
     player.x=s.x;player.y=s.y;
     toast("Le chevalier se libère du bloc !");
@@ -1325,6 +1407,22 @@ function drawWorld(){
     ctx.strokeStyle='#c9a227';ctx.lineWidth=3;
     ctx.beginPath();ctx.moveTo(sx-b.vx*2,sy-b.vy*2);ctx.lineTo(sx,sy);ctx.stroke();ctx.lineWidth=1;
   }
+  for(const b of harpoons){
+    const sx=b.x-camera.x,sy=b.y-camera.y;
+    const an=Math.atan2(b.vy,b.vx);
+    ctx.save();ctx.translate(sx,sy);ctx.rotate(an);
+    ctx.strokeStyle='#8a5a2b';ctx.lineWidth=3;
+    ctx.beginPath();ctx.moveTo(-16,0);ctx.lineTo(6,0);ctx.stroke();
+    ctx.fillStyle='#dfe6ef';ctx.beginPath();ctx.moveTo(6,-3);ctx.lineTo(13,0);ctx.lineTo(6,3);ctx.closePath();ctx.fill();
+    ctx.restore();ctx.lineWidth=1;
+  }
+  if(player.lineBob){
+    const bx=player.lineBob.x-camera.x,by=player.lineBob.y-camera.y;
+    ctx.strokeStyle='rgba(230,240,255,.8)';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(player.x+12-camera.x,player.y+13-camera.y);ctx.lineTo(bx,by);ctx.stroke();ctx.lineWidth=1;
+    ctx.fillStyle=(Math.floor(tick/300)%2===0)?'#e23b4a':'#f4f6f8';
+    ctx.beginPath();ctx.arc(bx,by,4,0,7);ctx.fill();
+  }
 
   {
     const zx0=FOGZONE.x0*TILE-camera.x,zy0=FOGZONE.y0*TILE-camera.y;
@@ -1395,6 +1493,11 @@ function drawWorld(){
 }
 
 function drawKnight(sx,sy,blink){
+  if(player.inBoat){
+    ctx.fillStyle='#6d4520';ctx.beginPath();ctx.moveTo(sx-6,sy+20);ctx.lineTo(sx+30,sy+20);ctx.lineTo(sx+24,sy+32);ctx.lineTo(sx,sy+32);ctx.closePath();ctx.fill();
+    ctx.fillStyle='#a9744a';ctx.fillRect(sx-6,sy+17,36,4);
+    if(Math.floor(tick/700)%2===0){ctx.fillStyle='rgba(127,212,255,.35)';ctx.beginPath();ctx.arc(sx+12,sy+30,14,0,Math.PI);ctx.fill();}
+  }
   if(blink)ctx.globalAlpha=.4;
   ctx.fillStyle='#c9ccd4';ctx.fillRect(sx+4,sy+8,16,14);
   ctx.fillStyle='#e23b4a';ctx.fillRect(sx+4,sy+8,16,4);
@@ -1448,7 +1551,7 @@ function drawCreature(e,sx,sy){
     ctx.fillStyle='#8a5a2b';ctx.fillRect(sx+20,sy+5+bob*.3,3,15);
     ctx.strokeStyle='#d8f6ff';ctx.beginPath();ctx.moveTo(sx+22,sy+8+bob*.3);ctx.quadraticCurveTo(sx+30,sy+16+bob*.3,sx+27,sy+24+bob*.3);ctx.stroke();
   }
-  if(t==='boat'){
+  if(t==='boat'&&!e.ridden){
     ctx.fillStyle='#6d4520';ctx.beginPath();ctx.moveTo(sx+4,sy+16);ctx.lineTo(sx+48,sy+16);ctx.lineTo(sx+40,sy+28);ctx.lineTo(sx+12,sy+28);ctx.closePath();ctx.fill();
     ctx.fillStyle='#a9744a';ctx.fillRect(sx+4,sy+13,44,4);
     ctx.fillStyle='#c9a227';ctx.fillRect(sx+24,sy+1,3,12);
@@ -1700,7 +1803,7 @@ function drawHud(){
   ctx.fillStyle='#ff9a2e';ctx.fillRect(18,52,200*player.faim/100,10);
   ctx.fillStyle='#fff';ctx.font='bold 11px Segoe UI';
   ctx.fillText('Faim '+Math.round(player.faim)+'/100 (F : manger)',22,61);
-  ctx.fillText('Niv. '+player.level+'   Att. '+player.atk+(player.hasSword?' ⚔':'')+(player.hasEnchant?' ✨':'')+(player.hasTalisman?' 🧿':'')+(player.hasCrossbow?' 🏹 (C)':'')+(player.hasHarpoon?' 🔱':'')+(player.hasRod?' 🎣':'')+(player.mounted?' 🐴':'')+'   Potions : '+player.potions+' (P)',18,78);
+  ctx.fillText('Niv. '+player.level+'   Att. '+player.atk+(player.hasSword?' ⚔':'')+(player.hasEnchant?' ✨':'')+(player.hasTalisman?' 🧷':'')+(player.hasCrossbow?' 🏹 (C)':'')+(player.hasHarpoon?' '+(player.weapon==='harpon'?'🔱':'⚔')+'(M) 🔱(H)':'')+(player.hasRod?' 🎣(L)':'')+(player.mounted?' 🐴':'')+(player.inBoat?' ⛵':'')+'   Potions : '+player.potions+' (P)',18,78);
   const q= level>1?questText()
     : mainQuest===0?'Parlez au Roi Aldric (E)'
     : mainQuest===1?'Tuez la sorcière Morgane (grotte à l’ouest)'
@@ -1769,9 +1872,10 @@ function drawTitle(){
   ctx.fillStyle='#d4af37';ctx.font='bold 22px Segoe UI';
   if(Math.floor(tick/500)%2===0)ctx.fillText('— Appuyez sur ENTRÉE pour commencer —',VW/2,340);
   ctx.font='15px Segoe UI';ctx.fillStyle='#bbb';
-  ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : boire une potion',VW/2,400);
+  ctx.fillText('ZQSD / WASD / Flèches : se déplacer    ESPACE : attaquer    E : parler / ouvrir    P : potion    F : manger',VW/2,400);
+  ctx.fillText('H : lancer un harpon    L : lancer la canne à pêche    M : changer d\'arme    C : arbalète',VW/2,424);
   ctx.fillStyle='#6d6a7a';ctx.font='12px Segoe UI';
-  ctx.fillText('Version 5.12 (mer du Poisson-Lune, pêche & harpon, barre de faim, diamants & troc, tutoriel) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
+  ctx.fillText('Version 5.13 (barque navigable, harpons infinis (H), canne lancée (L), 2 armes (M)) — si vous ne voyez pas ce numéro, videz le cache (Ctrl+Maj+R)',VW/2,430);
   ctx.textAlign='left';
 }
 
